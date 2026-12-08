@@ -25,6 +25,12 @@ A platform security lead can test whether signed receipts improve an investigati
 2. **Is the forwarded decision intact?** The gateway constructs a receipt payload containing the decision and policy digest. In the demo, the browser verifies the serialized payload with Ed25519 and the public demo key. In the technical guide, run the signature check on the forwarded copy and the archive, then inspect the two submitted envelopes. [Receipt payload](apps/secure-gateway/src/tool-call-receipt.ts) · [Browser verifier](apps/admin-dashboard/src/demo/index.ts) · [Verification tests](apps/admin-dashboard/src/demo/index.test.ts)
 3. **What happened to the file?** The guide lets Maya inspect two recorded revisions alongside the receipt. The fixture supplies the file history independently. The release team still needs a trusted source for the key and evidence connecting any file change to an actor. [File-history records](apps/admin-dashboard/src/demo/caseRecords.ts) · [Technical guide implementation](apps/admin-dashboard/src/demo/CaseEvidence.tsx)
 
+### How the handoff decides which receipt claims to include
+
+The evidence desk uses [a Lean-defined set of prerequisites](lean/Handoff.lean) for the ticket mismatch, archived denial and conflicting-copy findings. The comparison requires a checked signature mismatch on the attached copy, a claimed allow, a verified denial for the archived policy write, and equal checked signature bytes. A malformed envelope or a different signature therefore cannot support the same-signature finding. The browser still performs Ed25519 verification with Web Crypto. The proof covers the inference from those observations to the handoff. Key ownership, file history and execution require independent evidence.
+
+With Elan installed, run `./scripts/check-lean.sh` to check the proofs and compare the generated TypeScript rules byte-for-byte. Run `npm test --workspace apps/admin-dashboard` for the Web Crypto and handoff tests. Browsers consume the committed rules without installing Lean.
+
 ## Choose your experience
 
 | | Public demo | Gateway-connected console |
