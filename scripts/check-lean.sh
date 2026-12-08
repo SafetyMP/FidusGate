@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+lean -DwarningAsError=true --run lean/Handoff.lean | diff -u apps/admin-dashboard/src/demo/handoffRules.ts -

@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReceiptConsole from './ReceiptConsole';
-import { verifyDemoReceipt } from './demo';
+import { DEMO_DECISIONS, verifyDemoReceipt } from './demo';
 
 vi.mock('./demo', async (importOriginal) => {
   const engine = await importOriginal<typeof import('./demo')>();
@@ -128,9 +128,16 @@ describe('ReceiptConsole operator journeys', () => {
     render(<ReceiptConsole />);
     fireEvent.click(screen.getByRole('button', { name: 'Compare with the original' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Check the file history' }));
+    const archive = DEMO_DECISIONS[0].receipt;
     verify
-      .mockResolvedValueOnce({ status: 'invalid', message: 'Mismatch' })
-      .mockResolvedValueOnce({ status: 'valid', message: 'Matches' });
+      .mockResolvedValueOnce({
+        status: 'invalid', message: 'Mismatch', checkedSignature: archive.signature.sig,
+        payload: { ...archive.payload, decision: 'allow' },
+      })
+      .mockResolvedValueOnce({
+        status: 'valid', message: 'Matches', checkedSignature: archive.signature.sig,
+        payload: archive.payload,
+      });
     fireEvent.click(screen.getByRole('button', { name: 'Retry signature checks' }));
     await screen.findByText(/Platform security has already answered/);
     expect(window.location.hash).toContain('doc=history');

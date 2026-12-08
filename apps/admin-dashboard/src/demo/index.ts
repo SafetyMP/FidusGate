@@ -33,6 +33,7 @@ export interface VerificationResult {
   status: 'valid' | 'invalid' | 'error' | 'unsupported';
   message: string;
   payload?: AuditReceiptPayload;
+  checkedSignature?: string;
 }
 
 export const DEMO_PUBLIC_KEY_HEX = fixturePublicKeyHex;
@@ -193,6 +194,7 @@ export async function verifyDemoReceipt(input: string): Promise<VerificationResu
         ? 'Signature matches the public demo key. This checks payload integrity only; it does not prove a trusted issuer, authorization, or tool execution.'
         : 'Signature does not match this payload and demo key. The payload may have changed or the signature may be wrong.',
       payload,
+      checkedSignature: signature.sig.toLowerCase(),
     };
   } catch {
     return {

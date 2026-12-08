@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { receiptClaims } from './receiptClaims';
 import { casePacket, snapshots, type Packet } from './caseRecords';
 import { DEMO_DECISIONS, receiptJson, verifyDemoReceipt, type VerificationResult } from './index';
 
@@ -28,13 +29,17 @@ function assess(attached: CaseDocument[], checks: Checks) {
   const has = (id: CaseDocument) => attached.includes(id);
   const checked = (id: CaseDocument, status: VerificationResult['status']) =>
     has(id) && checks[id]?.status === status;
+  const claims = receiptClaims(
+    has('received') ? checks.received : undefined,
+    has('original') ? checks.original : undefined,
+  );
   const findings: string[] = [];
   const requests: string[] = [];
-  if (checked('received', 'invalid'))
+  if (claims.ticketMismatch)
     findings.push('The ticket copy fails the signature check against the public demo key.');
-  if (checked('original', 'valid'))
+  if (claims.archivedDenial)
     findings.push('The verified archive records a denial for the FG-1048 policy write.');
-  if (checked('received', 'invalid') && checked('original', 'valid'))
+  if (claims.conflictingCopies)
     findings.push(
       'The ticket says allow and the archive says deny. Both carry the same signature.',
     );
@@ -60,11 +65,11 @@ function assess(attached: CaseDocument[], checks: Checks) {
       ? 'Ask the repository owner for a record linking a writer and request to revision 808.'
       : 'Request the file history from release engineering.',
   );
-  if (checked('original', 'valid'))
+  if (claims.archivedDenial)
     requests.push(
       'Confirm issuer key ownership against a trusted inventory for an operational finding.',
     );
-  return { findings, requests };
+  return { findings, requests, claims };
 }
 
 export function EvidenceDesk({
@@ -85,12 +90,12 @@ export function EvidenceDesk({
   const epoch = useRef(0);
   const compared = step === 'compared' || step === 'decision-note' || step === 'file-note';
   const complete = step === 'decision-note' || step === 'file-note';
-  const matched = checks.original?.status === 'valid';
   const attached: CaseDocument[] = ['received'];
   if (compared) attached.push('original');
   if (step === 'file-note') attached.push('history');
   if (includeNeighbor) attached.push('neighbor');
-  const { findings, requests } = assess(attached, checks);
+  const { findings, requests, claims } = assess(attached, checks);
+  const matched = claims.archivedDenial;
   const raw = active === 'history' ? null : envelopes[active];
   const receipt = raw ? (JSON.parse(raw) as typeof archive.receipt) : null;
   const handoff = {
@@ -146,7 +151,7 @@ export function EvidenceDesk({
   }
   function resultText(result: VerificationResult | undefined) {
     if (result?.status === 'valid') return 'Signature matches the demo key';
-    if (result?.status === 'invalid') return 'Signature does not match';
+    if (result?.status === 'invalid') return result.checkedSignature ? 'Signature does not match' : 'Malformed receipt';
     return 'Signature check unavailable';
   }
   return (

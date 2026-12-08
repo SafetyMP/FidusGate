@@ -1,4 +1,5 @@
 import { webcrypto } from 'node:crypto';
+import { receiptClaims } from './receiptClaims';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEMO_DECISIONS,
@@ -100,5 +101,23 @@ describe('browser receipt verification', () => {
       subtle: { importKey: vi.fn().mockRejectedValue(new Error('Not supported')) },
     });
     expect((await verifyDemoReceipt(receiptJson(DEMO_DECISIONS[0]))).status).toBe('unsupported');
+  });
+});
+
+describe('evidence required for the signed-receipt handoff', () => {
+  it('admits the disputed-copy finding only for the checked matching signature and decisions', async () => {
+    const raw = receiptJson(DEMO_DECISIONS[0]);
+    const original = await verifyDemoReceipt(raw);
+    const copy = await verifyDemoReceipt(tamperReceipt(raw));
+    expect(receiptClaims(copy, original)).toEqual({
+      ticketMismatch: true, archivedDenial: true, conflictingCopies: true,
+    });
+    const changed = JSON.parse(tamperReceipt(raw));
+    changed.signature.sig = '00'.repeat(64);
+    const otherSignature = await verifyDemoReceipt(JSON.stringify(changed));
+    expect(receiptClaims(otherSignature, original).conflictingCopies).toBe(false);
+    expect(receiptClaims(await verifyDemoReceipt('{}'), original).ticketMismatch).toBe(false);
+    expect(receiptClaims(copy).conflictingCopies).toBe(false);
+    expect(receiptClaims(copy, await verifyDemoReceipt(receiptJson(DEMO_DECISIONS[1]))).archivedDenial).toBe(false);
   });
 });
