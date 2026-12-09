@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AuditReceipt } from '@fidusgate/core-types';
 import { generateKeyPair, LocalKMSProvider } from '@fidusgate/crypto-utils';
-import { storeVerifiedReceipt } from './receipt-submission';
+import { describeReceiptAssessment, storeVerifiedReceipt } from './receipt-submission';
 
 test('receipt ingestion preserves the signed envelope on every admitted policy assessment', async () => {
   const keys = generateKeyPair();
@@ -32,4 +32,9 @@ test('receipt ingestion preserves the signed envelope on every admitted policy a
       }
     }
   }
+});
+
+test('receipt alerts distinguish signed decisions from current policy assessments', () => {
+  assert.equal(describeReceiptAssessment('deny', 'allow'), 'Signed receipt decision: DENY. Current gateway assessment: ALLOW.');
+  assert.equal(describeReceiptAssessment('allow', 'deny'), 'Signed receipt decision: ALLOW. Current gateway assessment: DENY.');
 });
