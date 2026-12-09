@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { boundedCommandLine, daemonFailureMustDeny, queryCedarDaemon } from './cedar-remote';
+import { boundedCommandLine, daemonFailureMustDeny, queryCedarDaemon, resolveCedarDecision } from './cedar-remote';
 import { MAX_COMMAND_LINE_LENGTH } from './command-auditor';
 
 test('daemonFailureMustDeny defaults true; TS fallback is explicit opt-in', () => {
@@ -45,4 +45,28 @@ test('gateway and MCP call sites share resolveCedarDecision', () => {
   const mcpSrc = fs.readFileSync(path.resolve(__dirname, '../src/mcp-server.ts'), 'utf8');
   assert.match(indexSrc, /resolveCedarDecision\(/);
   assert.match(mcpSrc, /resolveCedarDecision\(/);
+});
+
+test('only an explicit daemon allow with an empty error list grants the request', async (t) => {
+  const responses: [string, 'allow' | 'deny'][] = [
+    [JSON.stringify({ decision: 'allow', diagnostics: { reason: [], errors: [] } }), 'allow'],
+    [JSON.stringify({ decision: 'deny', diagnostics: { errors: [] } }), 'deny'],
+    [JSON.stringify({ diagnostics: { errors: [] } }), 'deny'],
+    [JSON.stringify({ decision: 'allow', diagnostics: { errors: ['evaluation failed'] } }), 'deny'],
+    [JSON.stringify({ decision: 'allow', diagnostics: {} }), 'deny'],
+    [JSON.stringify({ decision: 'allow', diagnostics: { errors: '' } }), 'deny'],
+    [JSON.stringify({ decision: 'allow' }), 'deny'],
+    ['null', 'deny'],
+    ['{', 'deny'],
+  ];
+  const fetchMock = t.mock.method(globalThis, 'fetch');
+  for (const [body, expected] of responses) {
+    fetchMock.mock.mockImplementation(async () => new Response(body, { status: 200 }));
+    const decision = await resolveCedarDecision(
+      { principal: 'reviewer', action: 'read', context: {} },
+      () => assert.fail('a daemon reply must not trigger the development fallback'),
+      { NODE_ENV: 'development', FIDUSGATE_ALLOW_TS_EVALUATOR_FALLBACK: 'true' },
+    );
+    assert.equal(decision, expected, body);
+  }
 });

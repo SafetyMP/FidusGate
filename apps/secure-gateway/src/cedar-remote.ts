@@ -1,3 +1,4 @@
+import { requiredCedarReplyFacts } from './cedar-reply-facts';
 import { MAX_COMMAND_LINE_LENGTH } from './command-auditor';
 import { shouldFailClosedOnDaemonError } from './production-profile';
 import { assertSafeCedarDaemonUrl, untaintText } from './security-sanitize';
@@ -51,19 +52,17 @@ export async function queryCedarDaemon(
     if (!response.ok) {
       return { ok: false, reason: `daemon HTTP ${response.status}` };
     }
-    const result = (await response.json()) as {
-      decision?: unknown;
-      diagnostics?: { errors?: unknown };
+    // A successful HTTP response is the daemon's reply. Invalid decision
+    // evidence is a denial, including when development fallback is enabled.
+    const result = await response.json().catch(() => null);
+    const errors: unknown = result?.diagnostics?.errors;
+    const facts = {
+      explicitAllow: result?.decision === 'allow',
+      emptyErrorList: Array.isArray(errors) && errors.length === 0,
     };
-    const evalErrors = Array.isArray(result?.diagnostics?.errors)
-      ? result.diagnostics.errors
-      : [];
-    if (evalErrors.length > 0) {
-      return { ok: true, decision: 'deny' };
-    }
     return {
       ok: true,
-      decision: result.decision === 'allow' ? 'allow' : 'deny',
+      decision: requiredCedarReplyFacts.every((fact) => facts[fact]) ? 'allow' : 'deny',
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'daemon unreachable';
