@@ -48,6 +48,7 @@ import {
   sanitizeLogValue,
   untaintBoolean,
 } from './security-sanitize';
+import { storeVerifiedReceipt } from './receipt-submission';
 import { auditSandboxSyscalls } from './ebpf-monitor';
 import { createProxyVerifier } from './proxy-verifier';
 import {
@@ -1062,8 +1063,8 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
     const isValid = Boolean(trustedKey) && Boolean(payload) && Boolean(sig) && cryptoOk;
     const publicKeyHex = trustedKey;
 
-    if (!payload || !sig) {
-      res.status(400).json({ error: 'Malformed receipt structure. Missing payload or signature.' });
+    if (!payload || !sig || (payload.decision !== 'allow' && payload.decision !== 'deny')) {
+      res.status(400).json({ error: 'Malformed receipt structure. Expected a signed allow or deny decision.' });
       return;
     }
     if (!publicKeyHex) {
@@ -1099,8 +1100,8 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
       }
     );
     
-    // In enforce mode, if the receipt claims ALLOW but the policy evaluates to DENY, reject receipt submission!
-    if (config.mode === 'enforce' && decision === 'deny' && payload.decision === 'allow') {
+    const outcome = await storeVerifiedReceipt(receipt, decision, config.mode === 'enforce', row => db.addAuditReceipt(row));
+    if (outcome === 'reject') {
       log('security', `CRITICAL POLICY VIOLATION: Agent submitted ALLOW receipt but policy evaluates to DENY!`, {
         tool_name: payload.tool_name,
         issuer_id: payload.issuer_id
@@ -1112,10 +1113,8 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
       return;
     }
     
-    payload.decision = decision;
-
     // Stateful DevOps, IBP, and PLM compliance checks
-    if (decision === 'allow') {
+    if (outcome === 'recordAllowed') {
       if (['write_file', 'replace_file_content', 'multi_replace_file_content', 'patch_file'].includes(payload.tool_name)) {
         devopsTracker.onFileModified();
         ibpTracker.logTask('specialized', payload.tool_name);
@@ -1148,18 +1147,17 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
       }
     }
 
-    await db.addAuditReceipt(receipt);
     log('security', `Cryptographically verified receipt logged: ${payload.tool_name} -> ${payload.decision}`, {
       tool_name: payload.tool_name,
       decision: payload.decision,
       kid: signature.kid
     });
     
-    if (payload.decision === 'deny') {
-      dispatchWebhookAlert('blocked_action', { receipt });
+    if (outcome === 'recordOnly') {
+      dispatchWebhookAlert('blocked_action', { receipt, policyDecision: decision });
     }
     
-    res.status(201).json({ message: 'Receipt verified and logged successfully', verified: true });
+    res.status(201).json({ message: 'Receipt verified and logged successfully', verified: true, policyDecision: decision });
   } catch (error) {
     log('error', 'Failed to process receipt verification', error);
     res.status(500).json({ error: 'Failed to process receipt' });
