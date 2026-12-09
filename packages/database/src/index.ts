@@ -6,6 +6,8 @@ import {
   DriftChangeType,
   PrismaClient,
 } from '@prisma/client';
+import { verifyAuditChain } from '@fidusgate/crypto-utils';
+import { appendReceipt, coverage, readReceipt, verifyReceiptRows } from './receipt-segment';
 import { Transaction, AuditReceipt, SecurityFinding } from '@fidusgate/core-types';
 
 function isProductionRuntime(): boolean {
@@ -42,11 +44,6 @@ function validateDatabaseUrl(databaseUrl: string | undefined): void {
   if ((parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') || !parsed.hostname) {
     throw new Error('DATABASE_URL must use the postgres or postgresql scheme.');
   }
-}
-
-function calculateReceiptHash(payload: any): string {
-  const data = typeof payload === 'string' ? payload : JSON.stringify(payload);
-  return crypto.createHash('sha256').update(data).digest('hex');
 }
 
 export interface QuarantineRecord {
@@ -531,105 +528,59 @@ export class FidusGateDatabase {
     return receipts;
   }
 
-  public async getAuditReceipts(): Promise<AuditReceipt[]> {
-    if (this.usePostgres && this.prisma) {
-      try {
-        const receipts = await this.prisma.auditReceipt.findMany({
-          orderBy: { issued_at: 'desc' }
-        });
-        return receipts.map(r => ({
-          payload: {
-            type: r.type,
-            tool_name: r.tool_name,
-            decision: r.decision as any,
-            policy_digest: r.policy_digest,
-            issued_at: r.issued_at.toISOString(),
-            issuer_id: r.issuer_id,
-            reason: r.reason || undefined,
-            claimed_issuer_tier: r.claimed_issuer_tier || undefined,
-            actualTokensInput: r.actualTokensInput ?? undefined,
-            actualTokensOutput: r.actualTokensOutput ?? undefined,
-            actualTokensCached: r.actualTokensCached ?? undefined,
-            subagentId: r.subagentId ?? undefined,
-            subagentMaxBudget: r.subagentMaxBudget ?? undefined
-          },
-          signature: {
-            alg: r.signature_alg as any,
-            kid: r.issuer_id,
-            sig: r.signature_sig
-          },
-          receiptHash: r.receiptHash || undefined,
-          previousReceiptHash: r.previousReceiptHash || undefined
-        }));
-      } catch (err: any) {
-        console.warn('⚠️  Prisma Receipt query failed, falling back to JSON storage:', err.message);
-      }
-    }
-    return await this.getAuditReceiptsJson();
+  private getReceiptRows(client: PrismaClient) {
+    return client.auditReceipt.findMany({
+      orderBy: [{ chainPosition: { sort: 'desc', nulls: 'last' } }, { issued_at: 'desc' }, { id: 'desc' }],
+    });
   }
 
-  public async addAuditReceipt(receipt: AuditReceipt): Promise<void> {
-    if (this.usePostgres && this.prisma) {
-      try {
-        let previousHash = '';
-        const lastReceipt = await this.prisma.auditReceipt.findFirst({
-          orderBy: { issued_at: 'desc' }
-        });
-        if (lastReceipt) {
-          previousHash = lastReceipt.receiptHash || '';
-        }
-        const hash = calculateReceiptHash({
-          payload: receipt.payload,
-          signature: receipt.signature,
-          previousReceiptHash: previousHash
-        });
+  public async getAuditReceipts(): Promise<AuditReceipt[]> {
+    if (this.prisma) return (await this.getReceiptRows(this.prisma)).map(readReceipt);
+    return this.getAuditReceiptsJson();
+  }
 
-        await this.prisma.auditReceipt.create({
-          data: {
-            id: `rc_${Math.floor(100000 + Math.random() * 900000)}`,
-            type: receipt.payload.type,
-            tool_name: receipt.payload.tool_name,
-            decision: receipt.payload.decision,
-            policy_digest: receipt.payload.policy_digest,
-            issued_at: new Date(receipt.payload.issued_at),
-            issuer_id: receipt.payload.issuer_id,
-            reason: receipt.payload.reason || null,
-            claimed_issuer_tier: receipt.payload.claimed_issuer_tier || null,
-            signature_alg: receipt.signature.alg,
-            signature_sig: receipt.signature.sig,
-            receiptHash: hash,
-            previousReceiptHash: previousHash,
-            actualTokensInput: receipt.payload.actualTokensInput || null,
-            actualTokensOutput: receipt.payload.actualTokensOutput || null,
-            actualTokensCached: receipt.payload.actualTokensCached || null,
-            subagentId: receipt.payload.subagentId || null,
-            subagentMaxBudget: receipt.payload.subagentMaxBudget || null
-          }
+  public async verifyReceiptChain() {
+    if (this.prisma) return verifyReceiptRows(await this.getReceiptRows(this.prisma));
+    const receipts = await this.getAuditReceiptsJson();
+    return coverage(receipts.length, 0, verifyAuditChain(receipts));
+  }
+
+  public async addAuditReceipt(receipt: AuditReceipt): Promise<string> {
+    if (this.prisma) {
+      return this.prisma.$transaction(async tx => {
+        // Serialize tail selection and append across processes. READ COMMITTED
+        // gives the next statement a fresh snapshot after the predecessor commits.
+        await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(723996, 1)`;
+        const tail = await tx.auditReceipt.findFirst({
+          where: { chainPosition: { not: null } }, orderBy: { chainPosition: 'desc' },
+          select: { chainPosition: true, receiptHash: true },
         });
-        return;
-      } catch (err: any) {
-        console.warn('⚠️  Prisma Receipt insertion failed, falling back to JSON storage:', err.message);
-      }
+        const evidence = appendReceipt(receipt, tail?.receiptHash ?? '');
+        await tx.auditReceipt.create({ data: {
+          ...evidence,
+          chainPosition: (tail?.chainPosition ?? 0n) + 1n,
+          id: `rc_${crypto.randomUUID()}`,
+          type: receipt.payload.type, tool_name: receipt.payload.tool_name,
+          decision: receipt.payload.decision, policy_digest: receipt.payload.policy_digest,
+          issued_at: new Date(receipt.payload.issued_at), issuer_id: receipt.payload.issuer_id,
+          reason: receipt.payload.reason, claimed_issuer_tier: receipt.payload.claimed_issuer_tier,
+          signature_alg: receipt.signature.alg, signature_sig: receipt.signature.sig,
+          actualTokensInput: receipt.payload.actualTokensInput, actualTokensOutput: receipt.payload.actualTokensOutput,
+          actualTokensCached: receipt.payload.actualTokensCached, subagentId: receipt.payload.subagentId,
+          subagentMaxBudget: receipt.payload.subagentMaxBudget,
+        } });
+        return evidence.receiptHash;
+      }, { isolationLevel: 'ReadCommitted' });
     }
-    
+
+    let receiptHash = '';
     await lockAndModifyAsync(RECEIPTS_FILE, (list: AuditReceipt[]) => {
-      let previousHash = '';
-      if (list.length > 0) {
-        previousHash = (list[0] as any).receiptHash || '';
-      }
-      const receiptToStore = {
-        ...receipt,
-        previousReceiptHash: previousHash
-      };
-      const hash = calculateReceiptHash({
-        payload: receipt.payload,
-        signature: receipt.signature,
-        previousReceiptHash: previousHash
-      });
-      (receiptToStore as any).receiptHash = hash;
-      list.unshift(receiptToStore);
+      const evidence = appendReceipt(receipt, list[0]?.receiptHash ?? '');
+      receiptHash = evidence.receiptHash;
+      list.unshift({ ...receipt, previousReceiptHash: evidence.previousReceiptHash, receiptHash });
       return list;
     });
+    return receiptHash;
   }
 
   // ==========================================
