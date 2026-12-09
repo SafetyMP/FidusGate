@@ -48,6 +48,7 @@ import {
   sanitizeLogValue,
   untaintBoolean,
 } from './security-sanitize';
+import { describeReceiptAssessment, storeVerifiedReceipt } from './receipt-submission';
 import { auditSandboxSyscalls } from './ebpf-monitor';
 import { createProxyVerifier } from './proxy-verifier';
 import {
@@ -495,7 +496,7 @@ function log(level: 'info' | 'warn' | 'error' | 'security', message: string, met
 // ==========================================
 // Recommendation #5: Real-time Incident Alerting
 // ==========================================
-async function dispatchWebhookAlert(type: 'blocked_action' | 'finding', data: any) {
+async function dispatchWebhookAlert(type: 'receipt_assessment' | 'finding', data: any) {
   const slackUrl = process.env.SLACK_WEBHOOK_URL;
   const teamsUrl = process.env.TEAMS_WEBHOOK_URL;
   
@@ -504,16 +505,16 @@ async function dispatchWebhookAlert(type: 'blocked_action' | 'finding', data: an
   try {
     // 1. Compile Slack Payload (Slack block format)
     let slackPayload = {};
-    if (type === 'blocked_action') {
+    if (type === 'receipt_assessment') {
       const { receipt } = data;
       slackPayload = {
-        text: `🚨 *FidusGate Security Alert: Blocked AI Agent Action!*`,
+        text: describeReceiptAssessment(receipt.payload.decision, data.policyDecision),
         blocks: [
           {
             type: "section",
             text: {
               type: "mrkdwn",
-              text: `🚨 *FidusGate Security Alert: Blocked AI Agent Action!*\\nAn autonomous coding agent attempted to execute a high-risk tool call that was programmatically blocked by Cedar policy controls.`
+              text: describeReceiptAssessment(receipt.payload.decision, data.policyDecision)
             }
           },
           {
@@ -522,8 +523,8 @@ async function dispatchWebhookAlert(type: 'blocked_action' | 'finding', data: an
           {
             type: "section",
             fields: [
-              { type: "mrkdwn", text: `*🔧 Tool Attempted:*\n\`${receipt.payload.tool_name}\`` },
-              { type: "mrkdwn", text: `*🛡️ Decision:*\n\`${receipt.payload.decision.toUpperCase()}\`` },
+              { type: "mrkdwn", text: `*🔧 Tool in receipt:*\n\`${receipt.payload.tool_name}\`` },
+              { type: "mrkdwn", text: `*🛡️ Signed Decision:*\n\`${receipt.payload.decision.toUpperCase()}\`` },
               { type: "mrkdwn", text: `*🎖️ Risk Tier:*\n\`Tier ${receipt.payload.claimed_issuer_tier}\`` },
               { type: "mrkdwn", text: `*✍️ Signed Issuer:*\n\`${receipt.payload.issuer_id}\`` }
             ]
@@ -574,19 +575,19 @@ async function dispatchWebhookAlert(type: 'blocked_action' | 'finding', data: an
 
     // 2. Compile MS Teams Payload (Office 365 MessageCard format)
     let teamsPayload = {};
-    if (type === 'blocked_action') {
+    if (type === 'receipt_assessment') {
       const { receipt } = data;
       teamsPayload = {
         "@type": "MessageCard",
         "@context": "http://schema.org/extensions",
-        "themeColor": "E81123", // Crimson red for blocks
-        "summary": "FidusGate Security Alert: Blocked AI Agent Action",
-        "title": "🚨 FidusGate Security Alert: Blocked AI Agent Action",
+        "themeColor": "E81123", // Highlight the assessment
+        "summary": "FidusGate Security Alert: Receipt Assessment",
+        "title": "🚨 FidusGate Security Alert: Receipt Assessment",
         "sections": [{
-          "activityTitle": "An autonomous coding agent attempted to execute a high-risk tool call that was programmatically blocked by Cedar policy controls.",
+          "activityTitle": describeReceiptAssessment(receipt.payload.decision, data.policyDecision),
           "facts": [
-            { "name": "🔧 Tool Attempted", "value": `\`${receipt.payload.tool_name}\`` },
-            { "name": "🛡️ Decision", "value": `\`${receipt.payload.decision.toUpperCase()}\`` },
+            { "name": "🔧 Tool in receipt", "value": `\`${receipt.payload.tool_name}\`` },
+            { "name": "🛡️ Signed Decision", "value": `\`${receipt.payload.decision.toUpperCase()}\`` },
             { "name": "🎖️ Risk Tier", "value": `\`Tier ${receipt.payload.claimed_issuer_tier}\`` },
             { "name": "✍️ Signed Issuer", "value": `\`${receipt.payload.issuer_id}\`` },
             { "name": "📋 Audit Reason", "value": receipt.payload.reason || "N/A" }
@@ -1062,8 +1063,8 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
     const isValid = Boolean(trustedKey) && Boolean(payload) && Boolean(sig) && cryptoOk;
     const publicKeyHex = trustedKey;
 
-    if (!payload || !sig) {
-      res.status(400).json({ error: 'Malformed receipt structure. Missing payload or signature.' });
+    if (!payload || !sig || (payload.decision !== 'allow' && payload.decision !== 'deny')) {
+      res.status(400).json({ error: 'Malformed receipt structure. Expected a signed allow or deny decision.' });
       return;
     }
     if (!publicKeyHex) {
@@ -1099,8 +1100,8 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
       }
     );
     
-    // In enforce mode, if the receipt claims ALLOW but the policy evaluates to DENY, reject receipt submission!
-    if (config.mode === 'enforce' && decision === 'deny' && payload.decision === 'allow') {
+    const outcome = await storeVerifiedReceipt(receipt, decision, config.mode === 'enforce', row => db.addAuditReceipt(row));
+    if (outcome === 'reject') {
       log('security', `CRITICAL POLICY VIOLATION: Agent submitted ALLOW receipt but policy evaluates to DENY!`, {
         tool_name: payload.tool_name,
         issuer_id: payload.issuer_id
@@ -1112,10 +1113,8 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
       return;
     }
     
-    payload.decision = decision;
-
     // Stateful DevOps, IBP, and PLM compliance checks
-    if (decision === 'allow') {
+    if (outcome === 'recordAllowed') {
       if (['write_file', 'replace_file_content', 'multi_replace_file_content', 'patch_file'].includes(payload.tool_name)) {
         devopsTracker.onFileModified();
         ibpTracker.logTask('specialized', payload.tool_name);
@@ -1148,18 +1147,17 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
       }
     }
 
-    await db.addAuditReceipt(receipt);
     log('security', `Cryptographically verified receipt logged: ${payload.tool_name} -> ${payload.decision}`, {
       tool_name: payload.tool_name,
       decision: payload.decision,
       kid: signature.kid
     });
     
-    if (payload.decision === 'deny') {
-      dispatchWebhookAlert('blocked_action', { receipt });
+    if (outcome === 'recordOnly') {
+      dispatchWebhookAlert('receipt_assessment', { receipt, policyDecision: decision });
     }
     
-    res.status(201).json({ message: 'Receipt verified and logged successfully', verified: true });
+    res.status(201).json({ message: 'Receipt verified and logged successfully', verified: true, policyDecision: decision });
   } catch (error) {
     log('error', 'Failed to process receipt verification', error);
     res.status(500).json({ error: 'Failed to process receipt' });

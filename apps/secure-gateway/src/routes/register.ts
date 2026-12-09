@@ -20,7 +20,7 @@ export function registerModularRoutes(
     ibpTracker: IBPComplianceTracker;
     plmTracker: PLMComplianceTracker;
     broadcastWS: (event: string, data: unknown) => void;
-    dispatchWebhookAlert: (type: 'blocked_action' | 'finding', data: unknown) => Promise<void>;
+    dispatchWebhookAlert: (type: 'finding', data: unknown) => Promise<void>;
   },
 ): void {
   const core: CoreRouteDeps = {

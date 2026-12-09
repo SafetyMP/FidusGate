@@ -9,7 +9,7 @@ export function createFindingsRouter(
     devopsTracker: DevOpsComplianceTracker;
     ibpTracker: IBPComplianceTracker;
     broadcastWS: (event: string, data: unknown) => void;
-    dispatchWebhookAlert: (type: 'blocked_action' | 'finding', data: unknown) => Promise<void>;
+    dispatchWebhookAlert: (type: 'finding', data: unknown) => Promise<void>;
   },
 ): Router {
   const { db, requireAuth, log, devopsTracker, ibpTracker, broadcastWS, dispatchWebhookAlert } =

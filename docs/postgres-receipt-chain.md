@@ -17,3 +17,7 @@ Lean proves the decision table used by the runtime to report whole-history statu
 ## Reproduce
 
 Run `./scripts/check-lean.sh`, then `npx turbo run build --filter=@fidusgate/database`. Point `FIDUSGATE_TEST_POSTGRES_URL` at a disposable PostgreSQL database with schema creation privileges and run `npm run test:postgres -w @fidusgate/database`. The test isolates its data in generated schemas. The CI job named `postgres-receipts` runs this suite with PostgreSQL 16.
+
+### Receipt submission and a fresh policy decision
+
+The authenticated receipt submission route verifies the issuer signature before evaluating current policy. A fresh assessment can differ from the signed decision. The gateway stores the original signed envelope on admission and returns its fresh assessment separately in `policyDecision`. Enforce mode rejects a signed allow if current policy denies it. Post-submission allow bookkeeping requires both decisions to allow. Configured Slack and Teams receipt alerts identify the signed decision and current policy assessment separately. This check covers the submitted receipt and the gateway's admission decision. It provides no independent observation of an external tool action. [Lean decision rule](../lean/ReceiptSubmission.lean) · [Gateway implementation](../apps/secure-gateway/src/receipt-submission.ts)
