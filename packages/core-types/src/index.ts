@@ -45,6 +45,7 @@ export interface AuditReceipt {
   signature: AuditReceiptSignature;
   previousReceiptHash?: string;
   receiptHash?: string;
+  chainEvidence?: 'unverifiable';
 }
 
 export interface SecurityFinding {

@@ -165,10 +165,7 @@ async function mintToolCallReceipt(input: {
       issuerId: TOOL_CALL_RECEIPT_KID,
     });
     const signed = signPayload(payload, demoReceiptPrivateKeyHex, TOOL_CALL_RECEIPT_KID);
-    await db.addAuditReceipt(signed);
-    const stored = await db.getAuditReceipts();
-    const match = stored.find((item) => item.signature.sig === signed.signature.sig);
-    return match?.receiptHash || TOOL_CALL_RECEIPT_KID;
+    return await db.addAuditReceipt(signed);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'receipt signing failed';
     logSecurity(`[FidusGate] tools/call receipt signing failed: ${sanitizeLogValue(message)}`);

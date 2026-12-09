@@ -6,7 +6,7 @@ export type ReceiptLoadStatus = 'loading' | 'ready' | 'unauthorized' | 'error';
 export interface ConnectedDecisionsProps {
   receipts: AuditReceipt[];
   status: ReceiptLoadStatus;
-  isChainValid: boolean | null;
+  isChainValid: boolean | 'unverifiable' | null;
   onVerify: (receipt: AuditReceipt) => void;
   onRetry: () => void;
 }
@@ -158,7 +158,13 @@ export function ConnectedDecisions({
         <div>
           <span>Gateway chain check</span>
           <strong className="cc-chain-status">
-            {isChainValid === true ? 'Intact' : isChainValid === false ? 'Failed' : 'Unavailable'}
+            {isChainValid === 'unverifiable'
+              ? 'Legacy history unverifiable'
+              : isChainValid === true
+                ? 'Intact'
+                : isChainValid === false
+                  ? 'Failed'
+                  : 'Unavailable'}
           </strong>
         </div>
       </section>
@@ -230,6 +236,9 @@ export function ConnectedDecisions({
                             }}
                           >
                             <strong>{receipt.payload.tool_name}</strong>
+                            {receipt.chainEvidence === 'unverifiable' && (
+                              <small>Legacy receipt · chain evidence unavailable</small>
+                            )}
                             <span className="cc-resource" title={resourceFor(receipt)}>
                               {resourceFor(receipt)}
                             </span>

@@ -7,11 +7,13 @@
   "scripts": {
     "build": "npx prisma generate && tsc",
     "dev": "tsc -w",
-    "test": "npm run build && node --test dist/production-persistence.test.js dist/development-receipts.test.js"
+    "test": "npm run build && node --test dist/production-persistence.test.js dist/development-receipts.test.js",
+    "test:postgres": "node --test test/postgres-receipts.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.2",
-    "@fidusgate/core-types": "1.0.0"
+    "@fidusgate/core-types": "1.0.0",
+    "@fidusgate/crypto-utils": "1.0.0"
   },
   "devDependencies": {
     "prisma": "^6.19.2",

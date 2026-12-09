@@ -23,7 +23,7 @@ function ConnectedApp({ onDisconnect }: { onDisconnect: () => void }) {
   // State variables
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [receipts, setReceipts] = useState<AuditReceipt[]>([]);
-  const [isChainValid, setIsChainValid] = useState<boolean | null>(null);
+  const [isChainValid, setIsChainValid] = useState<boolean | 'unverifiable' | null>(null);
   const [findings, setFindings] = useState<SecurityFinding[]>([]);
   
   // PLM Feedback & Gate Alignment States
@@ -345,7 +345,7 @@ function ConnectedApp({ onDisconnect }: { onDisconnect: () => void }) {
       setTransactions(tx.ok ? tx.data : []);
       setReceipts(receipt.ok ? receipt.data : []);
       setReceiptStatus(receipt.ok ? 'ready' : receipt.status === 403 ? 'unauthorized' : 'error');
-      setIsChainValid(chain.ok && typeof chain.data.valid === 'boolean' ? chain.data.valid : null);
+      setIsChainValid(chain.ok && chain.data.status === 'unverifiable' ? 'unverifiable' : chain.ok && typeof chain.data.valid === 'boolean' ? chain.data.valid : null);
       setFindings(finding.ok ? finding.data : []);
       setPlmState(plm.ok ? plm.data : null);
       setIbpState(ibp.ok ? ibp.data : null);

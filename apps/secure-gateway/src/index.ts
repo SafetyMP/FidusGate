@@ -11,7 +11,7 @@ import * as crypto from 'node:crypto';
 import { FidusGateDatabase } from '@fidusgate/database';
 import { buildDossier, conductInterview } from './interview-engine';
 import * as http from 'node:http';
-import { verifyReceipt, generateKeyPair, createAttestedSession, verifyAuditChain } from '@fidusgate/crypto-utils';
+import { verifyReceipt, generateKeyPair, createAttestedSession } from '@fidusgate/crypto-utils';
 import { startMcpServer, handleMcpRequest } from './mcp-server';
 import {
   validateMcpStreamableHeaders,
@@ -1031,9 +1031,7 @@ app.get('/api/receipts', requireAuth(['developer', 'admin', 'auditor']), async (
 // 3b. GET /api/receipts/verify-chain - Verify the integrity of the cryptographic hash chain (Role: developer, admin, auditor)
 app.get('/api/receipts/verify-chain', requireAuth(['developer', 'admin', 'auditor']), async (req, res) => {
   try {
-    const receipts = await db.getAuditReceipts();
-    const isValid = verifyAuditChain(receipts);
-    res.json({ valid: isValid, count: receipts.length });
+    res.json(await db.verifyReceiptChain());
   } catch (error) {
     log('error', 'Failed to verify receipt hash chain', error);
     res.status(500).json({ error: 'Failed to verify hash chain' });

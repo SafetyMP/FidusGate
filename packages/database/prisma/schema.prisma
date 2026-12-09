@@ -89,6 +89,8 @@ model AuditReceipt {
   signature_sig       String
   receiptHash         String         @default("")
   previousReceiptHash String         @default("")
+  chainPosition       BigInt?        @unique
+  hashInput           String?
   actualTokensInput   Int?
   actualTokensOutput  Int?
   actualTokensCached  Int?

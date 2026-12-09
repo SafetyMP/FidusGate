@@ -10,7 +10,7 @@ interface VerificationResult {
 interface ForensicsTabProps {
   forensicLogs: any[];
   receipts: AuditReceipt[];
-  isChainValid: boolean | null;
+  isChainValid: boolean | 'unverifiable' | null;
   forensicSearch: string;
   setForensicSearch: (v: string) => void;
   forensicStatusFilter: 'all' | 'success' | 'failed' | 'denied';
@@ -83,7 +83,7 @@ export function ForensicsTab({
                 Gateway chain check failed
               </span>
             ) : (
-              <span className="status-badge status-pending">Chain status unavailable</span>
+              <span className="status-badge status-pending">{isChainValid === 'unverifiable' ? 'Legacy history unverifiable' : 'Chain status unavailable'}</span>
             )}
           </div>
 
