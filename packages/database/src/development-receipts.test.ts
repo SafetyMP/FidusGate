@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign, verify } from 'node:crypto';
 import {
-  copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -47,8 +47,7 @@ async function withStore(
   try {
     for (const name of environmentNames) delete process.env[name];
     process.env.NODE_ENV = 'test';
-    mkdirSync(path.dirname(modulePath), { recursive: true });
-    copyFileSync(path.join(__dirname, 'index.js'), modulePath);
+    cpSync(__dirname, path.dirname(modulePath), { recursive: true });
     // Only dependencies are shared; the loaded module's data dir is disposable.
     symlinkSync(
       path.resolve(__dirname, '../../../node_modules'),
