@@ -1,5 +1,7 @@
 # FidusGate documentation
 
+- [Protected-change review pilot](protected-change-review.md): local GitHub snapshot, scoped OPA evidence, and replayable handoff.
+
 FidusGate is a reference MCP policy gateway and console for understanding tool-call decisions and verifying signed receipts. Start with the [interactive demo](https://safetymp.github.io/FidusGate/) or [local setup](getting-started.md).
 
 ## Start here

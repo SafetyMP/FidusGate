@@ -4,11 +4,12 @@ import { PilotWorksheet } from './demo/ReviewCase';
 import { EvidenceDesk, type CaseDocument } from './demo/EvidenceDesk';
 import type { Packet } from './demo/caseRecords';
 import { CaseEvidence, stages, type Stage } from './demo/CaseEvidence';
+import { ReleaseReview } from './demo/release-review/ReleaseReview';
 import './ReceiptConsole.css';
 
 const archive = DEMO_DECISIONS.find((item) => item.id === 'FG-1048')!;
 type Route = {
-  page: 'case' | 'technical';
+  page: 'case' | 'technical' | 'release-review';
   packet: Packet;
   fixture: 'FG-1048' | 'FG-1047';
   stage: Stage;
@@ -31,7 +32,9 @@ function readRoute(): Route {
   const doc = params.get('doc');
   return {
     document: doc === 'history' || doc === 'neighbor' ? doc : packet,
-    page: ['technical', 'decisions', 'playground', 'verify', 'about'].includes(slug)
+    page: slug === 'release-review'
+      ? 'release-review'
+      : ['technical', 'decisions', 'playground', 'verify', 'about'].includes(slug)
       ? 'technical'
       : 'case',
     packet,
@@ -115,6 +118,9 @@ export default function ReceiptConsole() {
           </a>
           <a href={technicalHref} aria-current={route.page === 'technical' ? 'page' : undefined}>
             Technical guide
+          </a>
+          <a href="#/release-review" aria-current={route.page === 'release-review' ? 'page' : undefined}>
+            Release review
           </a>
         </nav>
       </header>
@@ -222,6 +228,7 @@ export default function ReceiptConsole() {
             <PilotWorksheet caseHref={caseHref} />
           </div>
         </div>
+        {route.page === 'release-review' && <ReleaseReview technicalHref={href({ ...route, page: 'technical', fixture: 'FG-1048', packet: 'original', document: 'original', stage: 'signature' })} />}
         {route.page === 'technical' && (
           <CaseEvidence
             key={route.packet + route.fixture}

@@ -29,6 +29,8 @@ jobs:
           cache: npm
 
       - run: chmod +x scripts/*.sh
+      - name: Test read-only release evidence exporter
+        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-release-review-export.py
       - name: Hermetic verify
         run: ./scripts/verify.sh
 

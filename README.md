@@ -13,6 +13,10 @@ FidusGate is a reference **Model Context Protocol (MCP) policy gateway and opera
 
 ![FG-1048 business case showing Harbor Dispatch’s delayed release and its permission review](docs/assets/fg1048-case.png)
 
+## Protected-change review pilot
+
+[Open Release review](https://safetymp.github.io/FidusGate/#/release-review) to inspect the fictional FG-1048 change, or [prepare local GitHub and OPA evidence](docs/protected-change-review.md). The review is read-only and does not need the FidusGate gateway. It reports what the supplied, operator-qualified records support for the exact candidate revision; it does not authorize releases or verify the provenance of imported files.
+
 ## Why FidusGate
 
 In the synthetic case, decide what Maya can tell the release team from the forwarded ticket. Then compare the archived receipt and the file history. The browser checks the receipt signature against the public demo key. Maya still has to decide what belongs in the change ticket and who should investigate any remaining gap. [Open the business case](https://safetymp.github.io/FidusGate/#/case) · [Inspect the signature evidence](https://safetymp.github.io/FidusGate/#/technical?packet=received&fixture=FG-1048&stage=signature)

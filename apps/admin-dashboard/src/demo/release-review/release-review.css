@@ -1,0 +1,94 @@
+.release-review {
+  max-width: 68rem;
+}
+.release-review h1 {
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  margin: 0.25rem 0;
+}
+.review-actions,
+.review-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.review-actions {
+  justify-content: flex-start;
+  margin: 1rem 0 1.75rem;
+}
+.review-result-head {
+  padding-top: 1rem;
+  border-top: 1px solid currentColor;
+}
+.review-scope,
+.review-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem 1.2rem;
+}
+.review-scope dt,
+.release-review th,
+.review-fields label {
+  font-weight: 700;
+}
+.review-scope dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: monospace;
+}
+.review-table-wrap {
+  overflow-x: auto;
+}
+.release-review table {
+  border-collapse: collapse;
+  min-width: 33rem;
+  width: 100%;
+}
+.release-review th,
+.release-review td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #7778;
+  vertical-align: top;
+  text-align: left;
+}
+.release-review td ul {
+  margin: 0 0 0.25rem;
+  padding-left: 1rem;
+}
+.release-review td code {
+  overflow-wrap: anywhere;
+}
+.release-review pre {
+  overflow: auto;
+}
+.release-review summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.65rem 0;
+}
+.review-import label:not(.review-check) {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.65rem;
+}
+.review-import input:not([type="checkbox"]),
+.review-import textarea {
+  min-width: 0;
+  width: 100%;
+  padding: 0.4rem;
+  font: inherit;
+}
+.review-check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0.7rem 0;
+}
+.review-check input {
+  margin-top: 0.28rem;
+}
+.review-import fieldset {
+  min-width: 0;
+  padding: 1rem;
+}
