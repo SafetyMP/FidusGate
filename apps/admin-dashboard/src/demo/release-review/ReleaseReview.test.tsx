@@ -18,6 +18,12 @@ it('opens Maya’s revision-scoped review and exports an unresolved handoff with
       'Insufficient evidence',
     ),
   ).toBeVisible();
+  const note = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Handoff note' });
+  expect(note.value).toContain('The decision record shows a denial.');
+  expect(note.value).toContain(
+    'The records do not establish that the request caused the file change.',
+  );
+  expect(note.value).toContain('FG-1048/decision');
   const link = screen.getByRole('link', { name: 'Download review handoff' });
   const encoded = link.getAttribute('href')?.split(',')[1];
   expect(encoded).toBeTruthy();
@@ -73,8 +79,60 @@ it('checks local imports only after qualification and stops showing a handoff af
   submit();
   await screen.findByText('Separate journal / log/8');
   expect(row().getByText('Supported')).toBeVisible();
+  const journalCheck = screen.getByRole('checkbox', { name: /checked who produced the journal/i });
+  const executionCheck = screen.getByRole('checkbox', { name: /execution\/effect assertions/i });
+  fireEvent.click(executionCheck);
+  fireEvent.change(screen.getByLabelText('Or paste journal JSON'), {
+    target: {
+      value: JSON.stringify({
+        schema: 'fidusgate.decision-journal.v1',
+        producer: 'Replacement journal',
+        records: [{ ...scope, id: 'replacement/8', kind: 'decision', result: 'deny' }],
+      }),
+    },
+  });
+  expect(journalCheck).not.toBeChecked();
+  expect(executionCheck).not.toBeChecked();
+  submit();
+  await screen.findByText('Local import · Operator-qualified evidence only');
+  expect(row().getByText('Insufficient evidence')).toBeVisible();
+  fireEvent.click(journalCheck);
+  fireEvent.change(screen.getByLabelText('Candidate commit SHA'), {
+    target: { value: '3'.repeat(40) },
+  });
+  expect(journalCheck).not.toBeChecked();
   fireEvent.change(screen.getByLabelText('Or paste journal JSON'), { target: { value: '{oops' } });
   submit();
   expect(await screen.findByRole('alert')).toHaveTextContent('Evidence is not valid JSON.');
   expect(screen.queryByRole('link', { name: 'Download review handoff' })).toBeNull();
+});
+
+it('fills only GitHub scope fields and requires fresh qualification when loading a snapshot', async () => {
+  window.history.replaceState(null, '', '/#/release-review');
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  render(<ReceiptConsole />);
+  fireEvent.click(screen.getByText('Review your own change'));
+  const snapshot = {
+    schema: 'fidusgate.github-review.v1',
+    pull: {
+      number: 7,
+      base: { sha: '1'.repeat(40), repo: { full_name: 'example/repo' } },
+      head: { sha: '2'.repeat(40) },
+      user: { login: 'release-engineer' },
+    },
+    files: [],
+    reviews: [],
+  };
+  fireEvent.change(screen.getByLabelText('Or paste GitHub JSON'), {
+    target: { value: JSON.stringify(snapshot) },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Fill scope from GitHub snapshot' }));
+  await screen.findByText(
+    'Scope filled. Confirm the revision, protected path, and request reference.',
+  );
+  expect(screen.getByLabelText('Repository (owner/name)')).toHaveValue('example/repo');
+  expect(screen.getByLabelText('Candidate commit SHA')).toHaveValue('2'.repeat(40));
+  expect(screen.getByLabelText('Protected file path')).toHaveValue('');
+  expect(screen.getByLabelText('Exact request reference')).toHaveValue('');
+  expect(screen.getByRole('checkbox', { name: /checked the GitHub snapshot/i })).not.toBeChecked();
 });

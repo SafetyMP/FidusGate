@@ -1,6 +1,10 @@
 # Getting started
 
-Choose the [public browser demo](https://safetymp.github.io/FidusGate/) to explore synthetic decisions without installing anything. Use the steps below to run the gateway-connected console with local development data.
+Choose the setup that fits your job:
+
+- [Walk through Maya’s case](https://safetymp.github.io/FidusGate/#/case) for a no-install stakeholder walkthrough.
+- [Review local evidence](protected-change-review.md) for a read-only browser workflow without a gateway.
+- Use the steps below only to run the separate gateway-connected console with local development data.
 
 ## Requirements
 

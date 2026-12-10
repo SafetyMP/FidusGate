@@ -29,6 +29,10 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
         </p>
         <details className="business-findings">
           <summary>See what Maya can report</summary>
+          <p>
+            The ticket says yes. Check the original decision for permission and the file history for
+            what changed.
+          </p>
           <dl>
             <div>
               <dt>Original decision</dt>

@@ -1,4 +1,5 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
+import { handoffNote } from './handoffNote';
 import { maya } from './maya';
 import { exportHandoff, parseEvidence, type ReviewInput, review } from './review';
 import './release-review.css';
@@ -10,11 +11,34 @@ const statusLabel = {
 } as const;
 const formText = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 
-async function evidenceText(form: FormData, kind: 'github' | 'journal') {
-  const pasted = formText(form, kind);
-  const file = form.get(`${kind}-file`);
-  if (!(file instanceof File) || !file.name) return pasted;
-  if (pasted) throw new Error(`For ${kind}, choose a file or paste JSON, not both.`);
+type Source = 'github' | 'journal';
+const revisionFields = ['repo', 'pr', 'base', 'head'] as const;
+const scopeFields = [...revisionFields, 'path', 'request', 'reviewer'];
+type Stamp = { scope: string; file: File | null; text: string };
+type Check = 'githubReviewed' | 'journalReviewed' | 'executionReviewed';
+
+function stamp(form: HTMLFormElement, data: FormData, source: Source): Stamp {
+  const fileInput = form.elements.namedItem(`${source}-file`);
+  return {
+    scope: JSON.stringify(scopeFields.map((key) => formText(data, key))),
+    file: fileInput instanceof HTMLInputElement ? (fileInput.files?.item(0) ?? null) : null,
+    text: formText(data, source),
+  };
+}
+
+function matches(checked: Stamp | undefined, current: Stamp) {
+  return (
+    !!checked &&
+    (current.file !== null || current.text !== '') &&
+    checked.scope === current.scope &&
+    checked.file === current.file &&
+    checked.text === current.text
+  );
+}
+
+async function evidenceText({ text, file }: Stamp, kind: Source) {
+  if (!file) return text;
+  if (text) throw new Error(`For ${kind}, choose a file or paste JSON, not both.`);
   if (file.size > 1_000_000) throw new Error('Evidence exceeds the 1 MB local file limit.');
   return file.text();
 }
@@ -32,18 +56,108 @@ export function ReleaseReview({
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [qualification, setQualification] = useState<Partial<Record<Check, Stamp>>>({});
+  const [message, setMessage] = useState('');
+  const [copyStatus, setCopyStatus] = useState('');
+  const noteField = useRef<HTMLTextAreaElement>(null);
   const report = result && review(result.input);
+  const handoff = result && exportHandoff(result.input, result.synthetic);
+  const note = handoff ? handoffNote(handoff) : '';
+
+  function clearResult() {
+    if (result && !result.synthetic) setResult(null);
+    setError('');
+    setMessage('');
+    setCopyStatus('');
+  }
+
+  function edited(event: FormEvent<HTMLFormElement>) {
+    const control = event.target;
+    if (!(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)) return;
+    const name = control.name;
+    clearResult();
+    if (
+      control instanceof HTMLInputElement &&
+      (name === 'githubReviewed' || name === 'journalReviewed' || name === 'executionReviewed')
+    ) {
+      const current = stamp(
+        event.currentTarget,
+        new FormData(event.currentTarget),
+        name === 'githubReviewed' ? 'github' : 'journal',
+      );
+      setQualification((previous) => ({
+        ...previous,
+        ...(name === 'journalReviewed' && !control.checked ? { executionReviewed: undefined } : {}),
+        [name]: control.checked && (current.file || current.text) ? current : undefined,
+      }));
+    } else if (scopeFields.some((key) => key === name)) {
+      setQualification({});
+    } else if (name === 'github' || name === 'github-file') {
+      setQualification((previous) => ({ ...previous, githubReviewed: undefined }));
+    } else if (name === 'journal' || name === 'journal-file') {
+      setQualification((previous) => ({
+        ...previous,
+        journalReviewed: undefined,
+        executionReviewed: undefined,
+      }));
+    }
+  }
+
+  async function fillScope(form: HTMLFormElement | null) {
+    if (!form) return;
+    clearResult();
+    setBusy(true);
+    try {
+      const data = new FormData(form);
+      const raw = await evidenceText(stamp(form, data, 'github'), 'github');
+      if (!raw) throw new Error('Choose or paste a GitHub snapshot first.');
+      const { scope } = parseEvidence(raw, 'github');
+      for (const name of revisionFields) {
+        const field = form.elements.namedItem(name);
+        if (field instanceof HTMLInputElement) field.value = String(scope[name]);
+      }
+      setQualification({});
+      setMessage('Scope filled. Confirm the revision, protected path, and request reference.');
+    } catch (failure) {
+      setError(
+        failure instanceof SyntaxError
+          ? 'Evidence is not valid JSON.'
+          : failure instanceof Error
+            ? failure.message
+            : 'Could not read the local evidence.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyNote() {
+    try {
+      await navigator.clipboard.writeText(note);
+      setCopyStatus('Handoff copied.');
+    } catch {
+      noteField.current?.focus();
+      noteField.current?.select();
+      setCopyStatus('Clipboard unavailable. Copy the selected handoff text.');
+    }
+  }
 
   async function run(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    const githubStamp = stamp(element, form, 'github');
+    const journalStamp = stamp(element, form, 'journal');
+    const journalQualified = matches(qualification.journalReviewed, journalStamp);
+    setCopyStatus('');
+    setMessage('');
     setBusy(true);
     setError('');
     setResult(null);
     try {
       const [github, journal] = await Promise.all([
-        evidenceText(form, 'github'),
-        evidenceText(form, 'journal'),
+        evidenceText(githubStamp, 'github'),
+        evidenceText(journalStamp, 'journal'),
       ]);
       if (!github && !journal) throw new Error('Supply at least one evidence source.');
       const input: ReviewInput = {
@@ -58,9 +172,10 @@ export function ReleaseReview({
         reviewer: formText(form, 'reviewer'),
         github: github ? parseEvidence(github, 'github') : undefined,
         journal: journal ? parseEvidence(journal, 'journal') : undefined,
-        githubReviewed: form.has('githubReviewed'),
-        journalReviewed: form.has('journalReviewed'),
-        executionReviewed: form.has('executionReviewed'),
+        githubReviewed: matches(qualification.githubReviewed, githubStamp),
+        journalReviewed: journalQualified,
+        executionReviewed:
+          journalQualified && matches(qualification.executionReviewed, journalStamp),
       };
       review(input);
       setResult({ input, synthetic: false });
@@ -94,15 +209,27 @@ export function ReleaseReview({
           stay in this tab. The browser does not authenticate the imports. Only qualify sources you
           verified independently.
         </p>
-        <form
-          onSubmit={run}
-          onChange={() => {
-            if (result && !result.synthetic) setResult(null);
-            setError('');
-          }}
-        >
+        <form onSubmit={run} onChange={edited}>
           <fieldset disabled={busy}>
             <legend>Exact change scope</legend>
+            <label>
+              GitHub JSON file
+              <input type="file" name="github-file" accept=".json,application/json" />
+            </label>
+            <label>
+              Or paste GitHub JSON
+              <textarea name="github" rows={3} />
+            </label>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={(event) => void fillScope(event.currentTarget.form)}
+            >
+              Fill scope from GitHub snapshot
+            </button>
+            <p>
+              Or enter the scope manually. Confirm the protected path and request before assessment.
+            </p>
             <div className="review-fields">
               <label>
                 Repository (owner/name)
@@ -133,17 +260,15 @@ export function ReleaseReview({
                 <input name="reviewer" />
               </label>
             </div>
-            <label>
-              GitHub JSON file
-              <input type="file" name="github-file" accept=".json,application/json" />
-            </label>
-            <label>
-              Or paste GitHub JSON
-              <textarea name="github" rows={3} />
-            </label>
             <label className="review-check">
-              <input type="checkbox" name="githubReviewed" />I checked the GitHub snapshot and the
-              reviewer’s independence and authority, where applicable.
+              <input
+                type="checkbox"
+                name="githubReviewed"
+                checked={!!qualification.githubReviewed}
+                readOnly
+              />
+              I checked the GitHub snapshot and the reviewer’s independence and authority, where
+              applicable.
             </label>
             <label>
               Journal JSON file
@@ -154,18 +279,31 @@ export function ReleaseReview({
               <textarea name="journal" rows={3} />
             </label>
             <label className="review-check">
-              <input type="checkbox" name="journalReviewed" />I checked who produced the journal and
-              that the record references and scope are authentic.
+              <input
+                type="checkbox"
+                name="journalReviewed"
+                checked={!!qualification.journalReviewed}
+                readOnly
+              />
+              I checked who produced the journal and that the record references and scope are
+              authentic.
             </label>
             <label className="review-check">
-              <input type="checkbox" name="executionReviewed" />I separately checked that any
-              execution/effect assertions came from an independent observer, not the agent’s
-              self-report.
+              <input
+                type="checkbox"
+                name="executionReviewed"
+                checked={!!qualification.executionReviewed}
+                disabled={!qualification.journalReviewed}
+                readOnly
+              />
+              I separately checked that any execution/effect assertions came from an independent
+              observer, not the agent’s self-report.
             </label>
             <button className="primary-button" type="submit">
               {busy ? 'Reading local evidence…' : 'Assess local evidence'}
             </button>
             {error && <p role="alert">{error}</p>}
+            {message && <p role="status">{message}</p>}
           </fieldset>
         </form>
       </details>
@@ -177,12 +315,13 @@ export function ReleaseReview({
           onClick={() => {
             setError('');
             setResult({ input: maya, synthetic: true });
+            setCopyStatus('');
           }}
         >
           Load Maya’s example
         </button>
       </div>
-      {report && result && (
+      {report && result && handoff && (
         <section aria-labelledby="review-findings">
           <div className="review-result-head">
             <div>
@@ -194,9 +333,9 @@ export function ReleaseReview({
               <h2 id="review-findings">Evidence for this revision</h2>
             </div>
             <a
-              className="primary-button"
+              className="secondary-button"
               download="fidusgate-release-handoff.json"
-              href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(exportHandoff(result.input, result.synthetic), null, 2))}`}
+              href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(handoff, null, 2))}`}
             >
               Download review handoff
             </a>
@@ -208,6 +347,17 @@ export function ReleaseReview({
               <a href={technicalHref}>Inspect the original demo receipt</a>
             </p>
           )}
+          <section aria-labelledby="review-note-title">
+            <h3 id="review-note-title">Handoff for the release team</h3>
+            <label className="review-note-field">
+              Handoff note
+              <textarea ref={noteField} rows={8} readOnly value={note} />
+            </label>
+            <button type="button" className="primary-button" onClick={() => void copyNote()}>
+              Copy handoff note
+            </button>
+            {copyStatus && <p role="status">{copyStatus}</p>}
+          </section>
           <dl className="review-scope">
             <div>
               <dt>Repository / PR</dt>

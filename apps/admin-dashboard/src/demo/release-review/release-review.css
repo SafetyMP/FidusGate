@@ -92,3 +92,17 @@
   min-width: 0;
   padding: 1rem;
 }
+
+.review-note-field {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.65rem;
+}
+
+.review-note-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem;
+  font: inherit;
+}

@@ -17,7 +17,7 @@ Release review applies the same evidence rules to local GitHub and decision reco
 
 ## Bring your own evidence
 
-[Prepare local GitHub and OPA evidence](docs/protected-change-review.md) and export a handoff that separates a recorded policy decision from approval, execution, and the observed repository change.
+[Prepare local GitHub and OPA evidence](docs/protected-change-review.md) and copy a handoff note that separates a recorded policy decision from approval, execution, and the observed repository change.
 
 ## Why FidusGate
 

@@ -1,6 +1,6 @@
 # FidusGate roadmap
 
-The direction is a clear operator loop: inspect a tool-call decision, understand its reason, and verify its receipt. This roadmap describes priorities, not release dates or a claim of production readiness. Proposed work should identify its user problem and acceptance evidence before implementation.
+The primary pilot helps release owners review disputed protected changes and hand off what the records support. The separate gateway-connected console remains a reference for authorization, decision receipts, and verification. This roadmap describes priorities, not release dates or a claim of production readiness. Proposed work should identify its user problem and acceptance evidence before implementation.
 
 ## Available now
 
@@ -15,7 +15,8 @@ The direction is a clear operator loop: inspect a tool-call decision, understand
 | Priority | Intended result | Evidence needed |
 | --- | --- | --- |
 | First-run experience | A new contributor can start the console and understand each prerequisite | Fresh-checkout setup exercise; explicit failures for unavailable services |
-| Decision explanations | Operators can identify the relevant request, reason, and evidence quickly | Task-based usability checks with representative allowed and denied cases |
+| Stakeholder walkthrough | Product and operations stakeholders can explain the delay, the evidence gap and who acts next | An uncoached retell after Maya’s case |
+| Release handoff | Reviewers can produce a defensible handoff without increasing unnecessary holds | A matched comparison with a GitHub checklist, including import time and unsuccessful attempts |
 | Receipt portability | Reviewers can carry original receipts between inspection and verification without losing context | Known-good, tampered, malformed, unknown-issuer, and stale-result cases |
 | Documentation maintenance | Human and agent entry points stay aligned with actual runtime behavior | Link checks, build checks, and source-backed review for changed claims |
 | Evidence clarity | Sample, simulated, connected, verified, and executed states remain distinguishable | UI and API tests that reject misleading success states |
