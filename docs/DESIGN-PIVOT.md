@@ -1,18 +1,20 @@
-# Product vision: understandable decisions, verifiable receipts
+# Product direction: review the change, not just the receipt
 
-FidusGate helps a person answer three questions about an AI agent’s tool call: **What was requested? Why was it allowed or denied? Can I verify the decision receipt?**
+The protected-change pilot helps a release owner answer: **What do the records support about this exact candidate revision, and what does someone still need to verify?** Start with a protected path and a specific PR revision. Treat the request, decision, approval, execution, and repository effect as separate claims. Export a handoff that a second reviewer can check.
 
-The project is a reference MCP policy gateway and operator console. The gateway provides the authorization and receipt path; the console makes that path understandable. The redesign makes Decisions, Policy playground, and Receipt verifier the primary workflow while retaining connected Transactions, Governance, Forensics, and Sandbox operations.
+**Maya’s business case** is the demo entry point. Visitors learn why the release is held and can reveal what Maya can tell her team. The detailed Release review uses the same evidence and supports local GitHub and decision imports. The technical guide is there for readers who want to inspect the original receipt and verify the copy. Both detailed routes are available directly.
+
+The reference MCP policy gateway and its connected console remain available. They illustrate Cedar authorization and signed decision evidence, but the review does not rely on them. A reviewer must qualify imported sources independently; the read-only demo does not authenticate imports or make a release decision.
 
 ## Who it serves
 
-- Developers integrating MCP tools who need to inspect policy outcomes and diagnose denied requests.
-- Operators reviewing gateway records who need reasons, arguments, issuer information, and the original receipt together.
-- Reviewers exploring integrity and trust boundaries who need clear distinctions between a sample, a policy result, a signature check, and execution evidence.
+- Release owners investigating a disputed change to a policy or CI file.
+- Platform and repository owners supplying independent records that establish approval, observed execution, or a link to the change.
+- Developers and operators inspecting signed decisions in the separate gateway-connected console.
 
 ## Product principles
 
-**Lead with the decision.** Show the tool, resource, outcome, and reason before implementation details. Preserve the original receipt for inspection, download, and verification.
+**Lead with the change.** Show the candidate revision, protected path, and unresolved questions before implementation details. Preserve original source records for inspection and verification.
 
 **Keep evidence claims separate.** Gateway reachability, an allow result, chain continuity, signature validity, issuer trust, and completed execution are different facts. Do not collapse them into one green badge.
 
@@ -26,7 +28,7 @@ The project is a reference MCP policy gateway and operator console. The gateway 
 
 | Mode | Promise |
 | --- | --- |
-| [Public demo](https://safetymp.github.io/FidusGate/) | Explore the workflow with synthetic examples and browser-only Ed25519 verification. No live enforcement or tool execution. |
+| [Public demo](https://safetymp.github.io/FidusGate/) | Start with the fictional release decision, or open a read-only review with synthetic or local imported records. Receipt verification is available in the technical guide; no live enforcement or tool execution. |
 | [Connected console](getting-started.md) | Inspect records from a local gateway and use its protected workflows through a development session. |
 
 Both modes share the same visual language. They do not share a claim of production readiness.
@@ -39,10 +41,10 @@ Cedar and Ed25519 are established technologies. The project’s focus is how peo
 
 ## Success criteria
 
-A first-time visitor can open the demo, find a denied decision, explain the reason, and verify its receipt. A local operator can reach the same workflow without mistaking sample data for executed work. A contributor or coding agent can find the relevant code, reproduce the appropriate checks, and preserve security boundaries.
+An operations or product stakeholder can explain why the fix is on hold, what the available records establish, and who must answer the remaining question without reading a payload or knowing what MCP is. A reviewer can bring their own scoped records and export an evidence-backed handoff without a gateway. The proposed reviewer pilot compares those handoffs with a GitHub checklist; technical tests do not establish that reviewers make better decisions.
 
 These are design and acceptance goals, not measured adoption or usability outcomes. See the [roadmap](ROADMAP.md), [redesign rationale](REDESIGN.md), and [connected-console behavior](CONNECTED-CONSOLE-REDESIGN.md).
 
 ## History
 
-The September 2026 positioning pivot established receipts and the console as the focus. The November 2026 redesign applies that direction to both the static demo and gateway-connected experience. Older phase plans and walkthroughs are historical records, not current setup instructions or delivery commitments.
+The September 2026 positioning pivot established receipts and the console as the focus. The November 2026 redesign applied that direction to both the static demo and gateway-connected experience. The protected-change pilot carries the receipt workflow into a review of one specific repository change. Older phase plans and walkthroughs are historical records, not current setup instructions or delivery commitments.

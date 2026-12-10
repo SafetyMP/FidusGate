@@ -19,7 +19,9 @@
       "apps/secure-gateway/src/middleware/**",
       "packages/core-types/src/**/*.ts",
       "apps/admin-dashboard/build/**",
-      "apps/admin-dashboard/src/discovery.test.ts"
+      "apps/admin-dashboard/src/discovery.test.ts",
+      "apps/admin-dashboard/src/demo/release-review/**",
+      "!apps/admin-dashboard/src/demo/release-review/rules.generated.ts"
     ]
   },
   "formatter": {

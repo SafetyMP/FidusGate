@@ -1,10 +1,11 @@
 # Support
 
-FidusGate is an open-source reference MCP policy gateway and a console for inspecting decisions and verifying signed receipts. Maintainer support is best effort; there is no paid SLA or production support commitment.
+FidusGate offers a browser-only protected-change review pilot and a separate reference MCP gateway for inspecting decisions and verifying signed receipts. Maintainer support is best effort; there is no paid SLA or production support commitment.
 
 | Need | Start here |
 | --- | --- |
-| Try the experience without setup | [Browser-only demo](https://safetymp.github.io/FidusGate/) |
+| Explain the release decision | [Maya’s business case](https://safetymp.github.io/FidusGate/#/case) |
+| Review local evidence without a gateway | [Release review](https://safetymp.github.io/FidusGate/#/release-review) and [input guide](docs/protected-change-review.md) |
 | Run the gateway-connected console | [Getting started](docs/getting-started.md) and [session/controls guide](docs/CONNECTED-CONSOLE-REDESIGN.md) |
 | Understand receipts or a failing chain | [Development seed guide](docs/development-receipt-seeds.md); never reset data just to clear a failure |
 | Report a bug, suggest a feature, or ask about docs | [GitHub issue forms](https://github.com/SafetyMP/FidusGate/issues/new/choose) |

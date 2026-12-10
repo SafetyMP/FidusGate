@@ -10,7 +10,7 @@ function documentFor(isDemo: boolean): Document {
 describe('mode-specific discovery HTML', () => {
   it('gives the public demo a single canonical, descriptive metadata, and source-linked structured data', () => {
     const document = documentFor(true);
-    expect(document.title).toContain('demo');
+    expect(document.title).toContain('Can we ship the scheduling fix?');
     expect(document.querySelectorAll('title')).toHaveLength(1);
     expect(document.querySelectorAll('meta[name="description"]')).toHaveLength(1);
     expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toContain(
@@ -36,10 +36,9 @@ describe('mode-specific discovery HTML', () => {
   it('offers honest text and navigable links before JavaScript runs', () => {
     const document = documentFor(true);
     const root = document.getElementById('root');
-    expect(root?.querySelector('h1')?.textContent).toContain('Can the customer fix ship today');
-    expect(root?.textContent).toContain(
-      'choose between existing logs, a standard export and a signed-receipt pilot',
-    );
+    expect(root?.querySelector('h1')?.textContent).toBe('Can we ship the scheduling fix?');
+    expect(root?.querySelector('a')?.getAttribute('href')).toBe(`${DEMO_URL}#/case`);
+    expect(root?.textContent).toContain('candidate revision');
     expect(root?.textContent).toContain(
       'does not connect an agent, evaluate Cedar, or execute tools',
     );

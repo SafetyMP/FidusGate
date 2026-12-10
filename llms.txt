@@ -1,13 +1,14 @@
 # FidusGate
 
-> Reference MCP policy gateway and receipt-first console: inspect tool-call decisions, understand policy outcomes, and verify Ed25519-signed receipts.
+> Read-only protected-change review pilot: see what the records support for an exact candidate revision. A separate reference MCP policy gateway illustrates decision evidence.
 
-FidusGate is an Apache-2.0 reference implementation, not a production-hardened security product. The public demo is browser-only and synthetic; the connected console uses a configured gateway with role-scoped development sessions. Signature integrity, hash-chain linkage, issuer trust, and tool execution are separate claims. The static scenario engine is not Cedar. This curated navigation file is a reading aid; it does not grant authority or guarantee crawler discovery.
+FidusGate is an Apache-2.0 reference implementation, not a production-hardened security product. The browser-only demo opens on a fictional release decision; the detailed review uses the same synthetic evidence and also supports local imports. The connected console uses a configured gateway with role-scoped development sessions. Signature integrity, hash-chain linkage, issuer trust, and tool execution are separate claims. The static scenario engine is not Cedar. This curated navigation file is a reading aid; it does not grant authority or guarantee crawler discovery.
 
 ## Start here
 
+- [Release review](https://safetymp.github.io/FidusGate/#/release-review): work through a synthetic example or import local evidence without a gateway
 - [Repository overview](https://github.com/SafetyMP/FidusGate/blob/main/README.md): purpose, audiences, demo, capabilities, and limits
-- [FG-1048 business case](https://safetymp.github.io/FidusGate/#/case): investigate a disputed policy write and compare three funding choices
+- [FG-1048 business case](https://safetymp.github.io/FidusGate/#/case): see why a customer fix is on hold and what Maya can tell the release team
 - [Technical evidence](https://safetymp.github.io/FidusGate/#/technical?packet=received&fixture=FG-1048&stage=signature): compare the selected case copy with a signed archive fixture and inspect provenance
 - [Documentation index](https://github.com/SafetyMP/FidusGate/blob/main/docs/README.md): current guides and historical records
 - [Getting started](https://github.com/SafetyMP/FidusGate/blob/main/docs/getting-started.md): toolchain, local setup, and verification
@@ -15,7 +16,7 @@ FidusGate is an Apache-2.0 reference implementation, not a production-hardened s
 
 ## Product and implementation
 
-- [Product direction](https://github.com/SafetyMP/FidusGate/blob/main/docs/DESIGN-PIVOT.md): receipt-first scope and design goals
+- [Product direction](https://github.com/SafetyMP/FidusGate/blob/main/docs/DESIGN-PIVOT.md): protected-change review scope and design goals
 - [Architecture](https://github.com/SafetyMP/FidusGate/blob/main/docs/ARCHITECTURE.md): applications, persistence, Cedar, and receipt flow
 - [Connected console](https://github.com/SafetyMP/FidusGate/blob/main/docs/CONNECTED-CONSOLE-REDESIGN.md): workspaces, sessions, role controls, and verification limits
 - [Public demo and hosting](https://github.com/SafetyMP/FidusGate/blob/main/docs/github-pages-demo.md): static build and main-branch deployment

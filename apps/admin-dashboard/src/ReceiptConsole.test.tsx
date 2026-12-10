@@ -21,12 +21,27 @@ afterEach(() => {
 });
 
 describe('ReceiptConsole operator journeys', () => {
-  it('opens on the release problem and gates the evidence and funding decision', async () => {
+  it('opens on Maya’s business decision and lets a visitor reveal what the records support', () => {
     render(<ReceiptConsole />);
-    expect(screen.getByRole('heading', { name: 'Can the customer fix ship today?' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Can we ship the scheduling fix?' })).toBeVisible();
+    expect(screen.getByText(/dispatchers are still calling crews/)).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Review a protected change' })).toBeNull();
+    const disclosure = screen.getByText('See what Maya can report');
+    fireEvent.click(disclosure);
+    expect(screen.getByText('The original decision says no.')).toBeVisible();
+    expect(screen.getByText('The permissions file changed.')).toBeVisible();
+    expect(screen.getByText('We don’t know who made the change.')).toBeVisible();
+    expect(screen.getByText(/Ask the repository owner/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Open the detailed release review' })).toHaveAttribute('href', '#/release-review');
+  });
+
+  it('preserves the business case and its evidence journey on the explicit case route', async () => {
+    window.history.replaceState(null, '', '/#/case');
+    render(<ReceiptConsole />);
+    expect(screen.getByRole('heading', { name: 'Can we ship the scheduling fix?' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Check signature' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
-    fireEvent.click(screen.getByRole('link', { name: 'Open the change ticket' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Open the change ticket and source records' }));
     expect(
       await screen.findByRole('heading', { name: 'Can Maya rely on the ticket?' }),
     ).toBeVisible();

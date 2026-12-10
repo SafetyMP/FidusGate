@@ -1,6 +1,6 @@
 # GitHub Pages demo
 
-Harbor Dispatch is a fictional scheduling software company. Dispatchers are checking duplicate appointments by hand while the release lead investigates a request to edit the assistant’s permissions. The opening shows how FidusGate checks permission, signs a decision and lets a second reviewer verify a copy.
+Harbor Dispatch is a fictional scheduling software company. Dispatchers are checking duplicate appointments by hand while the release lead investigates a request to edit the assistant’s permissions. The opening shows the release decision first. Reveal Maya’s findings, then follow the detailed review link to inspect the evidence, import local records, or copy the handoff. The technical guide explains how a signed decision is checked.
 
 In FG-1048, try forwarding the claim or comparing it with the archived decision. The comparison performs both signature checks in the browser. Send the decision record or check the file history to see how the next owner and open question change. The handoff includes the records used on that path. “Inspect the source records” offers all four documents and an optional adjacent request. The pilot worksheet compares ordinary logs, a standard export and signed receipts using illustrative costs.
 
