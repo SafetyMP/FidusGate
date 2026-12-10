@@ -4,6 +4,7 @@ import { PilotWorksheet } from './demo/ReviewCase';
 import { EvidenceDesk, type CaseDocument } from './demo/EvidenceDesk';
 import type { Packet } from './demo/caseRecords';
 import { CaseEvidence, stages, type Stage } from './demo/CaseEvidence';
+import { BusinessCase } from './demo/release-review/BusinessCase';
 import { ReleaseReview } from './demo/release-review/ReleaseReview';
 import './ReceiptConsole.css';
 
@@ -34,9 +35,9 @@ function readRoute(): Route {
     document: doc === 'history' || doc === 'neighbor' ? doc : packet,
     page: ['technical', 'decisions', 'playground', 'verify', 'about'].includes(slug)
       ? 'technical'
-      : ['case', 'pilot'].includes(slug)
-        ? 'case'
-        : 'release-review',
+      : slug === 'release-review'
+        ? 'release-review'
+        : 'case',
     packet,
     fixture: params.get('fixture') === 'FG-1047' ? 'FG-1047' : 'FG-1048',
     stage,
@@ -106,18 +107,15 @@ export default function ReceiptConsole() {
         Skip to content
       </a>
       <header className="study-header">
-        <a className="study-brand" href="#/release-review">
+        <a className="study-brand" href="#/case">
           FidusGate
         </a>
         <nav aria-label="FidusGate navigation">
+          <a href="#/case" aria-current={route.page === 'case' ? 'page' : undefined}>
+            Business case
+          </a>
           <a href="#/release-review" aria-current={route.page === 'release-review' ? 'page' : undefined}>
             Release review
-          </a>
-          <a
-            href={href({ ...route, page: 'case', section: '' })}
-            aria-current={route.page === 'case' ? 'page' : undefined}
-          >
-            Business case
           </a>
           <a href={technicalHref} aria-current={route.page === 'technical' ? 'page' : undefined}>
             Technical guide
@@ -127,89 +125,12 @@ export default function ReceiptConsole() {
       <main ref={main} id="content" tabIndex={-1} className="study-main">
         <div hidden={route.page !== 'case'}>
           <div hidden={Boolean(route.section)}>
-            <header className="study-intro">
-              <p className="study-kicker">Harbor Dispatch · A fictional software release</p>
-              <h1>Can the customer fix ship today?</h1>
-              <p>
-                Harbor Dispatch builds scheduling software for field-service crews. A bug is putting
-                some appointments on the dispatch board twice. Until the fix ships, dispatchers have
-                to call crews to confirm which visits to make.
-              </p>
-            </header>
-            <section className="study-body" aria-labelledby="handover">
-              <h2 id="handover">Why the release is on hold</h2>
-              <p className="case-context">
-                Engineers often ask a coding assistant to prepare release notes. Reading project
-                files is routine. Editing the file that sets the assistant’s permissions is a
-                different matter: it could change what tools the assistant can use on the next job.
-              </p>
-              <div className="release-memo">
-                <p className="study-kicker">From Maya, release lead · 14:32 UTC</p>
-                <p>
-                  “The assistant requested an edit to our permissions file while we were preparing
-                  the fix. Engineering forwarded the decision in a ticket. Can we rely on that copy?
-                  And did the file itself change?”
-                </p>
-              </div>
-              <p className="case-context">
-                Maya has the ticket. Platform security keeps the original decision. The repository
-                owner keeps the file history. While those teams piece the story together,
-                dispatchers keep checking appointments by hand.
-              </p>
-              <h2 className="framework-heading">What FidusGate adds to a change review</h2>
-              <ol className="request-flow">
-                <li>
-                  <span>At the request</span>
-                  <strong>Check permission</strong>
-                  <p>
-                    The assistant asks to use a tool. FidusGate’s gateway checks the request against
-                    the team’s written rules.
-                  </p>
-                </li>
-                <li>
-                  <span>At the decision</span>
-                  <strong>Sign a receipt</strong>
-                  <p>
-                    The gateway can sign a record of the tool, the decision and its reason. The team
-                    can attach a copy to the ticket.
-                  </p>
-                </li>
-                <li>
-                  <span>At the handoff</span>
-                  <strong>Check the copy</strong>
-                  <p>
-                    Maya can verify the copy against the signing key. The repository owner can then
-                    answer the separate question about the file.
-                  </p>
-                </li>
-              </ol>
-              <div className="opening-ticket">
-                <div>
-                  <h2>Review Maya’s ticket</h2>
-                  <p>
-                    Try using the forwarded copy, or compare it with the archive. See what each
-                    choice lets Maya report.
-                  </p>
-                </div>
-                <a
-                  className="primary-button"
-                  href={href({
-                    ...route,
-                    page: 'case',
-                    section: 'investigation',
-                    document: 'received',
-                    packet: 'received',
-                    fixture: 'FG-1048',
-                    stage: 'signature',
-                  })}
-                >
-                  Open the change ticket
-                </a>
-              </div>
-              <p className="study-scope">
-                Fictional release review · Synthetic records · Browser-only investigation
-              </p>
-            </section>
+            <BusinessCase
+              investigationHref={href({
+                ...route, page: 'case', section: 'investigation', document: 'received',
+                packet: 'received', fixture: 'FG-1048', stage: 'signature',
+              })}
+            />
           </div>
           <div hidden={route.section !== 'investigation'}>
             <EvidenceDesk

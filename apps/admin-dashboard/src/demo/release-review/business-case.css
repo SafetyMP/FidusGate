@@ -1,0 +1,42 @@
+.business-case .study-intro {
+  max-width: 44rem;
+}
+
+.business-decision {
+  max-width: 44rem;
+}
+
+.business-findings {
+  margin: 1.45rem 0 1rem;
+  border-top: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  padding: 0.8rem 0;
+}
+
+.business-findings summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.45rem 0;
+}
+
+.business-findings dl {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+
+.business-findings dt {
+  font-weight: 700;
+}
+
+.business-findings dd {
+  margin: 0.1rem 0 0;
+}
+
+.business-next {
+  margin: 1rem 0;
+}
+
+.business-reference {
+  margin: 1.15rem 0;
+}

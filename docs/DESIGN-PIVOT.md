@@ -2,7 +2,7 @@
 
 The protected-change pilot helps a release owner answer: **What do the records support about this exact candidate revision, and what does someone still need to verify?** Start with a protected path and a specific PR revision. Treat the request, decision, approval, execution, and repository effect as separate claims. Export a handoff that a second reviewer can check.
 
-**Release review** is the demo entry point. Maya’s clearly labeled synthetic case is ready to inspect; visitors can also import local GitHub and decision records. The business case explains the stakes. The technical guide shows how the receipt is verified and where that proof stops. Neither is required to start the review.
+**Maya’s business case** is the demo entry point. Visitors learn why the release is held and can reveal what Maya can tell her team. The detailed Release review uses the same evidence and supports local GitHub and decision imports. The technical guide is there for readers who want to inspect the original receipt and verify the copy. Both detailed routes are available directly.
 
 The reference MCP policy gateway and its connected console remain available. They illustrate Cedar authorization and signed decision evidence, but the review does not rely on them. A reviewer must qualify imported sources independently; the read-only demo does not authenticate imports or make a release decision.
 
@@ -28,7 +28,7 @@ The reference MCP policy gateway and its connected console remain available. The
 
 | Mode | Promise |
 | --- | --- |
-| [Public demo](https://safetymp.github.io/FidusGate/) | Open a read-only release review with synthetic or local imported records. Receipt verification is available in the technical guide; no live enforcement or tool execution. |
+| [Public demo](https://safetymp.github.io/FidusGate/) | Start with the fictional release decision, or open a read-only review with synthetic or local imported records. Receipt verification is available in the technical guide; no live enforcement or tool execution. |
 | [Connected console](getting-started.md) | Inspect records from a local gateway and use its protected workflows through a development session. |
 
 Both modes share the same visual language. They do not share a claim of production readiness.
@@ -41,7 +41,7 @@ Cedar and Ed25519 are established technologies. The project’s focus is how peo
 
 ## Success criteria
 
-A first-time visitor can see why a recorded denial and a changed file do not establish who made the change. A reviewer can bring their own scoped records and export an evidence-backed handoff without a gateway. The proposed reviewer pilot compares those handoffs with a GitHub checklist; technical tests do not establish that reviewers make better decisions.
+An operations or product stakeholder can explain why the fix is on hold, what the available records establish, and who must answer the remaining question without reading a payload or knowing what MCP is. A reviewer can bring their own scoped records and export an evidence-backed handoff without a gateway. The proposed reviewer pilot compares those handoffs with a GitHub checklist; technical tests do not establish that reviewers make better decisions.
 
 These are design and acceptance goals, not measured adoption or usability outcomes. See the [roadmap](ROADMAP.md), [redesign rationale](REDESIGN.md), and [connected-console behavior](CONNECTED-CONSOLE-REDESIGN.md).
 

@@ -4,9 +4,9 @@ import type { Plugin } from 'vite';
 
 export const DEMO_URL = 'https://safetymp.github.io/FidusGate/';
 export const REPOSITORY_URL = 'https://github.com/SafetyMP/FidusGate';
-const demoTitle = 'FidusGate — Protected-change review';
+const demoTitle = 'FidusGate — Can we ship the scheduling fix?';
 const description =
-  'Review a disputed repository change at an exact revision. Try the browser-only FidusGate pilot with synthetic data or import local GitHub and decision records.';
+  'A customer fix is ready. A permissions file changed. Follow a release lead’s decision in this browser-only demo with synthetic data, then try the detailed review.';
 
 /** Static, source-controlled metadata. No receipt, session, or request data is interpolated. */
 export function discoveryContent(isDemo: boolean): { metadata: string; overview: string } {
@@ -62,13 +62,13 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
     <meta name="twitter:image:alt" content="FG-1048 change-review case showing the scheduling problem and how FidusGate checks permission, signs a receipt and verifies the copy." />
     <script type="application/ld+json">${JSON.stringify(structuredData)}</script>`,
     overview: `<main>
-      <h1>Review a protected change</h1>
-      <p>FidusGate helps release owners review disputed changes to protected repository files and see what the records support for the exact candidate revision.</p>
-      <p><a href="${DEMO_URL}#/release-review">Open Release review</a></p>
-      <h2>Start with Maya’s example or bring local records</h2>
-      <p>Separate the recorded request and policy decision from human approval, independent execution evidence, and the observed repository change. Prepare a handoff that names unresolved questions. This read-only pilot requires JavaScript, not a gateway.</p>
+      <h1>Can we ship the scheduling fix?</h1>
+      <p>Dispatchers are still checking appointments by hand. Before the fix ships, Maya needs to understand a disputed change to the file that controls what a coding assistant can do.</p>
+      <p><a href="${DEMO_URL}#/case">Start with Maya’s business case</a></p>
+      <h2>Review what the records support</h2>
+      <p>Separate the recorded request and policy decision from human approval, independent execution evidence, and the observed repository change. Prepare a handoff that names unresolved questions. Use the same workflow for the exact candidate revision with local GitHub and decision records. This read-only pilot requires JavaScript, not a gateway.</p>
       <p>The browser-only demo does not connect an agent, evaluate Cedar, or execute tools. Imported evidence stays in your browser; the review does not authenticate its sources or decide whether to release. A valid signature does not establish issuer trust or prove execution.</p>
-      <p><a href="${DEMO_URL}#/case">Maya’s business case</a> · <a href="${DEMO_URL}#/technical?packet=received&amp;fixture=FG-1048&amp;stage=signature">Technical evidence and signature guide</a></p>
+      <p><a href="${DEMO_URL}#/release-review">Open the detailed release review</a> · <a href="${DEMO_URL}#/technical?packet=received&amp;fixture=FG-1048&amp;stage=signature">Technical evidence and signature guide</a></p>
       <h2>Run the gateway-connected console</h2>
       <p>The connected console uses gateway records and role-scoped development sessions. It includes Decisions, Policy playground, Receipt verifier, Transactions, Governance, Forensics, and Sandbox workspaces.</p>
       <ul>
