@@ -32,11 +32,11 @@ function readRoute(): Route {
   const doc = params.get('doc');
   return {
     document: doc === 'history' || doc === 'neighbor' ? doc : packet,
-    page: slug === 'release-review'
-      ? 'release-review'
-      : ['technical', 'decisions', 'playground', 'verify', 'about'].includes(slug)
+    page: ['technical', 'decisions', 'playground', 'verify', 'about'].includes(slug)
       ? 'technical'
-      : 'case',
+      : ['case', 'pilot'].includes(slug)
+        ? 'case'
+        : 'release-review',
     packet,
     fixture: params.get('fixture') === 'FG-1047' ? 'FG-1047' : 'FG-1048',
     stage,
@@ -106,10 +106,13 @@ export default function ReceiptConsole() {
         Skip to content
       </a>
       <header className="study-header">
-        <a className="study-brand" href={href({ ...route, page: 'case', section: '' })}>
+        <a className="study-brand" href="#/release-review">
           FidusGate
         </a>
-        <nav aria-label="Case navigation">
+        <nav aria-label="FidusGate navigation">
+          <a href="#/release-review" aria-current={route.page === 'release-review' ? 'page' : undefined}>
+            Release review
+          </a>
           <a
             href={href({ ...route, page: 'case', section: '' })}
             aria-current={route.page === 'case' ? 'page' : undefined}
@@ -118,9 +121,6 @@ export default function ReceiptConsole() {
           </a>
           <a href={technicalHref} aria-current={route.page === 'technical' ? 'page' : undefined}>
             Technical guide
-          </a>
-          <a href="#/release-review" aria-current={route.page === 'release-review' ? 'page' : undefined}>
-            Release review
           </a>
         </nav>
       </header>
@@ -228,7 +228,12 @@ export default function ReceiptConsole() {
             <PilotWorksheet caseHref={caseHref} />
           </div>
         </div>
-        {route.page === 'release-review' && <ReleaseReview technicalHref={href({ ...route, page: 'technical', fixture: 'FG-1048', packet: 'original', document: 'original', stage: 'signature' })} />}
+        {route.page === 'release-review' && (
+          <ReleaseReview
+            caseHref="#/case"
+            technicalHref={href({ ...route, page: 'technical', fixture: 'FG-1048', packet: 'original', document: 'original', stage: 'signature' })}
+          />
+        )}
         {route.page === 'technical' && (
           <CaseEvidence
             key={route.packet + route.fixture}

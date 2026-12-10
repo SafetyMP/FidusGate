@@ -1,10 +1,10 @@
 # FidusGate
 
-Harbor Dispatch has a fix for duplicate appointments, but the release is on hold. A coding assistant requested an edit to its own permissions file. Maya, the release lead, has an engineer’s copy of the decision. While the team checks what happened, dispatchers have to call crews to confirm which visits to make.
+FidusGate helps release owners review disputed changes to protected repository files. It shows what the available records support for the exact candidate revision and what still needs verification.
 
-FidusGate is a reference **Model Context Protocol (MCP) policy gateway and operator console**. Cedar evaluates the assistant’s tool request, and the gateway can sign a receipt recording its decision and the policy used. That gives Maya a way to check the copy attached to her ticket. The repository owner can supply the file history if she also needs to establish whether the file changed.
+[**Review a protected change**](https://safetymp.github.io/FidusGate/#/release-review) · [Maya’s business case](https://safetymp.github.io/FidusGate/#/case) · [Documentation](docs/README.md) · [Project direction](docs/DESIGN-PIVOT.md)
 
-[**Investigate Maya’s release ticket**](https://safetymp.github.io/FidusGate/#/case) · [Run locally](docs/getting-started.md) · [Documentation](docs/README.md) · [Project direction](docs/DESIGN-PIVOT.md)
+Start with Maya’s fictional case or import local GitHub and decision records. The read-only pilot works in your browser without a gateway, does not authenticate imported evidence, and leaves the release decision to the reviewer. FidusGate also includes a reference MCP gateway with Cedar authorization and Ed25519-signed decision receipts, and a separate [gateway-connected console](docs/getting-started.md).
 
 [![CI](https://github.com/SafetyMP/FidusGate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SafetyMP/FidusGate/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/SafetyMP/FidusGate/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/SafetyMP/FidusGate/actions/workflows/codeql.yml)
@@ -13,9 +13,9 @@ FidusGate is a reference **Model Context Protocol (MCP) policy gateway and opera
 
 ![FG-1048 business case showing Harbor Dispatch’s delayed release and its permission review](docs/assets/fg1048-case.png)
 
-## Protected-change review pilot
+## Bring your own evidence
 
-[Open Release review](https://safetymp.github.io/FidusGate/#/release-review) to inspect the fictional FG-1048 change, or [prepare local GitHub and OPA evidence](docs/protected-change-review.md). The review is read-only and does not need the FidusGate gateway. It reports what the supplied, operator-qualified records support for the exact candidate revision; it does not authorize releases or verify the provenance of imported files.
+[Prepare local GitHub and OPA evidence](docs/protected-change-review.md) and export a handoff that separates a recorded policy decision from approval, execution, and the observed repository change.
 
 ## Why FidusGate
 

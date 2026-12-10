@@ -19,7 +19,13 @@ async function evidenceText(form: FormData, kind: 'github' | 'journal') {
   return file.text();
 }
 
-export function ReleaseReview({ technicalHref }: { technicalHref: string }) {
+export function ReleaseReview({
+  caseHref,
+  technicalHref,
+}: {
+  caseHref: string;
+  technicalHref: string;
+}) {
   const [result, setResult] = useState<{ input: ReviewInput; synthetic: boolean } | null>({
     input: maya,
     synthetic: true,
@@ -81,20 +87,6 @@ export function ReleaseReview({ technicalHref }: { technicalHref: string }) {
           repository. The release owner makes the call.
         </p>
       </header>
-      <div className="review-actions">
-        <button
-          className="secondary-button"
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setError('');
-            setResult({ input: maya, synthetic: true });
-          }}
-        >
-          Load Maya’s example
-        </button>
-        <a href={technicalHref}>Inspect the original demo receipt</a>
-      </div>
       <details className="review-import">
         <summary>Review your own change</summary>
         <p>
@@ -177,6 +169,19 @@ export function ReleaseReview({ technicalHref }: { technicalHref: string }) {
           </fieldset>
         </form>
       </details>
+      <div className="review-actions">
+        <button
+          className="secondary-button"
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setError('');
+            setResult({ input: maya, synthetic: true });
+          }}
+        >
+          Load Maya’s example
+        </button>
+      </div>
       {report && result && (
         <section aria-labelledby="review-findings">
           <div className="review-result-head">
@@ -196,6 +201,13 @@ export function ReleaseReview({ technicalHref }: { technicalHref: string }) {
               Download review handoff
             </a>
           </div>
+          {result.synthetic && (
+            <p>
+              Maya has a recorded denial and a changed policy file. The records don’t establish who
+              made the change. <a href={caseHref}>Why this release is on hold</a> ·{' '}
+              <a href={technicalHref}>Inspect the original demo receipt</a>
+            </p>
+          )}
           <dl className="review-scope">
             <div>
               <dt>Repository / PR</dt>

@@ -4,8 +4,9 @@ import type { Plugin } from 'vite';
 
 export const DEMO_URL = 'https://safetymp.github.io/FidusGate/';
 export const REPOSITORY_URL = 'https://github.com/SafetyMP/FidusGate';
+const demoTitle = 'FidusGate — Protected-change review';
 const description =
-  'A scheduling fix is on hold. Help a release lead check a forwarded permission claim using the gateway’s signed decision and independent file history in this demo with synthetic data.';
+  'Review a disputed repository change at an exact revision. Try the browser-only FidusGate pilot with synthetic data or import local GitHub and decision records.';
 
 /** Static, source-controlled metadata. No receipt, session, or request data is interpolated. */
 export function discoveryContent(isDemo: boolean): { metadata: string; overview: string } {
@@ -25,7 +26,7 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
     '@type': 'WebPage',
     '@id': DEMO_URL,
     url: DEMO_URL,
-    name: 'FidusGate — FG-1048 change-review case demo',
+    name: demoTitle,
     description,
     inLanguage: 'en',
     about: {
@@ -36,18 +37,18 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
       license: 'https://www.apache.org/licenses/LICENSE-2.0',
       programmingLanguage: ['TypeScript', 'Rust'],
       description:
-        'Reference MCP policy gateway with Cedar authorization, Ed25519-signed receipts, and a receipt-first console. Not a production-hardened security product.',
+        'Read-only protected-change review pilot with a separate reference MCP gateway and connected console. Not a production-hardened security product.',
     },
   };
 
   return {
-    metadata: `<title>FidusGate — FG-1048 change-review case demo</title>
+    metadata: `<title>${demoTitle}</title>
     <meta name="description" content="${description}" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="${DEMO_URL}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FidusGate" />
-    <meta property="og:title" content="FidusGate — Can the customer fix ship today?" />
+    <meta property="og:title" content="${demoTitle}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${DEMO_URL}" />
     <meta property="og:image" content="${DEMO_URL}social-preview.png" />
@@ -55,19 +56,19 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
     <meta property="og:image:height" content="900" />
     <meta property="og:image:alt" content="FG-1048 change-review case showing the scheduling problem and how FidusGate checks permission, signs a receipt and verifies the copy." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="FidusGate — The disputed policy write" />
+    <meta name="twitter:title" content="${demoTitle}" />
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${DEMO_URL}social-preview.png" />
     <meta name="twitter:image:alt" content="FG-1048 change-review case showing the scheduling problem and how FidusGate checks permission, signs a receipt and verifies the copy." />
     <script type="application/ld+json">${JSON.stringify(structuredData)}</script>`,
     overview: `<main>
-      <h1>Can the customer fix ship today?</h1>
-      <p>Dispatchers are checking duplicate appointments by hand. A fix is ready, but the release lead needs to establish what a coding assistant was allowed to change. Try forwarding the ticket, then compare it with the gateway original and follow the file history.</p>
-      <p>FidusGate is an open-source reference Model Context Protocol (MCP) gateway with Cedar authorization, Ed25519-signed receipts, and a receipt-first console.</p>
-      <h2>Explore the FG-1048 case</h2>
-      <p>The FG-1048 case asks an analyst to investigate a disputed policy write and a platform security lead to choose between existing logs, a standard export and a signed-receipt pilot. Follow the selected packet into the technical evidence to compare signed fixtures. The investigation requires JavaScript.</p>
-      <p>This browser-only demo uses synthetic records and a public demo key. It does not connect an agent, evaluate Cedar, or execute tools. Receipt input stays in your browser. A valid signature does not establish issuer trust or prove execution. FidusGate is not a production-hardened security product.</p>
-      <p><a href="${DEMO_URL}#/case">Business case</a> · <a href="${DEMO_URL}#/technical?packet=received&amp;fixture=FG-1048&amp;stage=signature">Selected packet and signature evidence</a></p>
+      <h1>Review a protected change</h1>
+      <p>FidusGate helps release owners review disputed changes to protected repository files and see what the records support for the exact candidate revision.</p>
+      <p><a href="${DEMO_URL}#/release-review">Open Release review</a></p>
+      <h2>Start with Maya’s example or bring local records</h2>
+      <p>Separate the recorded request and policy decision from human approval, independent execution evidence, and the observed repository change. Prepare a handoff that names unresolved questions. This read-only pilot requires JavaScript, not a gateway.</p>
+      <p>The browser-only demo does not connect an agent, evaluate Cedar, or execute tools. Imported evidence stays in your browser; the review does not authenticate its sources or decide whether to release. A valid signature does not establish issuer trust or prove execution.</p>
+      <p><a href="${DEMO_URL}#/case">Maya’s business case</a> · <a href="${DEMO_URL}#/technical?packet=received&amp;fixture=FG-1048&amp;stage=signature">Technical evidence and signature guide</a></p>
       <h2>Run the gateway-connected console</h2>
       <p>The connected console uses gateway records and role-scoped development sessions. It includes Decisions, Policy playground, Receipt verifier, Transactions, Governance, Forensics, and Sandbox workspaces.</p>
       <ul>

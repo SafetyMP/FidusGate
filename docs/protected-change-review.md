@@ -4,7 +4,7 @@ FidusGate’s browser-only **Release review** is a pilot for release owners. It 
 
 ## Run the example
 
-From the browser-only demo, select **Release review** or open `#/release-review`. Maya's fictional FG-1048 case shows a recorded denial and a changed protected file, but no independent evidence of execution, approval or attribution. The new PR-shaped fixture is synthetic. The original signed demo receipt remains separately inspectable; it does not bind the case's GitHub revision or establish what was executed.
+The browser-only demo opens on **Release review**. The same screen is available at `#/release-review`. Maya's fictional FG-1048 case shows a recorded denial and a changed protected file, but no independent evidence of execution, approval or attribution. The new PR-shaped fixture is synthetic. The original signed demo receipt remains separately inspectable; it does not bind the case's GitHub revision or establish what was executed.
 
 ## Use your own records
 

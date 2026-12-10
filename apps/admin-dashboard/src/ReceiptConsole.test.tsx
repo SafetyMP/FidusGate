@@ -21,7 +21,17 @@ afterEach(() => {
 });
 
 describe('ReceiptConsole operator journeys', () => {
-  it('opens on the release problem and gates the evidence and funding decision', async () => {
+  it('lands on a worked protected-change review with a path to bring evidence', () => {
+    render(<ReceiptConsole />);
+    expect(screen.getByRole('heading', { name: 'Review a protected change' })).toBeVisible();
+    expect(screen.getByText('Fictional case · Synthetic records')).toBeVisible();
+    expect(screen.getByText('Review your own change')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Why this release is on hold' })).toHaveAttribute('href', expect.stringMatching(/^#\/case/));
+    expect(screen.getByRole('link', { name: 'FidusGate' })).toHaveAttribute('href', '#/release-review');
+  });
+
+  it('preserves the business case and its evidence journey on the explicit case route', async () => {
+    window.history.replaceState(null, '', '/#/case');
     render(<ReceiptConsole />);
     expect(screen.getByRole('heading', { name: 'Can the customer fix ship today?' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Check signature' })).toBeNull();
