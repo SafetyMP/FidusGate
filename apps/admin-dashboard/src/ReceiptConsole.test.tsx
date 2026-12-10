@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe('ReceiptConsole operator journeys', () => {
-  it('opens on Maya’s business decision and lets a visitor reveal what the records support', () => {
+  it('opens on Maya’s business decision and lets a visitor reveal what the records support', async () => {
     render(<ReceiptConsole />);
     expect(screen.getByRole('heading', { name: 'Can we ship the scheduling fix?' })).toBeVisible();
     expect(screen.getByText(/dispatchers are still calling crews/)).toBeVisible();
@@ -31,7 +31,7 @@ describe('ReceiptConsole operator journeys', () => {
     expect(screen.getByText('The original decision says no.')).toBeVisible();
     expect(screen.getByText('The permissions file changed.')).toBeVisible();
     expect(screen.getByText('We don’t know who made the change.')).toBeVisible();
-    expect(screen.getByText(/Ask the repository owner/)).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Maya’s release note' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Open the detailed release review' })).toHaveAttribute('href', '#/release-review');
   });
 

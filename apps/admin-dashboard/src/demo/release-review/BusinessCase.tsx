@@ -1,11 +1,44 @@
+import { useState } from 'react';
+import { handoffNote } from './handoffNote';
 import { maya } from './maya';
-import { review } from './review';
+import { exportHandoff, type ReviewInput } from './review';
 import './business-case.css';
 
 export const caseTitle = 'Can we ship the scheduling fix?';
 
+const approvalFiles = {
+  original: 'Original packet',
+  earlier: 'Approval on an earlier version',
+  current: 'Approval on this exact version',
+} as const;
+type ApprovalFile = keyof typeof approvalFiles;
+
+function packetFor(file: ApprovalFile): ReviewInput {
+  if (file === 'original' || !maya.github) return maya;
+  const reviewer = 'second-reviewer';
+  return {
+    ...maya,
+    reviewer,
+    github: {
+      ...maya.github,
+      reviews: [
+        {
+          ref: 83,
+          commit: file === 'earlier' ? maya.scope.base : maya.scope.head,
+          state: 'APPROVED',
+          reviewer,
+        },
+      ],
+    },
+  };
+}
+
 export function BusinessCase({ investigationHref }: { investigationHref: string }) {
-  const { claims } = review(maya);
+  const [file, setFile] = useState<ApprovalFile>('original');
+  const [open, setOpen] = useState(false);
+  const handoff = exportHandoff(packetFor(file), true);
+  const { claims } = handoff;
+  const noteHref = `data:text/plain;charset=utf-8,${encodeURIComponent(handoffNote(handoff))}`;
   const status = (id: (typeof claims)[number]['id']) =>
     claims.find((claim) => claim.id === id)?.status;
 
@@ -27,7 +60,10 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
           says the request was allowed. Before Maya clears this issue, she checks the original
           decision and the file history separately.
         </p>
-        <details className="business-findings">
+        <details
+          className="business-findings"
+          onToggle={(event) => setOpen(event.currentTarget.open)}
+        >
           <summary>See what Maya can report</summary>
           <p>
             The ticket says yes. Check the original decision for permission and the file history for
@@ -59,15 +95,52 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
               </div>
             )}
           </dl>
-          {status('approval') !== 'supported' && (
-            <p className="business-next">
-              <strong>Maya’s next step:</strong> Ask the repository owner who made the change and
-              who approved this version. Maya leaves the issue open until she gets an answer. The
-              release decision is still hers.
-            </p>
+          {open && (
+            <section className="business-handoff" aria-labelledby="business-handoff-title">
+              <h3 id="business-handoff-title">Maya’s release note</h3>
+              <p>
+                Fictional example · Candidate {handoff.scope.head.slice(0, 8)} ·{' '}
+                {handoff.scope.path}
+              </p>
+              <fieldset className="business-packets">
+                <legend>Change the approval evidence</legend>
+                {(Object.entries(approvalFiles) as [ApprovalFile, string][]).map(([key, label]) => (
+                  <label key={key}>
+                    <input
+                      type="radio"
+                      name="approval-file"
+                      checked={file === key}
+                      onChange={() => setFile(key)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+              <p className="business-next" aria-live="polite">
+                <strong>
+                  {status('approval') === 'supported'
+                    ? 'Exact-version approval is recorded.'
+                    : file === 'earlier'
+                      ? 'The earlier version does not approve this candidate.'
+                      : 'No independent approval for this version is established.'}
+                </strong>{' '}
+                {status('approval') !== 'supported' &&
+                  'Maya still needs an independent review of this version. '}
+                Ask the repository owner and the execution observer for a record that ties the
+                change to this candidate. A denial and a changed file cannot tell Maya who did it.
+                Maya owns the release decision.
+              </p>
+              <p>
+                <a href={noteHref} download="fidusgate-fictional-release-note.txt">
+                  Download Maya’s note
+                </a>
+              </p>
+            </section>
           )}
           <a className="primary-button" href="#/release-review">
-            Open the detailed release review
+            {file === 'original'
+              ? 'Open the detailed release review'
+              : 'Open the original packet in the detailed review'}
           </a>
         </details>
         <p className="business-reference">
