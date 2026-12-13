@@ -1,0 +1,82 @@
+diff --git a/builtin/credential/okta/backend.go b/builtin/credential/okta/backend.go
+index a2023ed..5aefff5 100644
+--- a/builtin/credential/okta/backend.go
++++ b/builtin/credential/okta/backend.go
+@@ -17 +17 @@ import (
+-	"github.com/okta/okta-sdk-golang/v5/okta"
++	"github.com/okta/okta-sdk-golang/v6/okta"
+@@ -373 +373,4 @@ func (b *backend) getOktaGroups(ctx context.Context, client *okta.APIClient, use
+-	groups, resp, err := client.UserAPI.ListUserGroups(ctx, user.GetId()).Execute()
++	if user == nil || user.GetId() == "" {
++		return nil, fmt.Errorf("missing Okta user ID")
++	}
++	groups, resp, err := client.UserResourcesAPI.ListUserGroups(ctx, user.GetId()).Execute()
+@@ -378,6 +381,24 @@ func (b *backend) getOktaGroups(ctx context.Context, client *okta.APIClient, use
+-	for _, group := range groups {
+-		oktaGroups = append(oktaGroups, group.Profile.GetName())
+-	}
+-	for resp.HasNextPage() {
+-		var nextGroups []*okta.Group
+-		resp, err = resp.Next(&nextGroups)
++	for {
++		if groups == nil {
++			return nil, fmt.Errorf("missing Okta group list")
++		}
++		for _, group := range groups {
++			var name string
++			switch {
++			case group.Profile == nil:
++				return nil, fmt.Errorf("missing Okta group profile")
++			case group.Profile.OktaActiveDirectoryGroupProfile != nil:
++				name = group.Profile.OktaActiveDirectoryGroupProfile.GetName()
++			case group.Profile.OktaUserGroupProfile != nil:
++				name = group.Profile.OktaUserGroupProfile.GetName()
++			}
++			if name == "" {
++				return nil, fmt.Errorf("missing Okta group name")
++			}
++			oktaGroups = append(oktaGroups, name)
++		}
++		if !resp.HasNextPage() {
++			break
++		}
++		groups = nil
++		resp, err = resp.Next(&groups)
+@@ -387,3 +407,0 @@ func (b *backend) getOktaGroups(ctx context.Context, client *okta.APIClient, use
+-		for _, group := range nextGroups {
+-			oktaGroups = append(oktaGroups, group.Profile.GetName())
+-		}
+diff --git a/builtin/credential/okta/backend_test.go b/builtin/credential/okta/backend_test.go
+index 4552452..2fe9d23 100644
+--- a/builtin/credential/okta/backend_test.go
++++ b/builtin/credential/okta/backend_test.go
+@@ -20 +20 @@ import (
+-	"github.com/okta/okta-sdk-golang/v5/okta"
++	"github.com/okta/okta-sdk-golang/v6/okta"
+@@ -172,2 +172,2 @@ func createOktaGroups(t *testing.T, username string, token string, org string) [
+-			group, _, err := client.GroupAPI.CreateGroup(ctx).Group(okta.Group{
+-				Profile: &okta.GroupProfile{
++			group, _, err := client.GroupAPI.AddGroup(ctx).Group(okta.AddGroupRequest{
++				Profile: &okta.OktaUserGroupProfile{
+diff --git a/builtin/credential/okta/path_config.go b/builtin/credential/okta/path_config.go
+index 15276ab..82e7d8a 100644
+--- a/builtin/credential/okta/path_config.go
++++ b/builtin/credential/okta/path_config.go
+@@ -22 +22 @@ import (
+-	oktanew "github.com/okta/okta-sdk-golang/v5/okta"
++	oktanew "github.com/okta/okta-sdk-golang/v6/okta"
+diff --git a/vault/login_mfa.go b/vault/login_mfa.go
+index 196bc01..048c9f4 100644
+--- a/vault/login_mfa.go
++++ b/vault/login_mfa.go
+@@ -44 +44 @@ import (
+-	"github.com/okta/okta-sdk-golang/v5/okta"
++	"github.com/okta/okta-sdk-golang/v6/okta"
+@@ -2178,2 +2178,5 @@ func (c *Core) validateOkta(ctx context.Context, mConfig *mfa.Config, username s
+-		case result.UserFactorPushTransactionWaiting != nil:
+-		case result.UserFactorPushTransaction != nil:
++		case result == nil:
++			return fmt.Errorf("missing push transaction status")
++		case result.UserFactorPushTransactionWaitingNoNMC != nil && result.UserFactorPushTransactionWaitingNoNMC.GetFactorResult() == "WAITING":
++		case result.UserFactorPushTransactionWaitingNMC != nil && result.UserFactorPushTransactionWaitingNMC.GetFactorResult() == "WAITING (with number matching challenge)":
++		case result.UserFactorPushTransaction != nil && result.UserFactorPushTransaction.GetFactorResult() == "SUCCESS":

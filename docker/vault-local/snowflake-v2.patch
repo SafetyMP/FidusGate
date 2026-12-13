@@ -1,0 +1,107 @@
+diff --git a/connection_producer.go b/connection_producer.go
+index 36ad167..b5e1ceb 100644
+--- a/connection_producer.go
++++ b/connection_producer.go
+@@ -14,0 +15,2 @@ import (
++	"strconv"
++	"strings"
+@@ -25 +27 @@ import (
+-	"github.com/snowflakedb/gosnowflake"
++	"github.com/snowflakedb/gosnowflake/v2"
+@@ -88,0 +91,6 @@ func (c *snowflakeConnectionProducer) Init(ctx context.Context, initConfig map[s
++	connectionURL, err := driverV2URL(c.ConnectionURL)
++	if err != nil {
++		return nil, err
++	}
++	c.ConnectionURL = connectionURL
++
+@@ -273,0 +282,65 @@ func getPrivateKey(providedPrivateKey []byte) (*rsa.PrivateKey, error) {
++
++// driverV2URL translates the two legacy driver parameters before inserting
++// credentials. Preserve unrelated query values and the original saved config.
++func driverV2URL(raw string) (string, error) {
++	prefix, query, ok := strings.Cut(raw, "?")
++	if !ok {
++		return raw, nil
++	}
++	parts := strings.Split(query, "&")
++	kept := make([]string, 0, len(parts))
++	values := make(map[string]bool)
++	for _, part := range parts {
++		key, value, _ := strings.Cut(part, "=")
++		decodedKey, err := url.QueryUnescape(key)
++		if err != nil {
++			return "", fmt.Errorf("invalid Snowflake parameter name")
++		}
++		// Match v1's exact parameter names. Never turn an escaped or
++		// mis-cased setting into an instruction to disable a check.
++		for _, known := range []string{"insecureMode", "disableOCSPChecks", "ocspFailOpen", "disableTelemetry", "CLIENT_TELEMETRY_ENABLED"} {
++			if strings.EqualFold(decodedKey, known) {
++				if key != decodedKey || (key != known && known != "CLIENT_TELEMETRY_ENABLED") {
++					return "", fmt.Errorf("ambiguous Snowflake setting %s", known)
++				}
++				key = known
++			}
++		}
++		switch key {
++		case "insecureMode", "disableOCSPChecks", "ocspFailOpen", "disableTelemetry", "CLIENT_TELEMETRY_ENABLED":
++			decoded, err := url.QueryUnescape(value)
++			if err != nil {
++				return "", fmt.Errorf("invalid Snowflake setting %s", key)
++			}
++			flag, err := strconv.ParseBool(decoded)
++			if err != nil {
++				return "", fmt.Errorf("invalid Snowflake setting %s", key)
++			}
++			if key == "insecureMode" {
++				key = "disableOCSPChecks"
++			}
++			if key == "disableTelemetry" {
++				key = "CLIENT_TELEMETRY_ENABLED"
++				flag = !flag
++			}
++			if previous, seen := values[key]; seen && previous != flag {
++				return "", fmt.Errorf("conflicting Snowflake settings for %s", key)
++			}
++			values[key] = flag
++		default:
++			kept = append(kept, part)
++		}
++	}
++	if failOpen, explicit := values["ocspFailOpen"]; explicit && !failOpen && values["disableOCSPChecks"] {
++		return "", fmt.Errorf("conflicting Snowflake OCSP settings")
++	}
++	if len(values) == 0 {
++		return raw, nil
++	}
++	for _, key := range []string{"disableOCSPChecks", "ocspFailOpen", "CLIENT_TELEMETRY_ENABLED"} {
++		if flag, ok := values[key]; ok {
++			kept = append(kept, key+"="+strconv.FormatBool(flag))
++		}
++	}
++	return prefix + "?" + strings.Join(kept, "&"), nil
++}
+diff --git a/connection_producer_test.go b/connection_producer_test.go
+index dffede8..253bbc2 100644
+--- a/connection_producer_test.go
++++ b/connection_producer_test.go
+@@ -12 +12 @@ import (
+-	"github.com/snowflakedb/gosnowflake"
++	"github.com/snowflakedb/gosnowflake/v2"
+@@ -123 +123 @@ func TestGetSnowflakeConfig(t *testing.T) {
+-			require.Equal(t, tc.expectedConfig.KeepSessionAlive, cfg.KeepSessionAlive)
++			require.Equal(t, tc.expectedConfig.ServerSessionKeepAlive, cfg.ServerSessionKeepAlive)
+diff --git a/snowflake.go b/snowflake.go
+index b120fb0..723b5d7 100644
+--- a/snowflake.go
++++ b/snowflake.go
+@@ -20 +20 @@ import (
+-	_ "github.com/snowflakedb/gosnowflake"
++	_ "github.com/snowflakedb/gosnowflake/v2"
+diff --git a/snowflake_test.go b/snowflake_test.go
+index 2f1f8c8..6c31c9c 100644
+--- a/snowflake_test.go
++++ b/snowflake_test.go
+@@ -24 +24 @@ import (
+-	"github.com/snowflakedb/gosnowflake"
++	"github.com/snowflakedb/gosnowflake/v2"

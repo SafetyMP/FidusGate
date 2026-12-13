@@ -1,0 +1,9 @@
+# Explicit local development opt-in. See docker/vault-local/README.md before switching.
+services:
+  vault:
+    image: localhost/fidusgate-vault-local:dev
+    pull_policy: build
+    build:
+      context: ./docker/vault-local
+      args:
+        FIDUSGATE_LOCAL_VAULT: "${FIDUSGATE_LOCAL_VAULT:?Set FIDUSGATE_LOCAL_VAULT=1 to build the unsigned local Vault}"
