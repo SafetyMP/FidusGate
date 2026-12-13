@@ -5,6 +5,7 @@ import { EvidenceDesk, type CaseDocument } from './demo/EvidenceDesk';
 import type { Packet } from './demo/caseRecords';
 import { CaseEvidence, stages, type Stage } from './demo/CaseEvidence';
 import { BusinessCase } from './demo/release-review/BusinessCase';
+import { EngineeringCase } from './demo/release-review/EngineeringCase';
 import { ReleaseReview } from './demo/release-review/ReleaseReview';
 import './ReceiptConsole.css';
 
@@ -42,11 +43,13 @@ function readRoute(): Route {
     fixture: params.get('fixture') === 'FG-1047' ? 'FG-1047' : 'FG-1048',
     stage,
     section:
-      slug === 'pilot' || params.get('section') === 'economics'
-        ? 'economics'
-        : params.get('section') === 'investigation'
-          ? 'investigation'
-          : '',
+      slug === 'release-review' && params.get('view') === 'engineering'
+        ? 'engineering'
+        : slug === 'pilot' || params.get('section') === 'economics'
+          ? 'economics'
+          : params.get('section') === 'investigation'
+            ? 'investigation'
+            : '',
   };
 }
 function href(route: Route) {
@@ -149,7 +152,8 @@ export default function ReceiptConsole() {
             <PilotWorksheet caseHref={caseHref} />
           </div>
         </div>
-        {route.page === 'release-review' && (
+        {route.page === 'release-review' && route.section === 'engineering' && <EngineeringCase />}
+        {route.page === 'release-review' && route.section !== 'engineering' && (
           <ReleaseReview
             caseHref="#/case"
             technicalHref={href({ ...route, page: 'technical', fixture: 'FG-1048', packet: 'original', document: 'original', stage: 'signature' })}
