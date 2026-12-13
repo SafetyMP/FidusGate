@@ -22,12 +22,19 @@ updates:
       - /packages/cedar-wasm
     schedule:
       interval: weekly
+  - package-ecosystem: gomod
+    directory: /docker/postgres
+    schedule:
+      interval: weekly
+
   - package-ecosystem: docker
     directories:
+      - /docker/postgres
       - /apps/admin-dashboard
       - /apps/secure-gateway
       - /packages/cedar-daemon
       - /scripts/sandbox
+      - /docker/vault
     schedule:
       interval: weekly
 
