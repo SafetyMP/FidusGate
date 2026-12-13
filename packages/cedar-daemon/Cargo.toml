@@ -8,5 +8,5 @@ description = "High-speed Rust-native Cedar Policy Verifier Daemon for FidusGate
 tiny_http = "0.12"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0.157"
-cedar-policy = "3.0"
+cedar-policy = "4.15"
 time = { version = "0.3.53", features = ["formatting"] }
