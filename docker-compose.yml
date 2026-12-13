@@ -1,7 +1,7 @@
 # Local development only. These fixture credentials must stay on loopback.
 services:
   fidusgate-db:
-    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     container_name: fidusgate-db
     ports:
       - "127.0.0.1:5439:5432"
