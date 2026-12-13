@@ -82,6 +82,12 @@ An HTTP 200 response from `/authorize` can carry a denial. The gateway requires 
 
 The connected policy simulator includes a TypeScript permit/forbid subset. It is not a replacement for the Rust Cedar engine on the enforcement path. Sandbox execution has additional Docker/runtime requirements; a reachable gateway or daemon does not establish sandbox readiness.
 
+## Local Vault isolation
+
+The optional Compose development service uses the signed Vault executable by default. Connect from the host through `http://127.0.0.1:8200`. Vault uses a separate project network from PostgreSQL. This removes direct access from the database network and still permits outbound connections. The same limits of two CPUs and 2 GiB of memory apply to the [unsigned local override](../docker/vault-local/README.md).
+
+These limits bound resource use on the host. They cannot fix affected dependencies or keep the in-memory service available after memory exhaustion. Use disposable data only. Applying a Compose change can recreate Vault and invalidate existing signing keys. Preserve any needed evidence first. Confirm that signatures verify against the intended Transit key, since local development can fall back to a local signer on transport failure.
+
 ## Production startup
 
 **The gateway refuses production startup.** Either `NODE_ENV=production` or `FIDUSGATE_RUNTIME=production` selects this profile. The [production authentication guard](../apps/secure-gateway/src/production-auth.ts) refuses startup even with OIDC settings because the OIDC BFF/JWKS verifier is unavailable. Keep the guard in place.
