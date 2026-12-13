@@ -149,8 +149,50 @@ export function trackerTokenCount(value: unknown): number {
   return value;
 }
 
+// Perform accounting in integers. Only exact JSON-safe totals may be published.
+function tokenTotal(total: bigint): number {
+  if (total < 0n || total > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new TrackerInputError('Token total exceeds the safe integer range.');
+  }
+  return Number(total);
+}
+
 function incrementTokens(previous: number, amount: number): number {
-  return trackerTokenCount(trackerTokenCount(previous) + trackerTokenCount(amount));
+  return tokenTotal(BigInt(trackerTokenCount(previous)) + BigInt(trackerTokenCount(amount)));
+}
+
+type ReportedUsage = {
+  actualTokensInput?: unknown;
+  actualTokensOutput?: unknown;
+  actualTokensCached?: unknown;
+};
+
+export function declaredTokenUsage(
+  fields: ReportedUsage,
+  storage: 'json' | 'postgres' | 'none',
+): number | undefined {
+  function count(value: unknown) {
+    if (value === undefined) return 0n;
+    const n = trackerTokenCount(value);
+    if (storage === 'postgres' && n > 2_147_483_647) {
+      throw new TrackerInputError('Reported token count exceeds the PostgreSQL receipt field limit.');
+    }
+    return BigInt(n);
+  }
+  const input = count(fields.actualTokensInput);
+  const output = count(fields.actualTokensOutput);
+  const cached = count(fields.actualTokensCached);
+  if (cached > input) throw new TrackerInputError('Cached tokens cannot exceed input tokens.');
+  if (fields.actualTokensInput === undefined && fields.actualTokensOutput === undefined) return undefined;
+  // Gross usage may exceed MAX_SAFE_INTEGER before the cache credit.
+  return tokenTotal(input + output - cached);
+}
+
+function usagePercentage(consumed: number, budget: number): number {
+  if (!Number.isSafeInteger(consumed) || consumed < 0 ||
+      !Number.isSafeInteger(budget) || budget <= 0 || consumed >= budget) return 100;
+  // Cedar compares this floor against an integer threshold.
+  return Number((100n * BigInt(consumed)) / BigInt(budget));
 }
 
 export function trackerFilePath(value: unknown): string {
@@ -291,8 +333,7 @@ export class IBPComplianceTracker {
   }
 
   public getBudgetExhaustionPercentage(): number {
-    if (this.state.tokenBudget <= 0) return 100;
-    return Math.min(100, Math.floor((this.state.tokensConsumed / this.state.tokenBudget) * 100));
+    return usagePercentage(this.state.tokensConsumed, this.state.tokenBudget);
   }
 
   public recordSubagentTokenUsage(subagentId: string, estimatedTokens: number, maxBudget?: number) {
@@ -324,8 +365,7 @@ export class IBPComplianceTracker {
       return 0;
     }
     const sub = this.state.subagentBudgets[subagentId];
-    if (sub.tokenBudget <= 0) return 100;
-    return Math.min(100, Math.floor((sub.tokensConsumed / sub.tokenBudget) * 100));
+    return usagePercentage(sub.tokensConsumed, sub.tokenBudget);
   }
 
   public addTokenBudget(amount: number) {

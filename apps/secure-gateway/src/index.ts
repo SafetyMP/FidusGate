@@ -180,7 +180,7 @@ import {
   IBPComplianceTracker,
   PLMComplianceTracker,
   TrackerInputError,
-  trackerTokenCount,
+  declaredTokenUsage,
   trackerFilePath,
   DevOpsComplianceState,
   IBPComplianceState,
@@ -788,24 +788,13 @@ app.post('/api/sessions/sign', requireAuth(['developer', 'admin']), (req, res) =
 // ==========================================
 // Recommendation #3: Rust-Native Cedar Daemon Resolver
 // ==========================================
-async function evaluateCedarPolicy(principal: string, action: string, resource: string, context: any): Promise<'allow' | 'deny'> {
-  // Record token usage for IBP budget enforcement
-  // Fix 4: Use actual token counts when provided by the agent (accurate billing).
-  // Subtract cached tokens because they are served from KV cache and don't burn new compute.
-  // Fall back to payload-size estimation only when real counts are unavailable.
-  let tokensToRecord = 0;
-  const inputTokens = context?.actualTokensInput === undefined ? 0 : trackerTokenCount(context.actualTokensInput);
-  const outputTokens = context?.actualTokensOutput === undefined ? 0 : trackerTokenCount(context.actualTokensOutput);
-  const cachedTokens = context?.actualTokensCached === undefined ? 0 : trackerTokenCount(context.actualTokensCached);
-  if (cachedTokens > inputTokens) throw new TrackerInputError('Cached tokens cannot exceed input tokens.');
-  if (context && (context.actualTokensInput !== undefined || context.actualTokensOutput !== undefined)) {
-    tokensToRecord = inputTokens - cachedTokens + outputTokens;
-  } else {
-    // Fallback to estimation based on payload size
-    const payloadSize = JSON.stringify({ principal, action, resource, context }).length;
-    tokensToRecord = Math.max(300, Math.floor(payloadSize / 4));
-  }
-  
+async function evaluateCedarPolicy(
+  principal: string, action: string, resource: string, context: any,
+  countStorage: 'json' | 'postgres' | 'none' = 'none',
+): Promise<'allow' | 'deny'> {
+  const tokensToRecord = declaredTokenUsage(context ?? {}, countStorage) ??
+    Math.max(300, Math.floor(JSON.stringify({ principal, action, resource, context }).length / 4));
+
   if (context?.subagentId !== undefined) {
     let subagentId: string;
     try {
@@ -1046,7 +1035,9 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
         actualTokensCached: payload.actualTokensCached,
         subagentId: payload.subagentId,
         subagentMaxBudget: payload.subagentMaxBudget
-      }
+      },
+      // Match addAuditReceipt's active backend, including explicit JSON fallback.
+      db.getPrisma() ? 'postgres' : 'json',
     );
     
     const outcome = await storeVerifiedReceipt(receipt, decision, config.mode === 'enforce', row => db.addAuditReceipt(row));

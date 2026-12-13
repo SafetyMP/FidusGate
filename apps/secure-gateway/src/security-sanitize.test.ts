@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import {
+  declaredTokenUsage,
   IBPComplianceTracker,
   MAX_SYNTHESIS_REPORT_LEN,
   PLMComplianceTracker,
@@ -400,5 +401,71 @@ test('IBP rejects negative, malformed, fractional and overflowing budget updates
     assert.throws(() => ibp.recordSubagentTokenUsage('worker', 1), TrackerInputError);
     assert.equal(events.length, 1);
     assert.deepEqual(new IBPComplianceTracker(() => {}).getState(), ibp.getState());
+  });
+});
+
+function sqlUsage(fields: Record<string, unknown>) {
+  return declaredTokenUsage(fields, 'postgres');
+}
+
+test('declared usage respects receipt INTEGER columns and distinguishes zero from absence', () => {
+  const max = 2_147_483_647;
+  assert.equal(sqlUsage({}), undefined);
+  assert.equal(sqlUsage({ actualTokensCached: 0 }), undefined);
+  assert.equal(sqlUsage({ args: { actualTokensOutput: 7 } }), undefined);
+  assert.equal(sqlUsage({ actualTokensInput: 0 }), 0);
+  assert.equal(sqlUsage({ actualTokensOutput: 0 }), 0);
+  assert.equal(sqlUsage({ actualTokensOutput: 1, path: 'apps/a' }), 1);
+  assert.equal(sqlUsage({ actualTokensInput: 12, actualTokensCached: 5, actualTokensOutput: 4 }), 11);
+  assert.equal(sqlUsage({ actualTokensInput: max, actualTokensCached: max }), 0);
+  assert.equal(sqlUsage({ actualTokensInput: max, actualTokensOutput: max }), 2 * max);
+  for (const field of ['actualTokensInput', 'actualTokensOutput', 'actualTokensCached']) {
+    for (const value of [null, false, '1', [1], {}, -1, 0.25, NaN, Infinity, max + 1]) {
+      assert.throws(() => sqlUsage({ actualTokensInput: max, [field]: value }), TrackerInputError);
+    }
+  }
+  assert.throws(() => sqlUsage({ actualTokensCached: 1 }), TrackerInputError);
+  assert.throws(() => sqlUsage({ actualTokensInput: 1, actualTokensCached: 2 }), TrackerInputError);
+});
+
+test('multiple valid charges and budget extensions may exceed one receipt field', () => {
+  withTrackerWorkspace(() => {
+    const ibp = new IBPComplianceTracker(() => {});
+    const max = 2_147_483_647;
+    const charge = sqlUsage({ actualTokensInput: max, actualTokensOutput: max });
+    assert.equal(charge, 2 * max);
+    assert.ok(charge !== undefined);
+    ibp.recordTokenUsage(charge);
+    ibp.recordSubagentTokenUsage('worker', charge, charge);
+    ibp.addTokenBudget(2 * charge);
+    const state = new IBPComplianceTracker(() => {}).getState();
+    assert.equal(state.tokensConsumed, 2 * charge);
+    assert.equal(state.tokenBudget, 80000 + 2 * charge);
+    assert.deepEqual(state.subagentBudgets?.worker, { tokenBudget: charge, tokensConsumed: charge });
+  });
+});
+
+test('JSON receipts and authorization retain safe counts independent of PostgreSQL column limits', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  for (const store of ['json', 'none'] as const) {
+    assert.equal(declaredTokenUsage({ actualTokensInput: max, actualTokensOutput: 1, actualTokensCached: 1 }, store), max);
+    assert.equal(declaredTokenUsage({ actualTokensInput: max, actualTokensOutput: max, actualTokensCached: max }, store), max);
+    assert.throws(() => declaredTokenUsage({ actualTokensInput: max, actualTokensOutput: 1 }, store), TrackerInputError);
+    assert.throws(() => declaredTokenUsage({ actualTokensOutput: max + 1 }, store), TrackerInputError);
+    assert.throws(() => declaredTokenUsage({ actualTokensCached: 1 }, store), TrackerInputError);
+  }
+});
+
+test('ordinary and subagent quotas use the exact floor at the Cedar 95% threshold', () => {
+  withTrackerWorkspace(() => {
+    const ibp = new IBPComplianceTracker(() => {});
+    const max = Number.MAX_SAFE_INTEGER;
+    ibp.addTokenBudget(max - 80000);
+    ibp.recordSubagentTokenUsage('worker', 8646911284551351, max);
+    assert.equal(ibp.getBudgetExhaustionPercentage(), 95);
+    assert.equal(ibp.getSubagentBudgetExhaustionPercentage('worker'), 95);
+    ibp.recordSubagentTokenUsage('worker', 1);
+    assert.equal(ibp.getBudgetExhaustionPercentage(), 96);
+    assert.equal(ibp.getSubagentBudgetExhaustionPercentage('worker'), 96);
   });
 });
