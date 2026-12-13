@@ -20,6 +20,11 @@ services:
   vault:
     build: ./docker/vault
     container_name: fidusgate-vault
+    # Limit resource use and keep the dev server off the database network.
+    cpus: 2.0
+    mem_limit: 2g
+    networks:
+      - vault-dev
     ports:
       - "127.0.0.1:8200:8200"
     environment:
@@ -27,6 +32,9 @@ services:
       VAULT_ADDR: "http://0.0.0.0:8200"
     cap_add:
       - IPC_LOCK
+
+networks:
+  vault-dev: {}
 
 volumes:
   fidusgate-postgres-data:
