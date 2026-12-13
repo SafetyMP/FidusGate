@@ -13,6 +13,8 @@ it('opens Maya’s revision-scoped review and exports an unresolved handoff with
   const network = vi.spyOn(window, 'fetch');
   render(<ReceiptConsole />);
   expect(screen.getByRole('heading', { name: 'Review a protected change' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Check the evidence for this version' }));
+  expect(screen.getByRole('heading', { name: 'Evidence for this revision' })).toHaveFocus();
   expect(
     within(screen.getByRole('row', { name: /request produced this protected change/i })).getByText(
       'Insufficient evidence',
@@ -73,6 +75,8 @@ it('checks local imports only after qualification and stops showing a handoff af
   submit();
   const row = () => within(screen.getByRole('row', { name: /recorded decision allowed/i }));
   await screen.findByText('Local import · Operator-qualified evidence only');
+  expect(screen.queryByRole('button', { name: 'Check the evidence for this version' })).toBeNull();
+  expect(screen.queryByText(/stop duplicate crew visits/)).toBeNull();
   expect(row().getByText('Insufficient evidence')).toBeVisible();
   fireEvent.click(screen.getByRole('checkbox', { name: /checked who produced the journal/i }));
   expect(screen.queryByRole('link', { name: 'Download review handoff' })).toBeNull();
