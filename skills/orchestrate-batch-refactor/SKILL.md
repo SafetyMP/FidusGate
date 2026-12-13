@@ -70,11 +70,11 @@ Every packet must include:
 5. Required checks.
 6. Integration notes for main thread.
 
-Use [`references/work-packet-template.md`](references/work-packet-template.md) for the exact shape.
+These six fields define the work packet.
 
 ## Agent Prompting Contract
 
-- Use the prompt templates in [`references/agent-prompt-templates.md`](references/agent-prompt-templates.md).
+- The [planning contract](#planning-contract) lists the fields available for each role’s prompt.
 - Explorer prompts focus on analysis and decomposition.
 - Worker prompts focus on implementation and validation with strict ownership boundaries.
 
