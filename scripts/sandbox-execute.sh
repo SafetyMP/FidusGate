@@ -60,14 +60,33 @@ if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
     fi
 fi
 
-# Determine the optimal Docker image based on the command content
-# Check if fidusgate-sandbox-node exists, compile if not
-if ! docker image inspect fidusgate-sandbox-node:latest >/dev/null 2>&1; then
-    echo "🐳 Compiling standardized fidusgate-sandbox-node:latest environment..."
-    docker build -t fidusgate-sandbox-node:latest -f scripts/sandbox/Dockerfile scripts/sandbox >/dev/null
-fi
+# Hash and build the same snapshot. This Dockerfile needs no local context files.
+local_node_image() (
+    scripts=$(CDPATH= cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd) || exit 1
+    source_file="$scripts/sandbox/Dockerfile"
+    [[ -f "$source_file" && ! -L "$source_file" && ! -L "$scripts/sandbox" ]] || exit 1
+    snapshot=$(mktemp "${TMPDIR:-/tmp}/fidusgate-sandbox.XXXXXXXX") || exit 1
+    trap 'rm -f -- "$snapshot"' EXIT
+    cat "$source_file" > "$snapshot" || exit 1
+    if command -v sha256sum >/dev/null 2>&1; then
+        digest=$(sha256sum < "$snapshot") || exit 1
+    else
+        digest=$(shasum -a 256 < "$snapshot") || exit 1
+    fi
+    digest=${digest%% *}
+    [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || exit 1
+    tag="fidusgate-sandbox-node:sha256-$digest"
+    if ! id=$(docker image inspect --format '{{.Id}}' "$tag" 2>/dev/null); then
+        echo "🐳 Building $tag..." >&2
+        docker build -t "$tag" - < "$snapshot" >/dev/null || exit 1
+        id=$(docker image inspect --format '{{.Id}}' "$tag") || exit 1
+    fi
+    [[ "$id" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+    printf '%s\n' "$id"
+)
 
-IMAGE="fidusgate-sandbox-node:latest"
+IMAGE=""
+PULL_FLAG=""
 RUN_USER=""
 
 # Convert command to lowercase for matching
@@ -81,13 +100,17 @@ elif [[ "$LOWER_CMD" == *"cargo "* ]]; then
     IMAGE="rust:alpine"
 fi
 
-echo "🐳 Selected Docker sandbox image: $IMAGE"
-
-# Verify image is present locally, pull if not
-if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+if [ -z "$IMAGE" ]; then
+    IMAGE=$(local_node_image) || {
+        echo "❌ Error: Could not prepare the local Node sandbox image." >&2
+        exit 1
+    }
+    PULL_FLAG="--pull=never"
+elif ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
     echo "🐳 Pulling Docker image $IMAGE (this might take a few moments)..."
     docker pull "$IMAGE" >/dev/null
 fi
+echo "🐳 Selected Docker sandbox image: $IMAGE"
 
 # Generate temporary patch file name
 TEMP_PATCH="/tmp/agent-diff-$(date +%s).patch"
@@ -125,6 +148,7 @@ fi
 
 timeout "$TIMEOUT_LIMIT" docker run --name "$CONTAINER_NAME" \
   $RUNTIME_FLAG \
+  $PULL_FLAG \
   --cpus="$CPU_LIMIT" \
   --memory="$MEM_LIMIT" \
   -v "$MOUNT_DIR:/workspace:ro" \
