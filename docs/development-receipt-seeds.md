@@ -12,6 +12,8 @@ If you expected a ledger but `receipts.json` is missing, investigate before star
 
 Confirm which signer issued the retained records before resuming writes. A valid chain alone does not establish issuer trust. If the signer is unknown, damaged or retired, keep the original checkout offline and follow [signer recovery](#retired-development-key).
 
+If your platform lacks `O_NOFOLLOW` or `O_NONBLOCK`, the gateway refuses the development signer cache, so configure the original trusted pair through `MASTER_PRIVATE_KEY_HEX` and `MASTER_PUBLIC_KEY_HEX` before startup or repair.
+
 ## Repairing the old placeholder records
 
 The older seed consisted of three records with placeholder signatures and no chain links. It cannot become trustworthy by adding hashes. The explicit repair replaces only that exact placeholder set with newly issued development examples and first saves the original bytes to a private `receipts.json.legacy-seed-<id>.bak` file beside the receipt store.
