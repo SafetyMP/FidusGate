@@ -235,4 +235,96 @@ cd /
 npm ls --global --offline --all --omit=dev --ignore-scripts >/dev/null
 SH
 
+# Local correction for glob 10.5.0 (ISC). Compile each ignore alternative
+# once. With a custom root, keep absolute paths under cwd or root unchanged
+# and anchor other slash patterns to root. This preserves the patched walkers.
+# Verify the original JS and maps before regenerating them with TypeScript.
+RUN <<'SH'
+set -eu
+cd /usr/local/lib/node_modules/npm/node_modules
+sha256sum -c - <<'BEFORE'
+793e155177f3b9600432ea3d0978c32ce0c9981c702fff77d587333fc731cfbb  glob/dist/commonjs/ignore.js
+61a376b3a97f43a999907a4679d9d6052c7c1201dec4c297511a595bc6214626  glob/dist/commonjs/ignore.js.map
+e0c4fd1231423017907978530f4af1b04bbb3152f4206d869bd8ccc3c68264e2  glob/dist/esm/ignore.js
+a471753e46f07cfe80fd43c6c22450463f2bccc6479359c4b4a1f491f11f2dc8  glob/dist/esm/ignore.js.map
+BEFORE
+wget -q -O /tmp/typescript.tgz https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz
+echo "10e108c9cf7d5f2879053dff18515fb405abf2ccef63eaaf017d9c571687a1d3  /tmp/typescript.tgz" | sha256sum -c -
+tar -xzOf /tmp/typescript.tgz package/lib/typescript.js > /tmp/typescript.js
+echo "3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675  /tmp/typescript.js" | sha256sum -c -
+node - /tmp/typescript.js <<'JS'
+const fs = require('node:fs')
+const assert = require('node:assert/strict')
+const ts = require(process.argv[2])
+function patch(source) {
+  return source
+    .replace("import { Minimatch, MinimatchOptions }","import { escape, Minimatch, MinimatchOptions }")
+    .replace("import { Path }","import { Path, PathScurryPosix, PathScurryWin32 }")
+    .replace("  mmopts: MinimatchOptions","  mmopts: MinimatchOptions\n  #slashRoot = ''\n  #basePath = ''")
+    .replace("      nobrace,","      root, cwd, scurry,\n      nobrace,")
+    .replace("    }: GlobWalkerOpts,","    }: GlobWalkerOpts & { scurry?: { cwd: Path } },")
+    .replace("    this.mmopts = {",`    if (root !== undefined) {
+      const Scurry = platform === 'win32' ? PathScurryWin32 : PathScurryPosix
+      const base = scurry?.cwd ?? new Scurry(cwd).cwd
+      const prefix = (full: string) => {
+        const posix = platform === 'win32' ? full.split('\\\\').join('/') : full
+        return escape(posix.replace(/\\/$/, ''))
+      }
+      this.#slashRoot = prefix(base.resolve(root).fullpath())
+      this.#basePath = prefix(base.fullpath())
+    }
+    this.mmopts = {`)
+    .replace("      const m = new Minimatch(p.globString(), this.mmopts)",`      // This alternative has already been brace-expanded.
+      const options = { ...this.mmopts, nobrace: true }
+      const glob = p.globString()
+      const full = (prefix: string) => {
+        if (!prefix) return false
+        const name = this.mmopts.nocase ? glob.toLowerCase() : glob
+        const path = this.mmopts.nocase ? prefix.toLowerCase() : prefix
+        return name === path || name.startsWith(path + '/')
+      }
+      const anchor = this.#slashRoot && p.root() === '/' &&
+        !full(this.#slashRoot) && !full(this.#basePath)
+      const m = new Minimatch(anchor ? this.#slashRoot + glob : glob, options)`)
+}
+
+for (const format of ['commonjs', 'esm']) {
+  const path = 'glob/dist/' + format + '/ignore.js'
+  const original = fs.readFileSync(path + '.map', 'utf8')
+  const map = JSON.parse(original)
+  const source = map.sourcesContent[0]
+  function compile(input) {
+    const result = ts.transpileModule(input, {
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2022,
+        module: format === 'esm' ? ts.ModuleKind.ESNext : ts.ModuleKind.CommonJS,
+        inlineSources: true, sourceMap: true,
+      },
+      fileName: 'ignore.ts',
+      reportDiagnostics: true,
+    })
+    assert.equal(result.diagnostics.length, 0)
+    const output = JSON.parse(result.sourceMapText)
+    output.sources = map.sources
+    return { js: result.outputText, map: JSON.stringify(output) }
+  }
+  const before = compile(source)
+  assert.equal(before.js, fs.readFileSync(path, 'utf8'))
+  assert.equal(before.map, original)
+  const after = compile(patch(source))
+  fs.writeFileSync(path, after.js)
+  fs.writeFileSync(path + '.map', after.map)
+}
+JS
+sha256sum -c - <<'AFTER'
+68f25465a04bfe7c08a3ef96c40f353c1d53108391c3397452db64b39758868c  glob/dist/commonjs/ignore.js
+769b224bbaece686c95f2042e380c0e0d61ee2a74639679fe57e679e69cffa20  glob/dist/commonjs/ignore.js.map
+4b0c8fb6915533cddab50007d71902385b47244149d218204cf1b4e0c71420cb  glob/dist/esm/ignore.js
+8b026b3720c93bcf2642a41fed4507934ab234dcf5f2a5df10b257bdcac1061e  glob/dist/esm/ignore.js.map
+AFTER
+rm /tmp/typescript.js /tmp/typescript.tgz
+cd /
+npm ls --global --offline --all --omit=dev --ignore-scripts >/dev/null
+SH
+
 WORKDIR /workspace

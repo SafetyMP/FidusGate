@@ -1,0 +1,6 @@
+**
+!okta.patch
+!snowflake-v2.patch
+!tests/okta/compat_test.go
+!tests/okta/verify-okta.sh
+!tests/snowflake/migration_test.go

@@ -35,6 +35,7 @@ updates:
       - /packages/cedar-daemon
       - /scripts/sandbox
       - /docker/vault
+      - /docker/vault-local
     schedule:
       interval: weekly
 
