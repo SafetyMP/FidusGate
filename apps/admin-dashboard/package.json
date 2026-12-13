@@ -13,19 +13,19 @@
   "dependencies": {
     "@fidusgate/core-types": "1.0.0",
     "react": "^19.2.7",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.7"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.2.7",
-    "@types/react-dom": "^19.2.4",
+    "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^4.7.0",
     "babel-plugin-react-compiler": "^1.0.0",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.3",
-    "vite": "^8.1.5",
-    "vitest": "^3.2.4"
+    "vite": "^8.1.6",
+    "vitest": "^4.1.12"
   },
   "optionalDependencies": {
     "lightningcss-darwin-arm64": "1.33.0",

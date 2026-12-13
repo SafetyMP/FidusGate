@@ -1,4 +1,5 @@
 import assert from 'node:assert';
+import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import jwt from 'jsonwebtoken';
 import * as fs from 'node:fs';
@@ -71,7 +72,7 @@ test('resolveJwtSecret never returns the well-known hardcoded default', () => {
 });
 
 test('MCP and WebSocket legacy bearer checks deny unauthenticated and wrong-audience callers', () => {
-  const secret = 'test-secret-with-enough-length-32b';
+  const secret = randomBytes(32).toString('hex');
   const common = {
     algorithm: 'HS256' as const,
     expiresIn: 300,

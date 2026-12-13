@@ -95,9 +95,10 @@ export function assertProductionPrerequisites(env: EnvLike = process.env): void 
     );
   }
 
-  if (env.CEDAR_DAEMON_URL?.trim() && !env.CEDAR_DAEMON_TOKEN?.trim()) {
+  // The gateway still contacts the default daemon when no URL is supplied.
+  if (!env.CEDAR_DAEMON_TOKEN?.trim()) {
     throw new ProductionPrerequisiteError(
-      'CEDAR_DAEMON_TOKEN is required in production when CEDAR_DAEMON_URL is set'
+      'CEDAR_DAEMON_TOKEN is required in production'
     );
   }
 
@@ -111,6 +112,12 @@ export function assertProductionPrerequisites(env: EnvLike = process.env): void 
   if (!env.KMS_PROVIDER && !env.GCP_KMS_KEY && !env.AWS_KMS_KEY_ID && !env.VAULT_TRANSIT_KEY) {
     throw new ProductionPrerequisiteError(
       'KMS provider configuration is required in production (no silent local key fallback)'
+    );
+  }
+  // Session attestations use an Ed25519 signer independently of the KMS configuration.
+  if (!env.MASTER_PUBLIC_KEY_HEX || !env.MASTER_PRIVATE_KEY_HEX) {
+    throw new ProductionPrerequisiteError(
+      'MASTER_PUBLIC_KEY_HEX and MASTER_PRIVATE_KEY_HEX are required in production'
     );
   }
 }

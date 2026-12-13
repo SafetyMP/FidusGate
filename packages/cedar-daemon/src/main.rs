@@ -5,7 +5,10 @@ use std::time::Instant;
 use tiny_http::{Server, Response, Header, Method};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use cedar_policy::{Authorizer, Context, Entities, PolicySet, Request, Decision, EntityUid, Schema};
+use cedar_policy::{
+    Authorizer, Context, Decision, Entities, EntityUid, PolicySet, Request, Schema, ValidationMode,
+    Validator,
+};
 
 // ==========================================
 // Data Structures for JSON Serialization
@@ -17,7 +20,7 @@ struct AuthorizeRequest {
     action: String,
     #[allow(dead_code)]
     resource: String,
-    context: Option<Value>,
+    context: Value,
 }
 
 #[derive(Serialize, Debug)]
@@ -77,19 +80,43 @@ fn find_schema_file() -> Option<PathBuf> {
     None
 }
 
+fn log_timestamp() -> String {
+    time::OffsetDateTime::now_utc()
+        .format(&time::format_description::well_known::Rfc3339)
+        .unwrap_or_else(|_| "timestamp-unavailable".to_string())
+}
+
 fn log_info(message: &str) {
-    let timestamp = chrono::Utc::now().to_rfc3339();
+    let timestamp = log_timestamp();
     println!("[{}] [INFO] {}", timestamp, message);
 }
 
 fn log_error(message: &str) {
-    let timestamp = chrono::Utc::now().to_rfc3339();
+    let timestamp = log_timestamp();
     eprintln!("[{}] [ERROR] {}", timestamp, message);
 }
 
 // ==========================================
 // Core Authorization Evaluator
 // ==========================================
+
+fn validated_schema(src: &str, policies: &PolicySet) -> Result<Schema, String> {
+    // Cedar 3's FromStr accepts JSON only. The repository uses Cedar schema syntax.
+    let schema = if src.trim_start().starts_with('{') {
+        Schema::from_json_file(src.as_bytes()).map_err(|e| e.to_string())
+    } else {
+        Schema::from_cedarschema_str(src)
+            .map(|(schema, _)| schema)
+            .map_err(|e| e.to_string())
+    }
+    .map_err(|e| format!("Failed to parse Cedar schema: {}", e))?;
+
+    let validation = Validator::new(schema.clone()).validate(policies, ValidationMode::Strict);
+    if !validation.validation_passed() {
+        return Err("Cedar policies failed strict schema validation".to_string());
+    }
+    Ok(schema)
+}
 
 fn handle_authorize(
     req_body: &str,
@@ -115,8 +142,7 @@ fn handle_authorize(
     let schema_src = fs::read_to_string(&schema_path)
         .map_err(|e| format!("Failed to read schema file: {}", e))?;
 
-    let schema = Schema::from_str(&schema_src)
-        .map_err(|e| format!("Failed to parse Cedar schema: {}", e))?;
+    let schema = validated_schema(&schema_src, &policies)?;
 
     // 3. Map principal, action, and resource into Cedar UIDs
     let principal_uid = EntityUid::from_str(&format!("User::\"{}\"", auth_req.principal))
@@ -129,7 +155,7 @@ fn handle_authorize(
         .map_err(|e| format!("Invalid resource format: {}", e))?;
 
     // 4. Extract context variables (path, commandLine)
-    let context_val = auth_req.context.clone().unwrap_or(Value::Null);
+    let context_val = &auth_req.context;
     let path = context_val.get("path")
         .and_then(|v| v.as_str())
         .unwrap_or("");
@@ -152,16 +178,12 @@ fn handle_authorize(
         }
     ]);
     
-    let entities_str = serde_json::to_string(&entities_value).unwrap();
-    let entities = Entities::from_json_str(&entities_str, None)
+    let entities = Entities::from_json_value(entities_value, Some(&schema))
         .map_err(|e| format!("Failed to compile in-memory entity store: {}", e))?;
 
-    // 6. Build the Cedar Context from incoming payload if present, validating against schema
-    let cedar_context = match auth_req.context {
-        Some(val) => Context::from_json_value(val, Some((&schema, &action_uid)))
-            .map_err(|e| format!("Schema validation failed for context: {}", e))?,
-        None => Context::empty(),
-    };
+    // 6. Require all context fields declared by the action's schema.
+    let cedar_context = Context::from_json_value(auth_req.context, Some((&schema, &action_uid)))
+        .map_err(|e| format!("Schema validation failed for context: {}", e))?;
 
     // Build the Cedar Request
     let request = Request::new(
@@ -169,18 +191,13 @@ fn handle_authorize(
         Some(action_uid),
         Some(resource_uid),
         cedar_context,
-        None,
+        Some(&schema),
     ).map_err(|e| format!("Failed to create Cedar request: {}", e))?;
 
     // 7. Evaluate policies
     let start_time = Instant::now();
     let response = authorizer.is_authorized(&request, &policies, &entities);
     let duration = start_time.elapsed();
-
-    log_info(&format!(
-        "Evaluation completed in {:?} | Request: User::\"{}\" Action::\"call_tool\" Tool::\"{}\" | Decision: {:?}",
-        duration, auth_req.principal, auth_req.action, response.decision()
-    ));
 
     // 8. Extract diagnostics and return.
     // Evaluation errors (e.g. String.contains type errors) skip the broken
@@ -199,6 +216,11 @@ fn handle_authorize(
         }
     };
 
+    log_info(&format!(
+        "Evaluation completed in {:?} | Decision: {} | Errors: {}",
+        duration, decision, errors.len()
+    ));
+
     let reason = response.diagnostics()
         .reason()
         .map(|r| r.to_string())
@@ -210,15 +232,58 @@ fn handle_authorize(
     })
 }
 
+fn authorization_reply(body: &str, authorizer: &Authorizer) -> AuthorizeResponse {
+    // Non-success HTTP responses allow an explicitly enabled development fallback.
+    // Invalid input and broken policy must instead be conclusive denials.
+    handle_authorize(body, authorizer).unwrap_or_else(|_| {
+        log_error("Authorization denied due to invalid input, policy or schema");
+        AuthorizeResponse {
+            decision: "deny".to_string(),
+            diagnostics: Diagnostics {
+                reason: Vec::new(),
+                errors: vec!["Invalid authorization input, policy or schema".to_string()],
+            },
+        }
+    })
+}
+
 // ==========================================
 // Entrypoint Server
 // ==========================================
 
+fn listener_config<'a>(
+    bind: &str,
+    port: &str,
+    token: Option<&'a str>,
+) -> Result<(String, Option<&'a str>), &'static str> {
+    // Keep localhost on loopback without relying on DNS. Other hostnames require a token.
+    let addr = if bind.eq_ignore_ascii_case("localhost") {
+        format!("127.0.0.1:{port}")
+    } else if let Ok(ip) = bind.parse::<std::net::Ipv6Addr>() {
+        format!("[{ip}]:{port}")
+    } else {
+        format!("{bind}:{port}")
+    };
+    let token = token.map(str::trim).filter(|value| !value.is_empty());
+    let loopback = addr
+        .parse::<std::net::SocketAddr>()
+        .is_ok_and(|address| address.ip().is_loopback());
+    if !loopback && token.is_none() {
+        return Err("CEDAR_DAEMON_TOKEN is required for a non-loopback CEDAR_DAEMON_BIND");
+    }
+    Ok((addr, token))
+}
+
 fn main() {
     let port = std::env::var("CEDAR_DAEMON_PORT").unwrap_or_else(|_| "50051".to_string());
     let bind = std::env::var("CEDAR_DAEMON_BIND").unwrap_or_else(|_| "127.0.0.1".to_string());
-    let addr = format!("{}:{}", bind, port);
-    
+    let configured_token = std::env::var("CEDAR_DAEMON_TOKEN").ok();
+    let (addr, token) = listener_config(&bind, &port, configured_token.as_deref())
+        .unwrap_or_else(|message| {
+            log_error(message);
+            std::process::exit(1);
+        });
+
     let server = match Server::http(&addr) {
         Ok(s) => s,
         Err(e) => {
@@ -265,15 +330,15 @@ fn main() {
                 let _ = request.respond(response);
             }
             (&Method::Post, "/authorize") => {
-                if let Some(expected) = std::env::var("CEDAR_DAEMON_TOKEN").ok().filter(|s| !s.is_empty()) {
+                if let Some(expected) = token {
                     let presented = request.headers().iter().find_map(|h| {
                         if h.field.as_str().as_str().eq_ignore_ascii_case("X-Cedar-Daemon-Token") {
-                            Some(h.value.as_str().to_string())
+                            Some(h.value.as_str())
                         } else {
                             None
                         }
                     });
-                    if presented.as_deref() != Some(expected.as_str()) {
+                    if presented != Some(expected) {
                         log_error("Authorization handler rejected: missing or invalid daemon token");
                         let response = Response::from_string(r#"{"error":"Unauthorized"}"#)
                             .with_status_code(401)
@@ -293,23 +358,12 @@ fn main() {
                     continue;
                 }
 
-                match handle_authorize(&body, &authorizer) {
-                    Ok(auth_res) => {
-                        let json = serde_json::to_string(&auth_res).unwrap();
-                        let response = Response::from_string(json)
-                            .with_status_code(200)
-                            .with_header(json_header.clone());
-                        let _ = request.respond(response);
-                    }
-                    Err(err_msg) => {
-                        log_error(&format!("Authorization handler error: {}", err_msg));
-                        let error_json = serde_json::json!({ "error": err_msg });
-                        let response = Response::from_string(error_json.to_string())
-                            .with_status_code(500)
-                            .with_header(json_header.clone());
-                        let _ = request.respond(response);
-                    }
-                }
+                let reply = authorization_reply(&body, &authorizer);
+                let json = serde_json::to_string(&reply).unwrap();
+                let response = Response::from_string(json)
+                    .with_status_code(200)
+                    .with_header(json_header.clone());
+                let _ = request.respond(response);
             }
             _ => {
                 let response = Response::from_string(r#"{"error":"Not Found"}"#)
@@ -318,5 +372,133 @@ fn main() {
                 let _ = request.respond(response);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn loopback_works_locally_and_honors_configured_tokens() {
+        for (bind, expected) in [
+            ("localhost", "127.0.0.1:50051"),
+            ("127.0.0.1", "127.0.0.1:50051"),
+            ("127.0.0.2", "127.0.0.2:50051"),
+            ("::1", "[::1]:50051"),
+            ("[::1]", "[::1]:50051"),
+        ] {
+            let (addr, token) = listener_config(bind, "50051", None).unwrap();
+            assert_eq!(addr, expected);
+            assert_eq!(token, None);
+            let (_, token) = listener_config(bind, "50051", Some("  fixture\n")).unwrap();
+            assert_eq!(token, Some("fixture"));
+        }
+    }
+
+    #[test]
+    fn non_loopback_requires_a_nonblank_token_before_binding() {
+        for bind in ["0.0.0.0", "::", "[::]", "192.0.2.1", "cedar-daemon", "localhost.example"] {
+            for token in [None, Some(""), Some("  \t\r\n")] {
+                assert!(listener_config(bind, "50051", token).is_err());
+            }
+            let (_, token) = listener_config(bind, "50051", Some("\tfixture ")).unwrap();
+            assert_eq!(token, Some("fixture"));
+        }
+    }
+
+    #[test]
+    fn timestamp_is_rfc3339_utc() {
+        let timestamp = log_timestamp();
+        assert_eq!(timestamp.as_bytes().get(10), Some(&b'T'));
+        assert!(timestamp.ends_with('Z'));
+    }
+
+    #[test]
+    fn malformed_requests_stop_before_policy_evaluation() {
+        let authorizer = Authorizer::new();
+        for malformed in ["", "{", "null", "[]", "{}"] {
+            let error = handle_authorize(malformed, &authorizer).unwrap_err();
+            assert!(error.starts_with("Failed to parse request body as JSON"));
+            let reply = authorization_reply(malformed, &authorizer);
+            assert_eq!(reply.decision, "deny");
+            assert!(!reply.diagnostics.errors.is_empty());
+        }
+    }
+
+    fn gateway_request(tool: &str) -> Value {
+        serde_json::json!({
+            "principal": "fixture", "action": tool, "resource": tool,
+            "context": {
+                "path": "apps/example.ts", "commandLine": "",
+                "quarantine": { "active": false },
+                "devops": {
+                    "pipeline_passed": false, "security_audited": false, "ham_drift_checked": false
+                },
+                "ibp": {
+                    "cross_functional_synthesized": false, "budget_aligned": true,
+                    "budget_exhaustion_percentage": 0
+                },
+                "plm": {
+                    "active_requirement_id": "", "associated_tests_written": false,
+                    "has_api_drift": false, "drift_verified": false, "release_version_updated": false,
+                    "changelog_updated": false, "has_active_feedback": false, "feedback_aligned": false
+                }
+            }
+        })
+    }
+
+    #[test]
+    fn repository_policy_enforces_requirements_quarantine_and_subagent_budget() {
+        let authorizer = Authorizer::new();
+        let check = |request: &Value, expected: &str| {
+            let reply = handle_authorize(&request.to_string(), &authorizer).unwrap();
+            assert!(reply.diagnostics.errors.is_empty());
+            assert_eq!(reply.decision, expected);
+        };
+        let mut read = gateway_request("read_file");
+        check(&read, "allow");
+        read["context"]["ibp"]["subagent_budget_aligned"] = Value::Bool(false);
+        check(&read, "deny");
+
+        let mut write = gateway_request("write_file");
+        check(&write, "deny");
+        write["context"]["plm"]["active_requirement_id"] = Value::String("REQ-1".into());
+        check(&write, "allow");
+        write["context"]["quarantine"]["active"] = Value::Bool(true);
+        check(&write, "deny");
+    }
+
+    #[test]
+    fn absent_or_invalid_context_returns_a_conclusive_denial() {
+        let authorizer = Authorizer::new();
+        let mut request = gateway_request("read_file");
+        let mut wrong_type = request["context"].clone();
+        wrong_type["plm"]["active_requirement_id"] = Value::Null;
+        let mut missing_field = request["context"].clone();
+        missing_field.as_object_mut().unwrap().remove("path");
+        for context in [Value::Null, serde_json::json!({}), wrong_type, missing_field] {
+            request["context"] = context;
+            let reply = authorization_reply(&request.to_string(), &authorizer);
+            assert_eq!(reply.decision, "deny");
+            assert!(!reply.diagnostics.errors.is_empty());
+        }
+        request.as_object_mut().unwrap().remove("context");
+        assert_eq!(authorization_reply(&request.to_string(), &authorizer).decision, "deny");
+    }
+
+    #[test]
+    fn schema_parsing_preserves_json_support_and_rejects_invalid_policies() {
+        let empty = PolicySet::new();
+        assert!(validated_schema("{}", &empty).is_ok());
+        assert!(validated_schema("{", &empty).is_err());
+        let policies = PolicySet::from_str(
+            "permit(principal, action, resource) when { context.unknown_flag };",
+        )
+        .unwrap();
+        assert!(validated_schema("invalid", &policies).is_err());
+        let src = fs::read_to_string(find_schema_file().unwrap()).unwrap();
+        let error = validated_schema(&src, &policies).unwrap_err();
+        assert!(error.contains("strict schema validation"));
     }
 }

@@ -1,3 +1,4 @@
+import { readGatewaySigner } from './gateway-signer';
 import * as readline from 'node:readline';
 import { isCommandLineSecure } from './command-auditor';
 import { CedarEvaluator } from './cedar-evaluator';
@@ -11,18 +12,21 @@ import * as crypto from 'node:crypto';
 import {
   DevOpsComplianceTracker,
   IBPComplianceTracker,
-  PLMComplianceTracker
+  PLMComplianceTracker,
+  TrackerInputError,
+  MIN_SYNTHESIS_REPORT_LEN,
+  MAX_SYNTHESIS_REPORT_LEN,
 } from './compliance-trackers';
 import {
   sanitizeLogValue,
   safeRecordKey,
   untaintText,
   assertSafeRelativePath,
+  assertSafeSubagentId,
   resolveInsideWorkspace,
 } from './security-sanitize';
 import {
-  boundedCommandLine,
-  boundedPath,
+  buildCedarDaemonContext,
   resolveCedarDecision,
 } from './cedar-remote';
 import {
@@ -42,7 +46,6 @@ function logSecurity(message: unknown): void {
 const TOOL_CALL_RECEIPT_KID = 'sb:issuer:de073ae64e43';
 
 const PUBLIC_KEY_MAP: Record<string, string> = {
-  [TOOL_CALL_RECEIPT_KID]: '302a300506032b6570032100df20721389de78a2e10fc39c8942b0d07412ae89fd2b13c7809aef823101de83',
   'sb:issuer:pm-sme': '302a300506032b6570032100cf20721389de78a2e10fc39c8942b0d07412ae89fd2b13c7809aef823101de81',
   'sb:issuer:architecture-sme': '302a300506032b6570032100cf20721389de78a2e10fc39c8942b0d07412ae89fd2b13c7809aef823101de82',
   'sb:issuer:backend-sme': '302a300506032b6570032100cf20721389de78a2e10fc39c8942b0d07412ae89fd2b13c7809aef823101de83',
@@ -52,38 +55,15 @@ const PUBLIC_KEY_MAP: Record<string, string> = {
   'sb:issuer:devops-sme': '302a300506032b6570032100cf20721389de78a2e10fc39c8942b0d07412ae89fd2b13c7809aef823101de87'
 };
 
-// Same demo key the gateway already loads for local signing. Do not generate a new key file.
-// index.ts may write test-keys.json during startup, after this module is imported, so mint reads again if the first load missed it.
+// Gateway startup provisions the key after module imports. Read it lazily, never create one here.
 let demoReceiptPrivateKeyHex = '';
-const devKeysCandidates = [
-  path.resolve(process.cwd(), 'packages/database/data/test-keys.json'),
-  path.resolve(__dirname, '..', '..', '..', 'packages/database/data/test-keys.json'),
-];
-
 function loadDemoReceiptKey(): void {
-  if (process.env.MASTER_PRIVATE_KEY_HEX && process.env.MASTER_PUBLIC_KEY_HEX) {
-    demoReceiptPrivateKeyHex = process.env.MASTER_PRIVATE_KEY_HEX;
-    PUBLIC_KEY_MAP[TOOL_CALL_RECEIPT_KID] = process.env.MASTER_PUBLIC_KEY_HEX;
-    return;
-  }
-  for (const candidate of devKeysCandidates) {
-    try {
-      const cachedKeys = JSON.parse(fs.readFileSync(candidate, 'utf8'));
-      if (!cachedKeys || typeof cachedKeys.privateKeyHex !== 'string' || cachedKeys.privateKeyHex.length === 0) {
-        continue;
-      }
-      demoReceiptPrivateKeyHex = cachedKeys.privateKeyHex;
-      if (typeof cachedKeys.publicKeyHex === 'string' && cachedKeys.publicKeyHex.length > 0) {
-        PUBLIC_KEY_MAP[TOOL_CALL_RECEIPT_KID] = cachedKeys.publicKeyHex;
-      }
-      return;
-    } catch {
-      // Missing file is the fresh-start path. The gateway writes the key before it serves calls.
-    }
-  }
+  const signer = readGatewaySigner();
+  if (!signer) return;
+  demoReceiptPrivateKeyHex = signer.privateKeyHex;
+  PUBLIC_KEY_MAP[TOOL_CALL_RECEIPT_KID] = signer.publicKeyHex;
 }
 
-loadDemoReceiptKey();
 
 function verifyAgentPrincipalSignature(toolName: string, args: any): boolean {
   const principal = args.principal;
@@ -92,6 +72,7 @@ function verifyAgentPrincipalSignature(toolName: string, args: any): boolean {
     return true;
   }
 
+  if (principal === TOOL_CALL_RECEIPT_KID && !demoReceiptPrivateKeyHex) loadDemoReceiptKey();
   const publicKeyHex = PUBLIC_KEY_MAP[principal];
   if (!publicKeyHex) {
     logSecurity(`[FidusGate] Cryptographic verification failed: Principal '${sanitizeLogValue(principal)}' is not recognized.`);
@@ -249,7 +230,8 @@ const devopsTracker = new DevOpsComplianceTracker(dummyWS);
 const ibpTracker = new IBPComplianceTracker(dummyWS);
 const plmTracker = new PLMComplianceTracker(dummyWS);
 
-async function getFullContext(principal: string, additional?: Record<string, any>) {
+async function getFullContext(principal: string, additional?: Record<string, unknown>) {
+  const subagentId = additional?.subagentId ? assertSafeSubagentId(additional.subagentId) : undefined;
   const isDevopsBypass = process.env.DISABLE_DEVOPS_GATE === 'true';
   const devopsState = isDevopsBypass ? {
     pipelineVerified: true,
@@ -276,10 +258,10 @@ async function getFullContext(principal: string, additional?: Record<string, any
       cross_functional_synthesized: ibpState.crossFunctionalSynthesized,
       budget_aligned: isBudgetAligned,
       budget_exhaustion_percentage: ibpTracker.getBudgetExhaustionPercentage(),
-      ...(additional && additional.subagentId ? {
-        subagent_budget_aligned: ibpTracker.isSubagentBudgetAligned(additional.subagentId),
-        subagent_budget_exhaustion_percentage: ibpTracker.getSubagentBudgetExhaustionPercentage(additional.subagentId),
-        subagent_id: additional.subagentId
+      ...(subagentId ? {
+        subagent_budget_aligned: ibpTracker.isSubagentBudgetAligned(subagentId),
+        subagent_budget_exhaustion_percentage: ibpTracker.getSubagentBudgetExhaustionPercentage(subagentId),
+        subagent_id: subagentId
       } : {})
     },
     plm: {
@@ -299,25 +281,19 @@ async function mcpCedarDecision(
   principal: string,
   toolName: string,
   args: Record<string, unknown>,
-  contextObj: Record<string, unknown>,
+  contextObj: Awaited<ReturnType<typeof getFullContext>>,
 ): Promise<{ decision: 'allow' | 'deny'; matchingPolicies: string[] }> {
   const pathArg = typeof args.path === 'string' ? args.path : '';
   const commandLine = typeof args.commandLine === 'string' ? args.commandLine : '';
+  const daemonContext = buildCedarDaemonContext({ path: pathArg, commandLine }, contextObj);
   const decision = await resolveCedarDecision(
     {
       principal,
       action: toolName,
       resource: toolName,
-      path: boundedPath(pathArg),
-      commandLine: boundedCommandLine(commandLine),
-      context: {
-        path: boundedPath(pathArg),
-        commandLine: boundedCommandLine(commandLine),
-        quarantine: contextObj.quarantine,
-        devops: contextObj.devops,
-        ibp: contextObj.ibp,
-        plm: contextObj.plm,
-      },
+      path: daemonContext.path,
+      commandLine: daemonContext.commandLine,
+      context: daemonContext,
     },
     () => evaluator.isAuthorized(principal, toolName, args, contextObj),
   );
@@ -712,13 +688,15 @@ export async function handleMcpRequest(req: any): Promise<any> {
           },
           {
             name: 'submit_ibp_synthesis',
-            description: 'Submit the Sprint Sprint cross-functional IBP synthesis report to unlock gates.',
+            description: 'Submit the cross-functional IBP synthesis report to unlock gates.',
             inputSchema: {
               type: 'object',
               properties: {
                 report: {
                   type: 'string',
-                  description: 'The text of the Sprint synthesis report.'
+                  minLength: MIN_SYNTHESIS_REPORT_LEN,
+                  maxLength: MAX_SYNTHESIS_REPORT_LEN,
+                  description: 'Sprint synthesis text. The tracker retains a SHA-256 digest and UTF-8 byte count.'
                 }
               },
               required: ['report']
@@ -1520,17 +1498,8 @@ export async function handleMcpRequest(req: any): Promise<any> {
     }
 
     if (name === 'submit_ibp_synthesis') {
-      const { report } = args || {};
-      if (!report) {
-        return {
-          jsonrpc: '2.0',
-          error: { code: -32602, message: 'Invalid params: report is required' },
-          id
-        };
-      }
-
       try {
-        ibpTracker.submitSynthesis(untaintText(report, 32 * 1024));
+        ibpTracker.submitSynthesis(args?.report);
         return {
           jsonrpc: '2.0',
           result: {
@@ -1538,11 +1507,14 @@ export async function handleMcpRequest(req: any): Promise<any> {
           },
           id
         };
-      } catch (err: any) {
+      } catch (err: unknown) {
+        if (err instanceof TrackerInputError) {
+          return { jsonrpc: '2.0', error: { code: -32602, message: err.message }, id };
+        }
         return {
           jsonrpc: '2.0',
           result: {
-            content: [{ type: 'text', text: `❌ IBP Synthesis Error: ${err.message}` }],
+            content: [{ type: 'text', text: 'Failed to save the synthesis report.' }],
             isError: true
           },
           id

@@ -6,7 +6,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "test": "echo 'No action tests defined.'"
+    "test": "npm run build && node --test dist/index.test.js"
   },
   "dependencies": {
     "@fidusgate/core-types": "1.0.0",

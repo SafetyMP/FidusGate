@@ -1,0 +1,43 @@
+# Root build context for the gateway, connected dashboard and Cedar daemon.
+# Exclude local stores, credentials, Git metadata and generated output by default.
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!turbo.json
+!tools/release-npm/package.json
+!policy.cedar
+!policy.cedarschema
+!protect-mcp.config.json
+
+!packages/core-types/package.json
+!packages/core-types/tsconfig.json
+!packages/core-types/src/**/*.ts
+!packages/crypto-utils/package.json
+!packages/crypto-utils/tsconfig.json
+!packages/crypto-utils/src/**/*.ts
+!packages/database/package.json
+!packages/database/tsconfig.json
+!packages/database/src/**/*.ts
+!packages/database/prisma/schema.prisma
+!packages/cedar-daemon/Cargo.toml
+!packages/cedar-daemon/Cargo.lock
+!packages/cedar-daemon/src/**/*.rs
+
+!apps/secure-gateway/package.json
+!apps/secure-gateway/tsconfig.json
+!apps/secure-gateway/src/**/*.ts
+!apps/admin-dashboard/package.json
+!apps/admin-dashboard/tsconfig.json
+!apps/admin-dashboard/vite.config.ts
+!apps/admin-dashboard/nginx.conf
+!apps/admin-dashboard/index.html
+!apps/admin-dashboard/build/**/*.ts
+!apps/admin-dashboard/src/**/*.ts
+!apps/admin-dashboard/src/**/*.tsx
+!apps/admin-dashboard/src/**/*.css
+
+# Synthetic test programs are checked separately in CI.
+**/*.test.ts
+**/*.test.tsx
+**/node_modules

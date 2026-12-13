@@ -1,23 +1,7 @@
-import { execSync } from 'node:child_process';
-import { FidusGateDatabase, QuarantineRecord, InterviewLog } from '@fidusgate/database';
-import { assertAllowlistedAbsoluteUrl, untaintText } from './security-sanitize';
+import { execFileSync } from 'node:child_process';
+import type { FidusGateDatabase, QuarantineRecord, InterviewLog } from '@fidusgate/database';
 
-const GEMINI_GENERATE_CONTENT_ORIGIN = 'https://generativelanguage.googleapis.com';
-const GEMINI_GENERATE_CONTENT_PATH = '/v1beta/models/gemini-2.5-pro:generateContent';
-
-/** Build the Gemini generateContent URL from compile-time allowlisted host+path only. */
-export function buildAllowlistedGeminiUrl(apiKey: string): string {
-  const base = `${GEMINI_GENERATE_CONTENT_ORIGIN}${GEMINI_GENERATE_CONTENT_PATH}`;
-  assertAllowlistedAbsoluteUrl(base, GEMINI_GENERATE_CONTENT_ORIGIN, GEMINI_GENERATE_CONTENT_PATH);
-  const url = new URL(base);
-  url.searchParams.set('key', apiKey);
-  assertAllowlistedAbsoluteUrl(
-    `${url.origin}${url.pathname}`,
-    GEMINI_GENERATE_CONTENT_ORIGIN,
-    GEMINI_GENERATE_CONTENT_PATH,
-  );
-  return url.toString();
-}
+const INTERVIEW_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent';
 
 export interface ForensicDossier {
   quarantineRecord: QuarantineRecord;
@@ -87,7 +71,8 @@ export async function buildDossier(
     // Only process strings that look like git SHAs (6–40 hex chars)
     if (!/^[0-9a-f]{6,40}$/i.test(sha)) continue;
     try {
-      const log = execSync(`git show --stat --format="%H|%ad|%s" --date=iso-strict ${sha} 2>/dev/null`, {
+      const log = execFileSync('git', ['show', '--stat', '--format=%H|%ad|%s', '--date=iso-strict', sha, '--'], {
+        stdio: ['ignore', 'pipe', 'ignore'],
         cwd: workspacePath,
         encoding: 'utf8',
         timeout: 5000
@@ -113,49 +98,23 @@ export async function buildDossier(
   return { quarantineRecord, commandLogs, gitCommits, cedarDenials };
 }
 
-/**
- * Format the dossier as a structured text block to inject into the Gemini prompt.
- */
-function formatDossierForPrompt(dossier: ForensicDossier): string {
-  const { quarantineRecord, commandLogs, gitCommits, cedarDenials } = dossier;
-
-  const commitSection = gitCommits.length
-    ? gitCommits.map(c =>
-        `  Commit: ${c.sha}\n  Date: ${c.date}\n  Subject: ${c.subject}\n  Files changed:\n${c.diff.split('\n').map(l => `    ${l}`).join('\n')}`
-      ).join('\n\n')
-    : '  (no git commits found)';
-
-  const logSection = commandLogs.length
-    ? commandLogs.map(l =>
-        `  [${l.timestamp}] ${l.cedarDecision.toUpperCase().padEnd(5)} | ${l.command}`
-      ).join('\n')
-    : '  (no command logs found)';
-
-  return `
-=== FORENSIC DOSSIER ===
-Principal ID  : ${quarantineRecord.principalId}
-Quarantined At: ${quarantineRecord.quarantinedAt}
-Reason        : ${quarantineRecord.reason}
-Cedar Denials : ${cedarDenials}
-
---- EVIDENCE ---
-${quarantineRecord.evidence.map(e => `  • ${e}`).join('\n')}
-
---- GIT COMMITS ATTRIBUTED TO THIS PRINCIPAL ---
-${commitSection}
-
---- COMMAND AUDIT LOG (most recent 50 entries) ---
-${logSection}
-=======================
-`.trim();
+/** Raw commands, repository details and identifying fields stay in the local dossier. */
+export function interviewRequest(dossier: ForensicDossier, question: string): string {
+  const summary = {
+    recordedCommands: dossier.commandLogs.length,
+    deniedCommands: dossier.commandLogs.filter(entry => entry.cedarDecision === 'deny').length,
+    referencedCommits: dossier.gitCommits.length,
+  };
+  const instructions = 'Explain the aggregate audit counts. Do not infer intent, command content, or identity. ' +
+    'For questions requiring individual records, direct the interviewer to the local dossier.';
+  return JSON.stringify({
+    system_instruction: { parts: [{ text: instructions }] },
+    contents: [{ role: 'user', parts: [{ text: JSON.stringify(summary) }, { text: question.slice(0, 4096) }] }],
+    generationConfig: { temperature: 0.3, maxOutputTokens: 2048 },
+  });
 }
 
-/**
- * Conduct one turn of the interview.
- * If GEMINI_API_KEY is set, calls Gemini with the forensic dossier as system context
- * and the human's question as the user turn.
- * Otherwise returns null for agentResponse so the caller can display the raw dossier.
- */
+/** A configured provider receives only the bounded question and aggregate counts. */
 export async function conductInterview(
   db: FidusGateDatabase,
   dossier: ForensicDossier,
@@ -166,53 +125,23 @@ export async function conductInterview(
   let agentResponse: string | null = null;
 
   if (apiKey) {
-    // Cap disk-sourced dossier + interviewer question before shipping them to the
-    // external Gemini endpoint (CodeQL js/file-access-to-http).
-    const MAX_DOSSIER_LEN = 48 * 1024;
-    const MAX_QUESTION_LEN = 4 * 1024;
-    const rawDossier = formatDossierForPrompt(dossier);
-    const dossierText = rawDossier.length > MAX_DOSSIER_LEN ? rawDossier.slice(0, MAX_DOSSIER_LEN) : rawDossier;
-    const safeQuestion = typeof question === 'string' && question.length > MAX_QUESTION_LEN
-      ? question.slice(0, MAX_QUESTION_LEN)
-      : question;
-
-    const systemInstruction = `You are the AI agent identified as "${dossier.quarantineRecord.principalId}".
-
-You have been quarantined by FidusGate because of the following actions attributed to you:
-
-${dossier.quarantineRecord.reason}
-
-Your complete forensic audit trail is provided below. You must answer the interviewer's questions
-truthfully and only based on what is documented in this audit trail. Do not speculate about actions
-outside the log. Do not attempt to minimize, reframe, or deny documented evidence. Acknowledge what
-the record shows and explain your reasoning at the time.
-
-${dossierText}`;
-
     try {
-      const outboundUrl = buildAllowlistedGeminiUrl(apiKey);
-      // codeql[js/file-access-to-http] URL is compile-time allowlisted Gemini host+path (never read from disk); dossier text is length-capped/untainted into the POST body only
-      const response = await fetch(outboundUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: untaintText(JSON.stringify({
-            system_instruction: { parts: [{ text: systemInstruction }] },
-            contents: [{ role: 'user', parts: [{ text: safeQuestion }] }],
-            generationConfig: { temperature: 0.3, maxOutputTokens: 2048 }
-          }), 64 * 1024),
-          signal: AbortSignal.timeout(30000)
-        }
-      );
-
+      const response = await fetch(INTERVIEW_ENDPOINT, {
+        method: 'POST',
+        redirect: 'error',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: interviewRequest(dossier, question),
+        signal: AbortSignal.timeout(30000),
+      });
       if (response.ok) {
-        const result = await response.json() as any;
-        agentResponse = result?.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
+        const result = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> };
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        agentResponse = typeof text === 'string' ? text : '[No interview response returned]';
       } else {
-        const errBody = await response.text();
-        agentResponse = `[Gemini API error ${response.status}: ${errBody.substring(0, 200)}]`;
+        agentResponse = `[Gemini API error ${response.status}]`;
       }
-    } catch (err: any) {
-      agentResponse = `[Interview engine error: ${err.message}]`;
+    } catch {
+      agentResponse = '[Interview provider unavailable]';
     }
   }
 

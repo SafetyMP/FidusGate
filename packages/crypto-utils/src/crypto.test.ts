@@ -1,7 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import crypto from 'node:crypto';
-import { generateKeyPair, signPayload, verifyReceipt, createAttestedSession, verifyAuditChain } from './index';
+import childProcess from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import {
+  AwsKMSProvider,
+  createAttestedSession,
+  generateKeyPair,
+  LocalKMSProvider,
+  signPayload,
+  VaultKMSProvider,
+  verifyAuditChain,
+  verifyReceipt,
+} from './index';
 import { AuditReceiptPayload } from '@fidusgate/core-types';
 
 test('Ed25519 Public-Key Cryptography Tests', async (t) => {
@@ -229,7 +242,8 @@ test('Ed25519 Public-Key Cryptography Tests', async (t) => {
     delete process.env.KMS_KEY_ID;
   });
 
-  await t.test('GcpKMSProvider signing and fallback', () => {
+  await t.test('GcpKMSProvider signing and fallback', (subtest) => {
+    subtest.mock.method(childProcess, 'execFileSync', () => { throw new Error('offline'); });
     const keys = generateKeyPair();
     const payload: AuditReceiptPayload = {
       type: 'protectmcp:decision',
@@ -254,7 +268,12 @@ test('Ed25519 Public-Key Cryptography Tests', async (t) => {
     delete process.env.GCP_KMS_KEY_NAME;
   });
 
-  await t.test('AwsKMSProvider signing and fallback', () => {
+  await t.test('AWS selection refuses remote and local signing and verification', (subtest) => {
+    const original = process.env;
+    subtest.after(() => { process.env = original; });
+    const requests = subtest.mock.method(childProcess, 'execFileSync', () =>
+      JSON.stringify({ Signature: 'synthetic', SignatureValid: true }),
+    );
     const keys = generateKeyPair();
     const payload: AuditReceiptPayload = {
       type: 'protectmcp:decision',
@@ -265,16 +284,41 @@ test('Ed25519 Public-Key Cryptography Tests', async (t) => {
       issuer_id: 'sb:issuer:test'
     };
 
-    process.env.AWS_KMS_KEY_ID = 'mock-key';
+    const local = new LocalKMSProvider();
+    const receipt = local.signPayload(payload, keys.privateKeyHex, payload.issuer_id);
+    assert.equal(local.verifyReceipt(receipt, keys.publicKeyHex), true);
+    const session = createAttestedSession(keys.privateKeyHex, keys.publicKeyHex, payload.issuer_id);
+    const signed = local.signPayload(payload, session.sessionKeyPair.privateKeyHex, payload.issuer_id);
+    const attested = {
+      ...signed,
+      signature: { ...signed.signature, attestation: session.attestationCert },
+    };
+    assert.equal(local.verifyReceipt(attested, keys.publicKeyHex), true);
 
-    const receipt = signPayload(payload, keys.privateKeyHex, 'sb:issuer:test');
-    assert.strictEqual(receipt.payload.tool_name, 'read_file');
-    assert.ok(receipt.signature.sig);
-
-    const isValid = verifyReceipt(receipt, keys.publicKeyHex);
-    assert.strictEqual(isValid, true, 'Verification fallback should succeed');
-
-    delete process.env.AWS_KMS_KEY_ID;
+    for (const runtime of [
+      { NODE_ENV: 'development' },
+      { NODE_ENV: 'production' },
+      { FIDUSGATE_RUNTIME: 'production', NODE_ENV: 'test' },
+    ]) {
+      for (const settings of [
+        { AWS_KMS_KEY_ID: 'example', AWS_ACCESS_KEY_ID: 'synthetic', AWS_REGION: 'us-east-1' },
+        { AWS_KMS_KEY_ID: 'example' },
+        { AWS_ACCESS_KEY_ID: 'synthetic' },
+        { KMS_PROVIDER: 'aws' },
+        { KMS_PROVIDER: ' AWS ', GCP_KMS_KEY_NAME: 'fixture' },
+      ]) {
+        process.env = { ...runtime, ...settings };
+        for (const provider of [new AwsKMSProvider(), { signPayload, verifyReceipt }]) {
+          assert.throws(
+            () => provider.signPayload(payload, keys.privateKeyHex, payload.issuer_id),
+            /AWS KMS.*unsupported/,
+          );
+          assert.equal(provider.verifyReceipt(receipt, keys.publicKeyHex), false);
+          assert.equal(provider.verifyReceipt(attested, keys.publicKeyHex), false);
+        }
+      }
+    }
+    assert.equal(requests.mock.callCount(), 0);
   });
 
   await t.test('Production denies missing KMS configuration', () => {
@@ -369,4 +413,110 @@ test('Ed25519 Public-Key Cryptography Tests', async (t) => {
     receipt.payload.decision = 'deny';
     assert.strictEqual(verifyAuditChain([receipt]), false);
   });
+});
+
+
+test('KMS failures keep credentials out of arguments, environment and diagnostics', (t) => {
+  const token = crypto.randomBytes(24).toString('hex');
+  const before = { ...process.env };
+  const calls: Array<{ args: string[]; input: string; env: Record<string, string> }> = [];
+  t.mock.method(childProcess, 'execFileSync', (_file: string, args: string[], opts: { input: string; env: Record<string, string> }) => {
+    calls.push({ args, input: opts.input, env: opts.env });
+    throw new Error(token);
+  });
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.VAULT_ADDR = 'https://vault.example.test';
+    process.env.VAULT_TOKEN = token;
+    process.env.KMS_KEY_ID = 'example';
+    const payload: AuditReceiptPayload = {
+      type: 'protectmcp:decision', tool_name: 'read_file', decision: 'allow',
+      policy_digest: 'sha256:test', issued_at: new Date().toISOString(), issuer_id: 'sb:issuer:test',
+    };
+    const sign = () => new VaultKMSProvider().signPayload(payload, generateKeyPair().privateKeyHex, 'example');
+    assert.throws(sign, { message: 'Vault Transit signing failed' });
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].input.includes(token));
+    assert.ok(!calls[0].args.join(' ').includes(token));
+    assert.ok(!Object.values(calls[0].env).includes(token));
+    process.env.VAULT_TOKEN = token + '\n';
+    assert.throws(sign, { message: 'Vault Transit signing failed' });
+    assert.equal(calls.length, 1);
+  } finally {
+    for (const key of ['NODE_ENV', 'VAULT_ADDR', 'VAULT_TOKEN', 'KMS_KEY_ID']) {
+      if (before[key] === undefined) delete process.env[key];
+      else process.env[key] = before[key];
+    }
+  }
+});
+
+
+test('tamper demo stays in memory and leaves the active signer and sample receipt intact', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'tamper-demo-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const script = join(root, 'scripts/demonstrate_tampering.js');
+  const data = join(root, 'packages/database/data');
+  mkdirSync(data, { recursive: true });
+  cpSync(resolve(__dirname, '../../../scripts/demonstrate_tampering.js'), script);
+  cpSync(__dirname, join(root, 'packages/crypto-utils/dist'), { recursive: true });
+  const files = ['test-keys.json', 'single-receipt.json'].map(name => join(data, name));
+  for (const file of files) writeFileSync(file, 'preserve');
+  const output = childProcess.execFileSync(process.execPath, [script], { encoding: 'utf8', cwd: root, env: {} });
+  assert.match(output, /Signature matches payload/);
+  assert.match(output, /TAMPERED\/INVALID/);
+  assert.doesNotMatch(output, /Private Key Hex/);
+  for (const file of files) assert.equal(readFileSync(file, 'utf8'), 'preserve');
+});
+
+test('Vault requires explicit configuration and strict boolean verification', (t) => {
+  const original = { ...process.env };
+  const fields = ['VAULT_ADDR', 'VAULT_TOKEN', 'KMS_KEY_ID'] as const;
+  const settings = {
+    VAULT_ADDR: 'https://vault.example.test',
+    VAULT_TOKEN: crypto.randomBytes(24).toString('hex'),
+    KMS_KEY_ID: 'example',
+  };
+  t.after(() => {
+    for (const field of ['NODE_ENV', ...fields]) {
+      if (original[field] === undefined) delete process.env[field];
+      else process.env[field] = original[field];
+    }
+  });
+  let calls = 0;
+  let valid: unknown = true;
+  let signature: unknown = 'synthetic';
+  t.mock.method(childProcess, 'execFileSync', () => {
+    calls++;
+    return JSON.stringify({ data: { valid, signature } });
+  });
+  const provider = new VaultKMSProvider();
+  const payload: AuditReceiptPayload = {
+    type: 'protectmcp:decision', tool_name: 'read_file', decision: 'allow',
+    policy_digest: 'sha256:test', issued_at: new Date().toISOString(), issuer_id: 'sb:issuer:test',
+  };
+  const keys = generateKeyPair();
+  const sign = () => provider.signPayload(payload, keys.privateKeyHex, 'example');
+  Object.assign(process.env, settings);
+  const receipt = sign();
+  const verify = () => provider.verifyReceipt(receipt, keys.publicKeyHex);
+  for (const runtime of ['development', 'production']) {
+    process.env.NODE_ENV = runtime;
+    for (const field of fields) {
+      for (const missing of [undefined, '', '  ']) {
+        Object.assign(process.env, settings);
+        if (missing === undefined) delete process.env[field];
+        else process.env[field] = missing;
+        const prior = calls;
+        assert.throws(sign, /Vault/);
+        assert.equal(verify(), false);
+        assert.equal(calls, prior);
+      }
+    }
+    Object.assign(process.env, settings);
+    for (valid of [false, 'false', 'true', 1, {}, null, undefined, true]) {
+      assert.equal(verify(), valid === true);
+    }
+    for (signature of [true, {}, '  ', null]) assert.throws(sign, /Vault/);
+    signature = 'synthetic';
+  }
 });

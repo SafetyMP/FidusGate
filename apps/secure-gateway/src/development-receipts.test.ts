@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import test from 'node:test';
 import type { AuditReceipt } from '@fidusgate/core-types';
 import {
@@ -11,6 +14,8 @@ import {
   createDevelopmentReceiptSeeds,
   isLegacyDevelopmentReceiptSeed,
 } from './development-receipts';
+
+import { gatewaySignerPath, initializeGatewaySigner, readGatewaySigner } from './gateway-signer';
 
 const environmentNames = [
   'NODE_ENV',
@@ -186,4 +191,82 @@ test('legacy matching permits valid generated timestamps but no altered or extra
   }));
   cases.push(addedPayload);
   for (const value of cases) assert.equal(isLegacyDevelopmentReceiptSeed(value), false);
+});
+
+test('only startup provisions a private, checkout-specific signer', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'gateway-signer-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = join(directory, 'one.json');
+  assert.equal(readGatewaySigner({}, file), null);
+  const first = initializeGatewaySigner({}, file);
+  if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o077, 0);
+  assert.deepEqual(initializeGatewaySigner({}, file), first);
+  const other = initializeGatewaySigner({}, join(directory, 'two.json'));
+  assert.notEqual(other.publicKeyHex, first.publicKeyHex);
+  assert.throws(() => initializeGatewaySigner({ NODE_ENV: 'production' }, file), /Production/);
+  assert.throws(() => readGatewaySigner({ MASTER_PRIVATE_KEY_HEX: first.privateKeyHex }, file));
+  assert.throws(
+    () =>
+      readGatewaySigner(
+        {
+          MASTER_PRIVATE_KEY_HEX: first.privateKeyHex,
+          MASTER_PUBLIC_KEY_HEX: other.publicKeyHex,
+        },
+        file,
+      ),
+    /does not match/,
+  );
+  assert.deepEqual(
+    readGatewaySigner(
+      {
+        MASTER_PRIVATE_KEY_HEX: other.privateKeyHex,
+        MASTER_PUBLIC_KEY_HEX: other.publicKeyHex,
+      },
+      file,
+    ),
+    other,
+  );
+  assert.deepEqual(readGatewaySigner({}, file), first);
+});
+
+test('rejects retired and damaged caches without replacing them', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'gateway-retired-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = join(directory, 'existing.json');
+  // Only the public SPKI from the retired template is retained here.
+  const publicKeyHex =
+    '302a300506032b65700321003824d129f64b418fb3a52c46e86df6c48f7ff08dd0e9cbef60a552240368f5d2';
+  const { privateKeyHex } = generateKeyPair();
+  const record = JSON.stringify({ publicKeyHex, privateKeyHex });
+  writeFileSync(file, record, { mode: 0o600 });
+  assert.throws(() => initializeGatewaySigner({}, file), /retired/);
+  assert.throws(
+    () =>
+      readGatewaySigner(
+        {
+          MASTER_PUBLIC_KEY_HEX: publicKeyHex.toUpperCase(),
+          MASTER_PRIVATE_KEY_HEX: privateKeyHex,
+        },
+        file,
+      ),
+    /retired/,
+  );
+  assert.equal(readFileSync(file, 'utf8'), record);
+  writeFileSync(file, 'malformed cache');
+  assert.throws(() => initializeGatewaySigner({}, file), /file is malformed/);
+  assert.equal(readFileSync(file, 'utf8'), 'malformed cache');
+});
+
+test('root and workspace commands resolve the same database signer', () => {
+  const previous = process.cwd();
+  const root = resolve(__dirname, '../../..');
+  const expected = join(root, 'packages/database/data/test-keys.json');
+  try {
+    for (const cwd of [root, join(root, 'apps/secure-gateway')]) {
+      process.chdir(cwd);
+      assert.equal(gatewaySignerPath(), expected);
+    }
+  } finally {
+    process.chdir(previous);
+  }
 });

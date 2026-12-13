@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { FidusGateDatabase } from '@fidusgate/database';
 import {
   createDevelopmentReceiptSeeds,
   isLegacyDevelopmentReceiptSeed,
 } from './development-receipts';
+import { readGatewaySigner } from './gateway-signer';
 
 // Explicit offline maintenance command. Stop the gateway first. It never adds a
 // verification exception or rewrites anything except the exact legacy seed set.
@@ -16,29 +15,8 @@ export function repairDevelopmentReceiptSeeds(): string {
   ) {
     throw new Error('Receipt seed repair is restricted to the development JSON store.');
   }
-  let keys: unknown;
-  if (process.env.MASTER_PRIVATE_KEY_HEX || process.env.MASTER_PUBLIC_KEY_HEX) {
-    keys = {
-      privateKeyHex: process.env.MASTER_PRIVATE_KEY_HEX,
-      publicKeyHex: process.env.MASTER_PUBLIC_KEY_HEX,
-    };
-  } else {
-    // Same configured/cached key selection as gateway startup; never rotate keys.
-    keys = JSON.parse(
-      readFileSync(resolve(process.cwd(), 'packages/database/data/test-keys.json'), 'utf8'),
-    );
-  }
-  if (
-    !keys ||
-    typeof keys !== 'object' ||
-    !('privateKeyHex' in keys) ||
-    !('publicKeyHex' in keys) ||
-    typeof keys.privateKeyHex !== 'string' ||
-    typeof keys.publicKeyHex !== 'string'
-  ) {
-    throw new Error('A complete existing gateway signing keypair is required.');
-  }
-  const signingKeys = { privateKeyHex: keys.privateKeyHex, publicKeyHex: keys.publicKeyHex };
+  const signingKeys = readGatewaySigner();
+  if (!signingKeys) throw new Error('A complete existing gateway signing keypair is required.');
   return new FidusGateDatabase().repairLegacyDevelopmentReceipts(
     isLegacyDevelopmentReceiptSeed,
     () => createDevelopmentReceiptSeeds(signingKeys),

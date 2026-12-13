@@ -42,6 +42,8 @@ jobs:
         with:
           toolchain: stable
       - run: chmod +x scripts/*.sh
+      - name: Check active Cedar dependencies across all targets
+        run: ./scripts/check-cedar-dependencies.sh
       - name: Install cedar CLI
         run: ./scripts/install-cedar-cli.sh
       - name: Cedar validate

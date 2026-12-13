@@ -11,7 +11,8 @@ import * as crypto from 'node:crypto';
 import { FidusGateDatabase } from '@fidusgate/database';
 import { buildDossier, conductInterview } from './interview-engine';
 import * as http from 'node:http';
-import { verifyReceipt, generateKeyPair, createAttestedSession } from '@fidusgate/crypto-utils';
+import { initializeGatewaySigner } from './gateway-signer';
+import { verifyReceipt, createAttestedSession } from '@fidusgate/crypto-utils';
 import { startMcpServer, handleMcpRequest } from './mcp-server';
 import {
   validateMcpStreamableHeaders,
@@ -20,7 +21,7 @@ import {
   buildProtectedResourceMetadata,
   buildTrustedMcpHttpRequest,
 } from './mcp-http';
-import { Transaction, AuditReceipt, SecurityFinding } from '@fidusgate/core-types';
+import type { AuditReceipt } from '@fidusgate/core-types';
 import { CedarEvaluator } from './cedar-evaluator';
 import { isCommandLineSecure } from './command-auditor';
 import { runWasmCommand } from './wasi-runner';
@@ -42,9 +43,10 @@ import {
   assertSafeRelativePath,
   assertSafeSubagentId,
   assertVerifiedRole,
+  replaceGatewayFile,
   resolveJailedWritePath,
   safeRecordKey,
-  sanitizeLogMeta,
+  gatewayLogLine,
   sanitizeLogValue,
   untaintBoolean,
 } from './security-sanitize';
@@ -59,8 +61,7 @@ import {
 } from './production-auth';
 import { assertProductionPrerequisites, isExplicitDemoRuntime } from './production-profile';
 import {
-  boundedCommandLine,
-  boundedPath,
+  buildCedarDaemonContext,
   resolveCedarDecision,
 } from './cedar-remote';
 import { evaluateCircuitBreakerGate } from './circuit-breaker-gate';
@@ -178,6 +179,9 @@ import {
   DevOpsComplianceTracker,
   IBPComplianceTracker,
   PLMComplianceTracker,
+  TrackerInputError,
+  trackerTokenCount,
+  trackerFilePath,
   DevOpsComplianceState,
   IBPComplianceState,
   PLMComplianceState
@@ -473,23 +477,13 @@ app.use(async (req, res, next) => {
   res.status(503).json({ error, message });
 });
 
-// Logger helper with security tagging.
-//
-// Never log raw user-controlled values. Message and meta are length-capped,
-// CR/LF-stripped, and reduced to structured fields before composition. The
-// composed line is neutralized again at the console.* argument so CodeQL
-// js/log-injection sees a recognized sanitizer on the sink.
+// Keep stdout available for MCP protocol frames. User data is never a format string.
 function log(level: 'info' | 'warn' | 'error' | 'security', message: string, meta?: unknown) {
-  const timestamp = new Date().toISOString();
-  const safeMessage = sanitizeLogValue(message);
-  const composed =
-    meta === undefined
-      ? `[${timestamp}] [${level.toUpperCase()}] ${safeMessage}`
-      : `[${timestamp}] [${level.toUpperCase()}] ${safeMessage} ${sanitizeLogMeta(meta)}`;
+  const line = gatewayLogLine(level, message, meta);
   if (process.argv.includes('--mcp')) {
-    console.error(composed.replace(/\n/g, '?').replace(/\r/g, '?'));
+    console.error('%s', line);
   } else {
-    console.log(composed.replace(/\n/g, '?').replace(/\r/g, '?'));
+    console.log('%s', line);
   }
 }
 
@@ -800,20 +794,26 @@ async function evaluateCedarPolicy(principal: string, action: string, resource: 
   // Subtract cached tokens because they are served from KV cache and don't burn new compute.
   // Fall back to payload-size estimation only when real counts are unavailable.
   let tokensToRecord = 0;
+  const inputTokens = context?.actualTokensInput === undefined ? 0 : trackerTokenCount(context.actualTokensInput);
+  const outputTokens = context?.actualTokensOutput === undefined ? 0 : trackerTokenCount(context.actualTokensOutput);
+  const cachedTokens = context?.actualTokensCached === undefined ? 0 : trackerTokenCount(context.actualTokensCached);
+  if (cachedTokens > inputTokens) throw new TrackerInputError('Cached tokens cannot exceed input tokens.');
   if (context && (context.actualTokensInput !== undefined || context.actualTokensOutput !== undefined)) {
-    const inputTokens = context.actualTokensInput || 0;
-    const outputTokens = context.actualTokensOutput || 0;
-    const cachedTokens = context.actualTokensCached || 0;
-    // Cached tokens are a subset of input tokens — subtract them to avoid double-charging
-    tokensToRecord = Math.max(0, inputTokens - cachedTokens) + outputTokens;
+    tokensToRecord = inputTokens - cachedTokens + outputTokens;
   } else {
     // Fallback to estimation based on payload size
     const payloadSize = JSON.stringify({ principal, action, resource, context }).length;
     tokensToRecord = Math.max(300, Math.floor(payloadSize / 4));
   }
   
-  if (context && context.subagentId) {
-    ibpTracker.recordSubagentTokenUsage(context.subagentId, tokensToRecord, context.subagentMaxBudget);
+  if (context?.subagentId !== undefined) {
+    let subagentId: string;
+    try {
+      subagentId = assertSafeSubagentId(context.subagentId);
+    } catch {
+      throw new TrackerInputError('Invalid subagent identifier.');
+    }
+    ibpTracker.recordSubagentTokenUsage(subagentId, tokensToRecord, context.subagentMaxBudget);
   } else {
     ibpTracker.recordTokenUsage(tokensToRecord);
   }
@@ -875,34 +875,10 @@ async function evaluateCedarPolicy(principal: string, action: string, resource: 
   };
 
   const decision = await (async () => {
-    const daemonContext = {
-      path: boundedPath(context?.path),
-      commandLine: boundedCommandLine(context?.commandLine),
-      quarantine: { active: fullContext.quarantine.active === true },
-      devops: {
-        pipeline_passed: fullContext.devops.pipeline_passed === true,
-        security_audited: fullContext.devops.security_audited === true,
-        ham_drift_checked: fullContext.devops.ham_drift_checked === true
-      },
-      ibp: {
-        cross_functional_synthesized: fullContext.ibp.cross_functional_synthesized === true,
-        budget_aligned: fullContext.ibp.budget_aligned === true,
-        budget_exhaustion_percentage: Number(fullContext.ibp.budget_exhaustion_percentage) || 0
-      },
-      plm: {
-        active_requirement_id:
-          typeof fullContext.plm.active_requirement_id === 'string'
-            ? fullContext.plm.active_requirement_id
-            : null,
-        associated_tests_written: fullContext.plm.associated_tests_written === true,
-        has_api_drift: fullContext.plm.has_api_drift === true,
-        drift_verified: fullContext.plm.drift_verified === true,
-        release_version_updated: fullContext.plm.release_version_updated === true,
-        changelog_updated: fullContext.plm.changelog_updated === true,
-        has_active_feedback: fullContext.plm.has_active_feedback === true,
-        feedback_aligned: fullContext.plm.feedback_aligned === true
-      }
-    };
+    const daemonContext = buildCedarDaemonContext(
+      { path: context?.path, commandLine: context?.commandLine },
+      fullContext,
+    );
 
     const remoteDecision = await resolveCedarDecision(
       {
@@ -960,41 +936,7 @@ const PUBLIC_KEY_MAP: Record<string, string> = {
   'sb:issuer:devops-sme': '302a300506032b6570032100cf20721389de78a2e10fc39c8942b0d07412ae89fd2b13c7809aef823101de87'
 };
 
-// Retrieve Master Root Keypair for attestation from environment if available, or fall back to dev generation
-let MASTER_ROOT_KEYS: { publicKeyHex: string; privateKeyHex: string };
-if (process.env.MASTER_PRIVATE_KEY_HEX && process.env.MASTER_PUBLIC_KEY_HEX) {
-  MASTER_ROOT_KEYS = {
-    privateKeyHex: process.env.MASTER_PRIVATE_KEY_HEX,
-    publicKeyHex: process.env.MASTER_PUBLIC_KEY_HEX
-  };
-  log('info', '🔑 Loaded stable Master Root Keypair from environment variables.');
-} else {
-  // Check if we have a cached dev keypair in packages/database/data/test-keys.json to avoid breaking signatures across restarts.
-  // Read directly and catch ENOENT (avoids CodeQL js/file-system-race).
-  const devKeysPath = path.resolve(process.cwd(), 'packages/database/data/test-keys.json');
-  let cachedKeys: any = null;
-  try {
-    cachedKeys = JSON.parse(fs.readFileSync(devKeysPath, 'utf8'));
-  } catch (e: any) {
-    if (e && e.code !== 'ENOENT' && e.code !== 'ENOTDIR') {
-      log('warn', `Failed to read cached dev keypair: ${e.message}`);
-    }
-  }
-  if (cachedKeys && cachedKeys.privateKeyHex && cachedKeys.publicKeyHex) {
-    MASTER_ROOT_KEYS = cachedKeys;
-    log('info', '🔑 Loaded cached dev Master Root Keypair from packages/database/data/test-keys.json.');
-  } else {
-    MASTER_ROOT_KEYS = generateKeyPair();
-    log('warn', '⚠️  Generating ephemeral Master Root Keypair. Signatures will NOT be valid across server restarts! Define MASTER_PRIVATE_KEY_HEX to persist.');
-    try {
-      // Atomic temp + rename to avoid a race with a concurrent reader.
-      const tempKeysPath = `${devKeysPath}.${secureShortHex(6)}.tmp`;
-      fs.mkdirSync(path.dirname(devKeysPath), { recursive: true });
-      fs.writeFileSync(tempKeysPath, JSON.stringify(MASTER_ROOT_KEYS, null, 2), { encoding: 'utf8', flag: 'wx' });
-      fs.renameSync(tempKeysPath, devKeysPath);
-    } catch (e) {}
-  }
-}
+const MASTER_ROOT_KEYS = initializeGatewaySigner();
 PUBLIC_KEY_MAP['sb:issuer:de073ae64e43'] = MASTER_ROOT_KEYS.publicKeyHex;
 
 if (!isProductionRuntime() && !process.env.DATABASE_URL) {
@@ -1084,6 +1026,13 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
       return;
     }
     
+    const tracksFile = ['write_file', 'replace_file_content', 'multi_replace_file_content', 'patch_file']
+      .includes(payload.tool_name);
+    // Some signed decisions omit tool arguments. Only a supplied, canonical
+    // workspace-relative path may contribute to PLM file history.
+    const modifiedPath = tracksFile && payload.decision === 'allow' && payload.args?.path !== undefined
+      ? trackerFilePath(payload.args.path)
+      : undefined;
     // Evaluate decision using dual Cedar evaluation system (Rust + TS)
     const decision = await evaluateCedarPolicy(
       payload.issuer_id, 
@@ -1115,17 +1064,16 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
     
     // Stateful DevOps, IBP, and PLM compliance checks
     if (outcome === 'recordAllowed') {
-      if (['write_file', 'replace_file_content', 'multi_replace_file_content', 'patch_file'].includes(payload.tool_name)) {
+      if (tracksFile) {
         devopsTracker.onFileModified();
         ibpTracker.logTask('specialized', payload.tool_name);
-        plmTracker.onFileModified(payload.args?.path || '');
+        if (modifiedPath) plmTracker.onFileModified(modifiedPath);
         // Fix 2: Reset IBP synthesis gate on actual source file modifications.
         // Done here (not in logTask) to avoid the noise loop: logTask fired on every write,
         // which reset synthesis even for files that don't affect cross-functional concerns.
-        const modifiedPath: string = payload.args?.path || '';
-        const isTestOrConfig = modifiedPath.includes('.test.') || modifiedPath.includes('.spec.')
-          || modifiedPath.endsWith('package.json') || modifiedPath.endsWith('CHANGELOG.md');
-        if (!isTestOrConfig && (modifiedPath.startsWith('apps/') || modifiedPath.startsWith('packages/'))) {
+        const isTestOrConfig = modifiedPath && (modifiedPath.includes('.test.') || modifiedPath.includes('.spec.')
+          || modifiedPath.endsWith('package.json') || modifiedPath.endsWith('CHANGELOG.md'));
+        if (modifiedPath && !isTestOrConfig && (modifiedPath.startsWith('apps/') || modifiedPath.startsWith('packages/'))) {
           ibpTracker.invalidateSynthesis();
         }
         log('info', `DevOps compliance gate invalidated: file modification detected by tool '${payload.tool_name}'.`);
@@ -1159,6 +1107,10 @@ app.post('/api/receipts', requireAuth(['developer', 'admin']), async (req, res) 
     
     res.status(201).json({ message: 'Receipt verified and logged successfully', verified: true, policyDecision: decision });
   } catch (error) {
+    if (error instanceof TrackerInputError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
     log('error', 'Failed to process receipt verification', error);
     res.status(500).json({ error: 'Failed to process receipt' });
   }
@@ -1592,6 +1544,10 @@ app.post('/api/authorize', requireAuth(['developer', 'admin']), async (req, res)
       })
     });
   } catch (error: any) {
+    if (error instanceof TrackerInputError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
     log('error', 'Failed to perform real-time tool authorization', error.message);
     res.status(500).json({ error: 'Authorization evaluation failed' });
   }
@@ -1616,17 +1572,15 @@ app.post('/api/orchestration/route-model', requireAuth(['developer', 'admin']), 
 // 9. POST /api/ibp/synthesize - Submit IBP Cross-Functional Synthesis Report (Role: developer, admin)
 app.post('/api/ibp/synthesize', requireAuth(['developer', 'admin']), (req, res) => {
   try {
-    const { report } = req.body;
-    if (!report || report.trim().length < 50) {
-      res.status(400).json({ error: 'Missing or too short synthesis report. IBP report must be at least 50 characters.' });
-      return;
-    }
-
-    ibpTracker.submitSynthesis(report);
+    ibpTracker.submitSynthesis(req.body?.report);
     log('security', 'IBP Governance verified: Agent successfully submitted cross-functional synthesis report.');
     res.json({ message: 'IBP cross-functional synthesis report received and verified.', verified: true });
-  } catch (error: any) {
-    log('error', 'Failed to process IBP synthesis report', error.message);
+  } catch (error: unknown) {
+    if (error instanceof TrackerInputError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    log('error', 'Failed to process IBP synthesis report', error);
     res.status(500).json({ error: 'Failed to process synthesis' });
   }
 });
@@ -1741,7 +1695,7 @@ app.get('/api/ibp/budget/extensions', requireAuth(['developer', 'admin', 'audito
 app.post('/api/ibp/budget/request-extension', requireAuth(['developer', 'admin']), async (req, res) => {
   try {
     const { requestedAmount, reason } = req.body;
-    if (!requestedAmount || typeof requestedAmount !== 'number' || requestedAmount <= 0) {
+    if (!Number.isSafeInteger(requestedAmount) || requestedAmount <= 0) {
       res.status(400).json({ error: 'Invalid or missing requestedAmount' });
       return;
     }
@@ -1780,7 +1734,7 @@ app.post('/api/ibp/budget/approve-extension', requireAuth(['admin']), async (req
     }
 
     // Dynamically update the IBP compliance tracker's token budget
-    ibpTracker.addTokenBudget(Number(approvedRequest.requestedAmount) || 0);
+    ibpTracker.addTokenBudget(approvedRequest.requestedAmount);
     
     broadcastWS('budget_extension_approved', approvedRequest);
     broadcastWS('ibp_state_updated', ibpTracker.getState());
@@ -2086,7 +2040,7 @@ app.get('/api/auth/attested-claims', requireAuth(['developer', 'admin', 'auditor
       workloadId: `spiffe://fidusgate.internal/ns/sandbox/sa/agent-${user.role}`,
       issuer: "https://token.actions.githubusercontent.com",
       subject: `repo:fidusgate/audit-monorepo:ref:refs/heads/main:job:security-audit:user:${user.email}`,
-      signingKey: "302a300506032b6570032100df20721389de78a2e10fc39c8942b0d07412ae89fd2b13c7809aef823101de83",
+      signingKey: MASTER_ROOT_KEYS.publicKeyHex,
       role: user.role,
       email: user.email
     });
@@ -2269,8 +2223,9 @@ app.post('/api/sandbox/drift-sync', requireAuth(['developer', 'admin']), (req, r
 
 async function detectFilesystemDrift(workspacePath: string) {
   try {
-    const driftDetectCmd = `bash scripts/sandbox-drift-detect.sh "${workspacePath}"`;
-    const driftOutput = execSync(driftDetectCmd, { cwd: workspacePath, encoding: 'utf8' });
+    const driftOutput = execFileSync('bash', ['scripts/sandbox-drift-detect.sh', workspacePath], {
+      cwd: workspacePath, encoding: 'utf8',
+    });
     const driftLines = driftOutput.split('\n').map(l => l.trim()).filter(Boolean);
     for (const line of driftLines) {
       // Format of git status porcelain lines: " M path" or "?? path" or " D path"
@@ -2290,7 +2245,9 @@ async function detectFilesystemDrift(workspacePath: string) {
         let diff: string | null = null;
         if (changeType === 'modified') {
           try {
-            diff = execSync(`git diff "${filePath}"`, { cwd: workspacePath, encoding: 'utf8' });
+            diff = execFileSync('git', ['--literal-pathspecs', 'diff', '--no-ext-diff', '--', filePath], {
+              cwd: workspacePath, encoding: 'utf8',
+            });
           } catch (diffErr: any) {
             log('error', `Failed to compute diff for ${filePath}: ${diffErr.message}`);
           }
@@ -2683,7 +2640,7 @@ app.get('/api/logs/compliance/:logId/export', requireAuth(['admin', 'auditor']),
       workloadId: `spiffe://fidusgate.internal/ns/sandbox/sa/agent-${userRole}`,
       issuer: "https://token.actions.githubusercontent.com",
       subject: `repo:fidusgate/audit-monorepo:ref:refs/heads/main:job:security-audit:user:${userEmail}`,
-      signingKey: "302a300506032b6570032100df20721389de78a2e10fc39c8942b0d07412ae89fd2b13c7809aef823101de83"
+      signingKey: MASTER_ROOT_KEYS.publicKeyHex
     };
 
     const complianceEnvelope = {
@@ -2764,15 +2721,7 @@ app.post('/api/policy/apply', requireAuth(['admin']), (req, res) => {
       res.status(400).json({ error: 'Policy path escaped the workspace jail.' });
       return;
     }
-    const tempRel = `${policyRel}.${secureShortHex(6)}.tmp`;
-    const tempPolicyPath = resolveJailedWritePath(process.cwd(), tempRel);
-    if (!tempPolicyPath) {
-      res.status(400).json({ error: 'Policy path escaped the workspace jail.' });
-      return;
-    }
-    // codeql[js/http-to-file-access] destination is resolveJailedWritePath(cwd, config.policy); HTTP body is validated Cedar text only and cannot choose the path
-    fs.writeFileSync(tempPolicyPath, Buffer.from(validatedPolicy, 'utf8'), { flag: 'wx' });
-    fs.renameSync(tempPolicyPath, activePolicyPath);
+    replaceGatewayFile(activePolicyPath, validatedPolicy, MAX_POLICY_UPLOAD_LEN);
 
     const newEvaluator = new CedarEvaluator(activePolicyPath);
     cedarEvaluator = newEvaluator;

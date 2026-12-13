@@ -1,12 +1,12 @@
 # ==========================================
 # Stage 1: Build Workspace
 # ==========================================
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS builder
 
 WORKDIR /workspace
 
 # Install build dependencies
-RUN apk add --no-cache python3 make g++
+RUN apk add --no-cache python3 make g++ openssl
 
 # Copy root configs and workspaces package structures for cached installs
 COPY package.json package-lock.json tsconfig.json turbo.json ./
@@ -16,6 +16,7 @@ COPY packages/database/package.json ./packages/database/
 COPY apps/secure-gateway/package.json ./apps/secure-gateway/
 
 # Clean install all workspaces dependencies
+COPY tools/release-npm/package.json ./tools/release-npm/
 RUN npm ci
 
 # Copy codebase source trees
@@ -27,8 +28,7 @@ COPY packages/crypto-utils/tsconfig.json ./packages/crypto-utils/
 
 COPY packages/database/src ./packages/database/src
 COPY packages/database/tsconfig.json ./packages/database/
-COPY packages/database/data ./packages/database/data
-COPY packages/database/prisma ./packages/database/prisma
+COPY packages/database/prisma/schema.prisma ./packages/database/prisma/
 
 COPY apps/secure-gateway/src ./apps/secure-gateway/src
 COPY apps/secure-gateway/tsconfig.json ./apps/secure-gateway/
@@ -45,9 +45,16 @@ RUN npm prune --omit=dev
 # ==========================================
 # Stage 2: Production Runtime
 # ==========================================
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
+# Use the same Alpine branch as the Node builder without shipping its package managers.
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runner
 
 WORKDIR /workspace
+
+# Prisma needs OpenSSL, and the Vault and GCP providers invoke curl.
+RUN apk add --no-cache openssl curl libatomic libstdc++ \
+    && addgroup -g 1000 node \
+    && adduser -D -u 1000 -G node node
+COPY --from=builder /usr/local/bin/node /usr/local/bin/node
 
 ENV NODE_ENV=production
 ENV PORT=3001
@@ -65,13 +72,16 @@ COPY --from=builder /workspace/packages/crypto-utils/dist ./packages/crypto-util
 
 COPY --from=builder /workspace/packages/database/package.json ./packages/database/
 COPY --from=builder /workspace/packages/database/dist ./packages/database/dist
-COPY --from=builder /workspace/packages/database/data ./packages/database/data
 
 # Copy compiled gateway application
 COPY --from=builder /workspace/apps/secure-gateway/package.json ./apps/secure-gateway/
 COPY --from=builder /workspace/apps/secure-gateway/dist ./apps/secure-gateway/dist
 
-# Hardened Security: Run as unprivileged node user
+# These paths are resolved from the working directory at startup.
+COPY policy.cedar policy.cedarschema protect-mcp.config.json ./
+
+# Production requires PostgreSQL. Never copy a checkout's JSON store or signer.
+# Keep the default profile closed until a production OIDC verifier is available.
 USER node
 
 EXPOSE 3001
