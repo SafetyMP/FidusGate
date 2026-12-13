@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import fs, { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
@@ -227,6 +227,50 @@ test('only startup provisions a private, checkout-specific signer', (t) => {
     other,
   );
   assert.deepEqual(readGatewaySigner({}, file), first);
+});
+
+test('signer refuses live and dangling symbolic links and non-regular caches', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'gateway-links-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const target = join(directory, 'target.json');
+  const signer = initializeGatewaySigner({}, target);
+  for (const name of ['live', 'dangling']) {
+    const file = join(directory, name);
+    const link = name === 'live' ? target : join(directory, 'missing.json');
+    fs.symlinkSync(link, file);
+    assert.throws(() => initializeGatewaySigner({}, file), /symbolic link/);
+    assert.equal(fs.readlinkSync(file), link);
+  }
+  assert.equal(readGatewaySigner({}, target)?.publicKeyHex, signer.publicKeyHex);
+  assert.throws(() => readGatewaySigner({}, directory), /regular file/);
+});
+
+test('signer reads the opened file even when its name is replaced before the read', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'gateway-swap-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = join(directory, 'cache.json');
+  const replacement = join(directory, 'replacement.json');
+  const original = initializeGatewaySigner({}, file);
+  initializeGatewaySigner({}, replacement);
+  const read = fs.readFileSync;
+  let opened: number | undefined;
+  const hook = t.mock.method(
+    fs,
+    'readFileSync',
+    (source: string | number, encoding: BufferEncoding) => {
+      if (typeof source === 'number') opened = source;
+      fs.renameSync(file, join(directory, 'preserved.json'));
+      fs.symlinkSync(replacement, file);
+      return read(source, encoding);
+    },
+  );
+  const loaded = readGatewaySigner({}, file);
+  hook.mock.restore();
+  assert.equal(loaded?.publicKeyHex, original.publicKeyHex);
+  assert.equal(fs.readlinkSync(file), replacement);
+  assert.ok(typeof opened === 'number');
+  const descriptor = opened;
+  assert.throws(() => fs.fstatSync(descriptor), { code: 'EBADF' });
 });
 
 test('rejects retired and damaged caches without replacing them', (t) => {

@@ -1,5 +1,14 @@
 import { createHash, createPrivateKey, createPublicKey } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { generateKeyPair, type KeyPair } from '@fidusgate/crypto-utils';
 import { type EnvLike, isProductionRuntime } from './production-profile';
@@ -43,15 +52,30 @@ export function readGatewaySigner(env: EnvLike = process.env, file = gatewaySign
   if (file === gatewaySignerPath() && lstatSync(LEGACY_CACHE, { throwIfNoEntry: false })) {
     throw new Error('A workspace-local signer needs review. See docs/development-receipt-seeds.md.');
   }
-  if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
-    throw new Error('The development signer must not be a symbolic link.');
+  // Never fall back to a separate link check before opening the cache.
+  if (!constants.O_NOFOLLOW || !constants.O_NONBLOCK) {
+    throw new Error('This platform cannot safely open the development signer. Configure an explicit keypair.');
+  }
+  let descriptor: number;
+  try {
+    descriptor = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  } catch (error) {
+    if (error instanceof Error && 'code' in error) {
+      if (error.code === 'ENOENT') return null;
+      if (error.code === 'ELOOP' || error.code === 'EMLINK') {
+        throw new Error('The development signer must not be a symbolic link.');
+      }
+    }
+    throw error;
   }
   let raw: string;
   try {
-    raw = readFileSync(file, 'utf8');
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
-    throw error;
+    if (!fstatSync(descriptor).isFile()) {
+      throw new Error('The development signer must be a regular file.');
+    }
+    raw = readFileSync(descriptor, 'utf8');
+  } finally {
+    closeSync(descriptor);
   }
   let parsed: unknown;
   try {
