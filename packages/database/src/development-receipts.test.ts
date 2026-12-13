@@ -97,16 +97,26 @@ function signedExample(tool = 'read_file') {
   };
 }
 
-test('database bootstrap never creates or replaces the gateway signer', async () =>
+function addSignerTemplate(dataDir: string) {
+  const templates = path.join(dataDir, 'templates');
+  mkdirSync(templates);
+  writeFileSync(path.join(templates, 'test-keys.json'), 'fixture', { flag: 'wx' });
+}
+
+test('database bootstrap never creates the gateway signer, even with a template', async () =>
   withStore(undefined, ({ dataDir, newDatabase }) => {
     const signer = path.join(dataDir, 'test-keys.json');
     assert.equal(existsSync(signer), false);
-    const templates = path.join(dataDir, 'templates');
-    mkdirSync(templates);
-    writeFileSync(path.join(templates, 'test-keys.json'), 'fixture');
+    addSignerTemplate(dataDir);
     newDatabase();
     assert.equal(existsSync(signer), false);
-    writeFileSync(signer, 'preserve');
+  }));
+
+test('database bootstrap preserves an existing gateway signer despite a template', async () =>
+  withStore(undefined, ({ dataDir, newDatabase }) => {
+    addSignerTemplate(dataDir);
+    const signer = path.join(dataDir, 'test-keys.json');
+    writeFileSync(signer, 'preserve', { flag: 'wx', mode: 0o600 });
     newDatabase();
     assert.equal(readFileSync(signer, 'utf8'), 'preserve');
   }));
