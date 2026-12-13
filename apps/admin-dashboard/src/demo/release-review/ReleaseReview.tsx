@@ -1,4 +1,6 @@
 import { type FormEvent, useRef, useState } from 'react';
+import { RequestDownload } from './EngineeringCase';
+import { engineeringRequest, receiptFingerprint } from './engineering';
 import { handoffNote } from './handoffNote';
 import { maya } from './maya';
 import { exportHandoff, parseEvidence, type ReviewInput, review } from './review';
@@ -50,7 +52,11 @@ export function ReleaseReview({
   caseHref: string;
   technicalHref: string;
 }) {
-  const [result, setResult] = useState<{ input: ReviewInput; synthetic: boolean } | null>({
+  const [result, setResult] = useState<{
+    input: ReviewInput;
+    synthetic: boolean;
+    receiptSha256?: string;
+  } | null>({
     input: maya,
     synthetic: true,
   });
@@ -156,11 +162,15 @@ export function ReleaseReview({
     setError('');
     setResult(null);
     try {
-      const [github, journal] = await Promise.all([
+      const receiptInput = element.elements.namedItem('receipt-file');
+      const receipt = receiptInput instanceof HTMLInputElement ? receiptInput.files?.item(0) : null;
+      const [github, journal, receiptSha256] = await Promise.all([
         evidenceText(githubStamp, 'github'),
         evidenceText(journalStamp, 'journal'),
+        receipt ? receiptFingerprint(receipt) : undefined,
       ]);
-      if (!github && !journal) throw new Error('Supply at least one evidence source.');
+      if (!github && !journal && !receiptSha256)
+        throw new Error('Supply at least one evidence source.');
       const input: ReviewInput = {
         scope: {
           repo: formText(form, 'repo'),
@@ -179,7 +189,7 @@ export function ReleaseReview({
           journalQualified && matches(qualification.executionReviewed, journalStamp),
       };
       review(input);
-      setResult({ input, synthetic: false });
+      setResult({ input, synthetic: false, receiptSha256 });
     } catch (failure) {
       setError(
         failure instanceof SyntaxError
@@ -219,11 +229,14 @@ export function ReleaseReview({
             the repository. The release owner makes the call.
           </p>
         )}
+        <p>
+          <a href="#/release-review?view=engineering">What can a gateway receipt establish?</a>
+        </p>
       </header>
       <details className="review-import">
         <summary>Review your own change</summary>
         <p>
-          Load a GitHub snapshot and/or a scoped OPA log or conventional decision journal. Files
+          Load a GitHub snapshot, receipt, scoped OPA log or conventional decision journal. Files
           stay in this tab. The browser does not authenticate the imports. Only qualify sources you
           verified independently.
         </p>
@@ -288,6 +301,15 @@ export function ReleaseReview({
               I checked the GitHub snapshot and the reviewer’s independence and authority, where
               applicable.
             </label>
+            <label>
+              Gateway receipt JSON file (optional)
+              <input type="file" name="receipt-file" accept=".json,application/json" />
+            </label>
+            <p>
+              A receipt gives engineering a file to locate. Only its SHA-256 goes into the
+              engineering request. No signature or issuer is checked here. A receipt alone leaves
+              all six claims unresolved.
+            </p>
             <label>
               Journal JSON file
               <input type="file" name="journal-file" accept=".json,application/json" />
@@ -366,6 +388,22 @@ export function ReleaseReview({
               made the change. <a href={caseHref}>Why this release is on hold</a> ·{' '}
               <a href={technicalHref}>Inspect the original demo receipt</a>
             </p>
+          )}
+          {!result.synthetic && (
+            <section className="engineering-local" aria-labelledby="engineering-local-title">
+              <h3 id="engineering-local-title">Follow up with engineering</h3>
+              {result.receiptSha256 && (
+                <p>
+                  Unverified receipt · File SHA-256 <code>{result.receiptSha256}</code>. Ask the
+                  issuer to establish a link to this request. The receipt contributed no evidence to
+                  the findings.
+                </p>
+              )}
+              <p>
+                The download includes the requested scope and unresolved questions. Keep it private.
+              </p>
+              <RequestDownload request={engineeringRequest(handoff, result.receiptSha256)} />
+            </section>
           )}
           <section aria-labelledby="review-note-title">
             <h3 id="review-note-title">Handoff for the release team</h3>

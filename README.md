@@ -19,6 +19,10 @@ In this fictional case, a forwarded ticket says the assistant had permission to 
 
 ![FG-1048 business case showing Harbor Dispatch’s delayed release and its permission review](docs/assets/fg1048-case.png)
 
+### Take the platform engineer’s role
+
+[Which request does the receipt belong to?](https://safetymp.github.io/FidusGate/#/release-review?view=engineering) Compare the same file change with a receipt alone, a journal for a different request and the matching journal. Download the evidence request for engineering. The [local workflow](docs/protected-change-review.md#ask-engineering-for-the-missing-records) also accepts a gateway receipt as a file reference. A receipt alone cannot identify which pull request it concerns.
+
 ## Choose a workflow
 
 | Goal | Start here | What to expect |

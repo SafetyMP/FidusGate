@@ -107,11 +107,11 @@ export function tamperReceipt(input: string): string {
   return JSON.stringify(receipt, null, 2);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isPayload(value: unknown): value is AuditReceiptPayload {
+export function isPayload(value: unknown): value is AuditReceiptPayload {
   if (!isRecord(value)) return false;
   return (
     typeof value.type === 'string' &&

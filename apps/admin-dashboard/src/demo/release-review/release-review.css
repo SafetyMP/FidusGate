@@ -117,3 +117,71 @@
   padding: 0.5rem;
   font: inherit;
 }
+
+.engineering-case {
+  max-width: 48rem;
+}
+.engineering-case header h1 {
+  max-width: 24ch;
+  line-height: 1.1;
+  margin-bottom: 0.75rem;
+}
+.engineering-scope,
+.engineering-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.4rem;
+  row-gap: 0.3rem;
+  margin: 1.25rem 0;
+}
+.engineering-scope {
+  padding: 0.6rem 0;
+  border-block: 1px solid #cbbad8;
+}
+.engineering-sources {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.engineering-sources legend {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+.engineering-case .engineering-sources label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  min-height: 2.5rem;
+}
+.engineering-case .engineering-sources input {
+  accent-color: #593487;
+}
+.engineering-outcome,
+.engineering-local {
+  background: #fff;
+  border-left: 4px solid #593487;
+  padding: 1.1rem;
+  margin: 1rem 0;
+  overflow-wrap: anywhere;
+}
+.engineering-outcome h2 {
+  font-size: 1.4rem;
+  margin-bottom: 0.4rem;
+}
+.release-review .engineering-local p {
+  margin-block: 0.5rem;
+}
+.release-review .engineering-local .primary-button,
+.release-review.engineering-case .primary-button {
+  display: inline-block;
+  white-space: normal;
+  font-size: 1rem;
+}
+
+.engineering-case pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}

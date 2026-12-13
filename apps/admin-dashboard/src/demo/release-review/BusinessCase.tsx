@@ -146,7 +146,9 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
           <a href={investigationHref} aria-label="Open the change ticket and source records">
             Open the change ticket
           </a>{' '}
-          to compare the forwarded copy with the original.
+          to compare the forwarded copy with the original.{' '}
+          <a href="#/release-review?view=engineering">Take the platform engineer’s role</a> to find
+          the missing records.
         </p>
       </section>
     </article>
