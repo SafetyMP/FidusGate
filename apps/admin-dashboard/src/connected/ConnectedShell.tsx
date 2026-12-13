@@ -1,13 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 
 export type ConnectedView =
-  | 'decisions'
-  | 'policy'
-  | 'verify'
-  | 'ledger'
-  | 'compliance'
-  | 'forensics'
-  | 'sandbox';
+  'decisions' | 'policy' | 'verify' | 'ledger' | 'compliance' | 'forensics' | 'sandbox';
 
 interface ConnectedShellProps {
   view: ConnectedView;

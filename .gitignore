@@ -143,6 +143,7 @@ packages/database/data/*.json
 apps/secure-gateway/packages/database/data/*.json
 !packages/database/data/templates/
 !packages/database/data/templates/*.json
+packages/database/data/templates/test-keys.json
 
 # End of .gitignore
 

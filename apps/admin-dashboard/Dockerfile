@@ -1,7 +1,7 @@
 # ==========================================
 # Stage 1: Build Workspace
 # ==========================================
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS builder
 
 WORKDIR /workspace
 
@@ -12,6 +12,7 @@ COPY packages/crypto-utils/package.json ./packages/crypto-utils/
 COPY apps/admin-dashboard/package.json ./apps/admin-dashboard/
 
 # Clean install workspaces dependencies
+COPY tools/release-npm/package.json ./tools/release-npm/
 RUN npm ci
 
 # Copy codebase source trees
@@ -35,7 +36,10 @@ RUN npm run build --workspace=@fidusgate/core-types \
 # ==========================================
 # Stage 2: Production Nginx Server
 # ==========================================
-FROM nginx:alpine@sha256:4a73073bd557c65b759505da037898b61f1be6cbcc3c2c3aeac22d2a470c1752 AS runner
+FROM nginx:alpine@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb AS runner
+
+# Apply the security patches released since this Nginx image was built.
+RUN apk upgrade --no-cache
 
 # Copy compiled static Vite assets to Nginx html root
 COPY --from=builder /workspace/apps/admin-dashboard/dist /usr/share/nginx/html

@@ -391,9 +391,7 @@ export class FidusGateDatabase {
     const systemConfigFile = path.join(DATA_DIR, 'system-config.json');
     copyTemplateOrWriteDefault(systemConfigFile, { circuitBreakerActive: false, agentTokenBudget: 1000.0 });
 
-    const testKeysFile = path.join(DATA_DIR, 'test-keys.json');
-    copyTemplateOrWriteDefault(testKeysFile, {});
-
+    // Signing keys belong to the gateway. Never initialize them from a data template.
     const pendingActionsFile = path.join(DATA_DIR, 'pending-actions.json');
     copyTemplateOrWriteDefault(pendingActionsFile, []);
   }

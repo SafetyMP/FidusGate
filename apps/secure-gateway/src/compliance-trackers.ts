@@ -1,7 +1,7 @@
+import { createHash } from 'node:crypto';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
-import * as crypto from 'node:crypto';
-import { assertSafeRelativePath, assertSafeSubagentId, capString, resolveJailedWritePath, untaintText } from './security-sanitize';
+import { assertSafeRelativePath, assertSafeResourceId, assertSafeSubagentId, replaceGatewayFile, resolveJailedWritePath } from './security-sanitize';
 
 const TRACKER_MEMORY_JAIL = '.memory';
 
@@ -15,36 +15,21 @@ function jailedTrackerStatePath(fileName: string): string {
 }
 
 /** Hard caps applied to any untrusted, HTTP-derived text that is persisted to disk. */
-const MAX_SYNTHESIS_REPORT_LEN = 32 * 1024;
+export const MIN_SYNTHESIS_REPORT_LEN = 50;
+export const MAX_SYNTHESIS_REPORT_LEN = 32 * 1024;
 const MAX_FEEDBACK_COMMENT_LEN = 8 * 1024;
 const MAX_FEEDBACK_ROLE_LEN = 128;
 const MAX_HISTORICAL_FEEDBACK_ENTRIES = 500;
 const MAX_STATE_FILE_BYTES = 2 * 1024 * 1024;
 
-/**
- * Atomic write via temp file + rename — never a raw existsSync-then-writeFileSync loop.
- * Prevents CodeQL js/file-system-race on the tracker state files.
- * Payload is untainted before the filesystem sink (CodeQL js/http-to-file-access).
- */
+/** Never truncate a serialized tracker. A partial JSON document cannot be recovered. */
 function atomicWriteJson(filePath: string, data: unknown): void {
   const workspace = process.cwd();
-  const relative = path.relative(workspace, filePath);
-  const jailedPath = resolveJailedWritePath(workspace, relative, TRACKER_MEMORY_JAIL);
-  if (!jailedPath) {
-    throw new Error('Refusing tracker write outside the .memory jail.');
-  }
-  const dir = path.dirname(jailedPath);
-  fs.mkdirSync(dir, { recursive: true });
-  const suffix = crypto.randomBytes(6).toString('hex');
-  const tempRel = path.join(path.dirname(relative), `${path.basename(jailedPath)}.${suffix}.tmp`);
-  const tempPath = resolveJailedWritePath(workspace, tempRel, TRACKER_MEMORY_JAIL);
-  if (!tempPath) {
-    throw new Error('Refusing tracker temp write outside the .memory jail.');
-  }
-  const payload = untaintText(JSON.stringify(data, null, 2), MAX_STATE_FILE_BYTES);
-  // codeql[js/http-to-file-access] dest is resolveJailedWritePath(cwd, .memory/<constant>); HTTP fields are cap/untaint only and cannot choose the path
-  fs.writeFileSync(tempPath, Buffer.from(payload, 'utf8'));
-  fs.renameSync(tempPath, jailedPath);
+  const relative = path.relative(workspace, filePath).split(path.sep).join('/');
+  const target = resolveJailedWritePath(workspace, relative, TRACKER_MEMORY_JAIL);
+  if (!target) throw new Error('Refusing tracker write outside the .memory jail.');
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  replaceGatewayFile(target, JSON.stringify(data, null, 2), MAX_STATE_FILE_BYTES);
 }
 
 /**
@@ -147,6 +132,103 @@ export class DevOpsComplianceTracker {
 // ==========================================
 // Stateful Integrated Business Planning (IBP) Tracker
 // ==========================================
+export class TrackerInputError extends Error {}
+
+function requirementId(value: unknown): string {
+  try {
+    return assertSafeResourceId(value, 'requirement ID');
+  } catch {
+    throw new TrackerInputError('Requirement ID must contain 1–128 letters, digits or . _ @ -');
+  }
+}
+
+export function trackerTokenCount(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new TrackerInputError('Token counts must be nonnegative safe integers.');
+  }
+  return value;
+}
+
+// Perform accounting in integers. Only exact JSON-safe totals may be published.
+function tokenTotal(total: bigint): number {
+  if (total < 0n || total > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new TrackerInputError('Token total exceeds the safe integer range.');
+  }
+  return Number(total);
+}
+
+function incrementTokens(previous: number, amount: number): number {
+  return tokenTotal(BigInt(trackerTokenCount(previous)) + BigInt(trackerTokenCount(amount)));
+}
+
+type ReportedUsage = {
+  actualTokensInput?: unknown;
+  actualTokensOutput?: unknown;
+  actualTokensCached?: unknown;
+};
+
+export function declaredTokenUsage(
+  fields: ReportedUsage,
+  storage: 'json' | 'postgres' | 'none',
+): number | undefined {
+  function count(value: unknown) {
+    if (value === undefined) return 0n;
+    const n = trackerTokenCount(value);
+    if (storage === 'postgres' && n > 2_147_483_647) {
+      throw new TrackerInputError('Reported token count exceeds the PostgreSQL receipt field limit.');
+    }
+    return BigInt(n);
+  }
+  const input = count(fields.actualTokensInput);
+  const output = count(fields.actualTokensOutput);
+  const cached = count(fields.actualTokensCached);
+  if (cached > input) throw new TrackerInputError('Cached tokens cannot exceed input tokens.');
+  if (fields.actualTokensInput === undefined && fields.actualTokensOutput === undefined) return undefined;
+  // Gross usage may exceed MAX_SAFE_INTEGER before the cache credit.
+  return tokenTotal(input + output - cached);
+}
+
+function usagePercentage(consumed: number, budget: number): number {
+  if (!Number.isSafeInteger(consumed) || consumed < 0 ||
+      !Number.isSafeInteger(budget) || budget <= 0 || consumed >= budget) return 100;
+  // Cedar compares this floor against an integer threshold.
+  return Number((100n * BigInt(consumed)) / BigInt(budget));
+}
+
+export function trackerFilePath(value: unknown): string {
+  try {
+    return assertSafeRelativePath(value, 'modified file');
+  } catch {
+    throw new TrackerInputError('Expected a canonical workspace-relative file path.');
+  }
+}
+
+function trackerText(value: unknown, label: string, max: number, min = 1): string {
+  // Allow Unicode scalar values and ordinary multiline text, excluding control
+  // characters other than tabs, carriage returns and line feeds.
+  if (
+    typeof value !== 'string' ||
+    value.length > max ||
+    value.trim().length < min ||
+    !/^[\t\r\n\x20-\x7E\xA0-\uD7FF\uE000-\u{10FFFF}]+$/u.test(value)
+  ) {
+    throw new TrackerInputError(
+      `Expected ${label} text of at least ${min} characters after trimming and at most ${max} characters.`,
+    );
+  }
+  return value;
+}
+
+function synthesisEvidence(value: unknown, source: 'submission' | 'legacy-snapshot') {
+  const report = trackerText(value, 'synthesis report', MAX_SYNTHESIS_REPORT_LEN, MIN_SYNTHESIS_REPORT_LEN);
+  // Hash the exact submission, including whitespace. No report text enters snapshots or broadcasts.
+  return {
+    sha256: createHash('sha256').update(report, 'utf8').digest('hex'),
+    utf8Bytes: Buffer.byteLength(report, 'utf8'),
+    source,
+  };
+}
+
 export interface IBPComplianceState {
   currentSprintGoal: string;
   tokenBudget: number;
@@ -154,7 +236,7 @@ export interface IBPComplianceState {
   specializedTasksExecuted: string[];
   genericTasksExecuted: string[];
   crossFunctionalSynthesized: boolean;
-  lastSynthesisReport?: string;
+  lastSynthesisEvidence?: ReturnType<typeof synthesisEvidence>;
   lastSynthesisTimestamp?: string;
   subagentBudgets?: Record<string, { tokenBudget: number; tokensConsumed: number }>;
 }
@@ -177,26 +259,33 @@ export class IBPComplianceTracker {
 
   private loadState() {
     try {
-      const loaded = safeReadJson<IBPComplianceState>(this.statePath);
+      const loaded = safeReadJson<IBPComplianceState & { lastSynthesisReport?: unknown }>(this.statePath);
       if (loaded) {
-        this.state = loaded;
-        if (!this.state.subagentBudgets) {
-          this.state.subagentBudgets = {};
+        const { lastSynthesisReport, ...state } = loaded;
+        // Older snapshots could contain truncated text. Identify the digest as evidence
+        // of the stored copy only. Defer the on-disk migration until the next normal save.
+        if (Object.hasOwn(loaded, 'lastSynthesisReport')) {
+          try {
+            state.lastSynthesisEvidence = synthesisEvidence(lastSynthesisReport, 'legacy-snapshot');
+          } catch (err) {
+            if (!(err instanceof TrackerInputError)) throw err;
+            delete state.lastSynthesisEvidence;
+            state.crossFunctionalSynthesized = false;
+          }
         }
+        this.state = { ...state, subagentBudgets: state.subagentBudgets ?? {} };
       } else {
         this.saveState();
       }
     } catch (err: any) {
-      console.error('Failed to parse ibp-compliance-state.json:', err.message);
+      this.state.crossFunctionalSynthesized = false;
+      console.error('Failed to load ibp-compliance-state.json:', err.message);
     }
   }
 
-  private saveState() {
-    try {
-      atomicWriteJson(this.statePath, this.state);
-    } catch (err: any) {
-      console.error('Failed to write ibp-compliance-state.json:', err.message);
-    }
+  private saveState(next = this.state) {
+    atomicWriteJson(this.statePath, next);
+    this.state = next;
   }
 
   public getState(): IBPComplianceState {
@@ -204,34 +293,26 @@ export class IBPComplianceTracker {
   }
 
   public recordTokenUsage(estimatedTokens: number) {
-    this.state.tokensConsumed += estimatedTokens;
-    this.saveState();
+    this.saveState({ ...this.state, tokensConsumed: incrementTokens(this.state.tokensConsumed, estimatedTokens) });
     this.broadcastWS('ibp_state_updated', this.getState());
   }
 
   public logTask(type: 'specialized' | 'generic', taskName: string) {
-    if (type === 'specialized') {
-      if (!this.state.specializedTasksExecuted.includes(taskName)) {
-        this.state.specializedTasksExecuted.push(taskName);
-        // NOTE: crossFunctionalSynthesized is NOT reset here. Task logging is a tracking
-        // action. Synthesis resets only when actual source files are modified (onFileModified).
-        // Resetting here created a loop: every new file write re-logged a task and wiped synthesis.
-      }
-    } else {
-      if (!this.state.genericTasksExecuted.includes(taskName)) {
-        this.state.genericTasksExecuted.push(taskName);
-      }
-    }
-    this.saveState();
+    // Task logging alone never invalidates synthesis. Only source edits do.
+    const field = type === 'specialized' ? 'specializedTasksExecuted' : 'genericTasksExecuted';
+    const tasks = this.state[field];
+    this.saveState({ ...this.state, [field]: tasks.includes(taskName) ? tasks : [...tasks, taskName] });
     this.broadcastWS('ibp_state_updated', this.getState());
   }
 
-  public submitSynthesis(report: string) {
-    this.state.crossFunctionalSynthesized = true;
-    // Cap HTTP-derived text before persistence (CodeQL js/http-to-file-access).
-    this.state.lastSynthesisReport = capString(report, MAX_SYNTHESIS_REPORT_LEN);
-    this.state.lastSynthesisTimestamp = new Date().toISOString();
-    this.saveState();
+  public submitSynthesis(report: unknown) {
+    const evidence = synthesisEvidence(report, 'submission');
+    this.saveState({
+      ...this.state,
+      crossFunctionalSynthesized: true,
+      lastSynthesisEvidence: evidence,
+      lastSynthesisTimestamp: new Date().toISOString(),
+    });
     this.broadcastWS('ibp_state_updated', this.getState());
   }
 
@@ -239,6 +320,8 @@ export class IBPComplianceTracker {
   // Separating this from logTask() prevents the noise loop where every write reset synthesis.
   public invalidateSynthesis() {
     if (this.state.crossFunctionalSynthesized) {
+      // A source edit has already occurred. Even a failed save must leave the
+      // in-process commit gate closed until a fresh synthesis succeeds.
       this.state.crossFunctionalSynthesized = false;
       this.saveState();
       this.broadcastWS('ibp_state_updated', this.getState());
@@ -250,27 +333,22 @@ export class IBPComplianceTracker {
   }
 
   public getBudgetExhaustionPercentage(): number {
-    if (this.state.tokenBudget <= 0) return 100;
-    return Math.min(100, Math.floor((this.state.tokensConsumed / this.state.tokenBudget) * 100));
+    return usagePercentage(this.state.tokensConsumed, this.state.tokenBudget);
   }
 
   public recordSubagentTokenUsage(subagentId: string, estimatedTokens: number, maxBudget?: number) {
     const safeSubagentId = assertSafeSubagentId(subagentId);
-    if (!this.state.subagentBudgets) {
-      this.state.subagentBudgets = {};
-    }
-    if (!this.state.subagentBudgets[safeSubagentId]) {
-      this.state.subagentBudgets[safeSubagentId] = {
-        tokenBudget: maxBudget || 20000,
-        tokensConsumed: 0
-      };
-    } else if (maxBudget !== undefined) {
-      this.state.subagentBudgets[safeSubagentId].tokenBudget = maxBudget;
-    }
-    
-    this.state.subagentBudgets[safeSubagentId].tokensConsumed += estimatedTokens;
-    this.state.tokensConsumed += estimatedTokens;
-    this.saveState();
+    const budgets = this.state.subagentBudgets ?? {};
+    const previous = budgets[safeSubagentId];
+    const updated = {
+      tokenBudget: trackerTokenCount(maxBudget === undefined ? previous?.tokenBudget ?? 20000 : maxBudget),
+      tokensConsumed: incrementTokens(previous?.tokensConsumed ?? 0, estimatedTokens),
+    };
+    this.saveState({
+      ...this.state,
+      subagentBudgets: { ...budgets, [safeSubagentId]: updated },
+      tokensConsumed: incrementTokens(this.state.tokensConsumed, estimatedTokens),
+    });
     this.broadcastWS('ibp_state_updated', this.getState());
   }
 
@@ -287,23 +365,27 @@ export class IBPComplianceTracker {
       return 0;
     }
     const sub = this.state.subagentBudgets[subagentId];
-    if (sub.tokenBudget <= 0) return 100;
-    return Math.min(100, Math.floor((sub.tokensConsumed / sub.tokenBudget) * 100));
+    return usagePercentage(sub.tokensConsumed, sub.tokenBudget);
   }
 
   public addTokenBudget(amount: number) {
-    this.state.tokenBudget += amount;
-    this.saveState();
+    if (amount === 0) throw new TrackerInputError('A budget extension must be positive.');
+    this.saveState({ ...this.state, tokenBudget: incrementTokens(this.state.tokenBudget, amount) });
     this.broadcastWS('ibp_state_updated', this.getState());
   }
 
   public clearTasks() {
-    this.state.specializedTasksExecuted = [];
-    this.state.genericTasksExecuted = [];
-    this.state.crossFunctionalSynthesized = true;
-    this.state.tokensConsumed = 0;
-    this.state.subagentBudgets = {};
-    this.saveState();
+    const next = { ...this.state };
+    delete next.lastSynthesisEvidence;
+    delete next.lastSynthesisTimestamp;
+    this.saveState({
+      ...next,
+      specializedTasksExecuted: [],
+      genericTasksExecuted: [],
+      crossFunctionalSynthesized: true,
+      tokensConsumed: 0,
+      subagentBudgets: {},
+    });
     this.broadcastWS('ibp_state_updated', this.getState());
   }
 }
@@ -363,6 +445,15 @@ export class PLMComplianceTracker {
           feedbackAligned: loaded.feedbackAligned !== undefined ? loaded.feedbackAligned : true,
           historicalFeedback: loaded.historicalFeedback || []
         };
+        if (this.state.activeRequirementId !== null) {
+          try {
+            this.state.activeRequirementId = requirementId(this.state.activeRequirementId);
+          } catch (err) {
+            if (!(err instanceof TrackerInputError)) throw err;
+            this.state.activeRequirementId = null;
+            this.state.associatedTestsWritten = false;
+          }
+        }
       } else {
         this.saveState();
       }
@@ -371,47 +462,47 @@ export class PLMComplianceTracker {
     }
   }
 
-  private saveState() {
-    try {
-      atomicWriteJson(this.statePath, this.state);
-    } catch (err: any) {
-      console.error('Failed to write plm-compliance-state.json:', err.message);
-    }
+  private saveState(next = this.state) {
+    atomicWriteJson(this.statePath, next);
+    this.state = next;
   }
 
   public getState(): PLMComplianceState {
     return this.state;
   }
 
-  public setRequirement(id: string) {
-    this.state.activeRequirementId = id;
-    this.state.modifiedFiles = [];
-    // NOTE: Only reset per-session tracking state. hasApiDrift, driftVerified,
-    // releaseVersionUpdated, and changelogUpdated are intentionally preserved
-    // across requirement changes to prevent cycling IDs from silently clearing gates.
-    this.state.associatedTestsWritten = false;  // New requirement = tests not yet written
-    this.saveState();
+  public setRequirement(id: unknown) {
+    // Changing requirements must preserve drift, feedback and release gates.
+    this.saveState({
+      ...this.state,
+      activeRequirementId: requirementId(id),
+      modifiedFiles: [],
+      associatedTestsWritten: false,
+    });
     this.broadcastWS('plm_state_updated', this.getState());
   }
 
-  public onFileModified(filePath: string) {
+  public onFileModified(pathValue: string) {
+    const filePath = trackerFilePath(pathValue);
+    const next = { ...this.state, modifiedFiles: [...this.state.modifiedFiles] };
+    let versionUpdate: { safeFilePath: string; version: string } | undefined;
     if (filePath.startsWith('apps/') || filePath.startsWith('packages/')) {
-      if (!this.state.modifiedFiles.includes(filePath)) {
-        this.state.modifiedFiles.push(filePath);
+      if (!next.modifiedFiles.includes(filePath)) {
+        next.modifiedFiles.push(filePath);
       }
 
       const isTestFile = filePath.includes('.test.') || filePath.includes('.spec.');
       if (isTestFile) {
-        this.state.associatedTestsWritten = true;
+        next.associatedTestsWritten = true;
       } else {
-        const hasTestModified = this.state.modifiedFiles.some(f => f.includes('.test.') || f.includes('.spec.'));
-        this.state.associatedTestsWritten = hasTestModified;
+        const hasTestModified = next.modifiedFiles.some(f => f.includes('.test.') || f.includes('.spec.'));
+        next.associatedTestsWritten = hasTestModified;
       }
 
       const isSchemaOrContract = filePath.includes('schema.prisma') || filePath.includes('packages/core-types/src/');
       if (isSchemaOrContract) {
-        this.state.hasApiDrift = true;
-        this.state.driftVerified = false;
+        next.hasApiDrift = true;
+        next.driftVerified = false;
       }
 
       // Fix 3: Only set releaseVersionUpdated if the package.json write includes an actual
@@ -419,7 +510,7 @@ export class PLMComplianceTracker {
       // version-bump gate — only an explicit version bump should.
       if (filePath.endsWith('package.json')) {
         try {
-          const safeFilePath = assertSafeRelativePath(filePath, 'filePath');
+          const safeFilePath = filePath;
           const baseDir = path.resolve(process.cwd());
           const absPath = path.resolve(baseDir, safeFilePath);
           if (!absPath.startsWith(baseDir + path.sep)) {
@@ -430,10 +521,10 @@ export class PLMComplianceTracker {
             const version: string = pkg.version || '';
             const prevVersion: string = this._lastKnownPackageVersion[safeFilePath] || '';
             if (!prevVersion || version !== prevVersion) {
-              this._lastKnownPackageVersion[safeFilePath] = version;
+              versionUpdate = { safeFilePath, version };
               // Only mark updated if version actually changed (not on first write)
               if (prevVersion && version !== prevVersion) {
-                this.state.releaseVersionUpdated = true;
+                next.releaseVersionUpdated = true;
               }
             }
           }
@@ -441,77 +532,92 @@ export class PLMComplianceTracker {
           // If we cannot read the file (write in-progress), do not update the gate
         }
       } else if (filePath.endsWith('CHANGELOG.md')) {
-        this.state.changelogUpdated = true;
+        next.changelogUpdated = true;
       }
     }
-    this.saveState();
+    try {
+      this.saveState(next);
+    } catch (error) {
+      // Never grant tests or release credit for an edit that failed to save.
+      // A schema change still requires review, even while storage is unavailable.
+      this.state.associatedTestsWritten = false;
+      if (next.hasApiDrift && !next.driftVerified) {
+        this.state.hasApiDrift = true;
+        this.state.driftVerified = false;
+      }
+      throw error;
+    }
+    if (versionUpdate) {
+      this._lastKnownPackageVersion[versionUpdate.safeFilePath] = versionUpdate.version;
+    }
     this.broadcastWS('plm_state_updated', this.getState());
   }
 
   public onPublishAttempt() {
     const updatedVersion = this.state.modifiedFiles.some(f => f.endsWith('package.json'));
     const updatedChangelog = this.state.modifiedFiles.some(f => f.endsWith('CHANGELOG.md'));
-    this.state.releaseVersionUpdated = updatedVersion;
-    this.state.changelogUpdated = updatedChangelog;
-    this.saveState();
+    this.saveState({
+      ...this.state,
+      releaseVersionUpdated: updatedVersion,
+      changelogUpdated: updatedChangelog,
+    });
     this.broadcastWS('plm_state_updated', this.getState());
   }
 
   public verifyDrift() {
-    this.state.driftVerified = true;
-    this.saveState();
+    this.saveState({ ...this.state, driftVerified: true });
     this.broadcastWS('plm_state_updated', this.getState());
   }
 
-  public addFeedback(role: string, comment: string, severity: 'info' | 'warn' | 'critical') {
-    // Cap HTTP-derived text before persistence (CodeQL js/http-to-file-access) and
-    // trim the retained history so an attacker cannot inflate the state file.
-    const safeRole = capString(role, MAX_FEEDBACK_ROLE_LEN);
-    const safeComment = capString(comment, MAX_FEEDBACK_COMMENT_LEN);
+  public addFeedback(role: unknown, comment: unknown, severity: unknown) {
+    // Feedback roles are descriptive labels, not authorization identities.
+    const safeRole = trackerText(role, 'feedback role', MAX_FEEDBACK_ROLE_LEN);
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} ._@/\-]*$/u.test(safeRole)) {
+      throw new TrackerInputError('Invalid feedback role.');
+    }
+    const safeComment = trackerText(comment, 'feedback comment', MAX_FEEDBACK_COMMENT_LEN);
+    if (severity !== 'info' && severity !== 'warn' && severity !== 'critical') {
+      throw new TrackerInputError('Expected info, warn or critical severity.');
+    }
     const entry: FeedbackEntry = {
       timestamp: new Date().toISOString(),
       role: safeRole,
       comment: safeComment,
       severity
     };
-    if (!this.state.historicalFeedback) {
-      this.state.historicalFeedback = [];
-    }
-    this.state.historicalFeedback.push(entry);
-    if (this.state.historicalFeedback.length > MAX_HISTORICAL_FEEDBACK_ENTRIES) {
-      this.state.historicalFeedback = this.state.historicalFeedback.slice(-MAX_HISTORICAL_FEEDBACK_ENTRIES);
-    }
-
-    if (severity === 'critical' || severity === 'warn') {
-      if (!this.state.activeDirectives) {
-        this.state.activeDirectives = [];
-      }
-      this.state.activeDirectives.push(safeComment);
-      this.state.feedbackAligned = false;
-    }
-    this.saveState();
+    const requiresAction = severity === 'critical' || severity === 'warn';
+    this.saveState({
+      ...this.state,
+      historicalFeedback: [...this.state.historicalFeedback, entry].slice(-MAX_HISTORICAL_FEEDBACK_ENTRIES),
+      activeDirectives: requiresAction
+        ? [...this.state.activeDirectives, safeComment]
+        : this.state.activeDirectives,
+      feedbackAligned: requiresAction ? false : this.state.feedbackAligned,
+    });
     this.broadcastWS('plm_state_updated', this.getState());
   }
 
-  public alignFeedback(requirementId: string, justification: string) {
-    this.state.feedbackAligned = true;
-    this.state.activeDirectives = [];
-    this.saveState();
+  public alignFeedback(id: unknown, justification: unknown) {
+    requirementId(id);
+    trackerText(justification, 'alignment justification', MAX_FEEDBACK_COMMENT_LEN);
+    this.saveState({ ...this.state, feedbackAligned: true, activeDirectives: [] });
     this.broadcastWS('plm_state_updated', this.getState());
   }
 
   public clearTasks() {
-    this.state.activeRequirementId = null;
-    this.state.modifiedFiles = [];
-    this.state.associatedTestsWritten = true;
-    this.state.hasApiDrift = false;
-    this.state.driftVerified = true;
-    this.state.releaseVersionUpdated = true;
-    this.state.changelogUpdated = true;
-    this.state.activeDirectives = [];
-    this.state.feedbackAligned = true;
-    this.state.historicalFeedback = [];
-    this.saveState();
+    this.saveState({
+      ...this.state,
+      activeRequirementId: null,
+      modifiedFiles: [],
+      associatedTestsWritten: true,
+      hasApiDrift: false,
+      driftVerified: true,
+      releaseVersionUpdated: true,
+      changelogUpdated: true,
+      activeDirectives: [],
+      feedbackAligned: true,
+      historicalFeedback: [],
+    });
     this.broadcastWS('plm_state_updated', this.getState());
   }
 }

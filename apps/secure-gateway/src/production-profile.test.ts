@@ -1,5 +1,6 @@
 process.env.FIDUSGATE_TEST = 'true';
 import test from 'node:test';
+import { generateKeyPair } from '@fidusgate/crypto-utils';
 import assert from 'node:assert';
 import {
   allowTsEvaluatorFallback,
@@ -68,7 +69,7 @@ test('production-profile', async (t) => {
     );
   });
 
-  await t.test('requires CEDAR_DAEMON_TOKEN when daemon URL is set in production', () => {
+  await t.test('requires a daemon token for explicit and default URLs in production', () => {
     assert.throws(
       () =>
         assertProductionPrerequisites({
@@ -81,17 +82,34 @@ test('production-profile', async (t) => {
         }),
       /CEDAR_DAEMON_TOKEN/
     );
-    assert.doesNotThrow(() =>
-      assertProductionPrerequisites({
-        FIDUSGATE_RUNTIME: 'production',
-        DATABASE_URL: 'postgres://x',
-        OIDC_ISSUER: 'https://issuer.example',
-        OIDC_AUDIENCE: 'fidusgate',
-        KMS_PROVIDER: 'aws',
-        CEDAR_DAEMON_URL: 'http://localhost:50051/authorize',
-        CEDAR_DAEMON_TOKEN: 'test-daemon-token-not-for-production',
-      })
-    );
+    const configured = {
+      FIDUSGATE_RUNTIME: 'production',
+      DATABASE_URL: 'postgres://x',
+      OIDC_ISSUER: 'https://issuer.example',
+      OIDC_AUDIENCE: 'fidusgate',
+      KMS_PROVIDER: 'aws',
+      CEDAR_DAEMON_URL: 'http://localhost:50051/authorize',
+      CEDAR_DAEMON_TOKEN: 'test-daemon-token-not-for-production',
+    };
+    const keys = generateKeyPair();
+    for (const token of [undefined, '', '   ']) {
+      assert.throws(() => assertProductionPrerequisites({
+        ...configured,
+        CEDAR_DAEMON_URL: undefined,
+        CEDAR_DAEMON_TOKEN: token,
+        MASTER_PUBLIC_KEY_HEX: keys.publicKeyHex,
+        MASTER_PRIVATE_KEY_HEX: keys.privateKeyHex,
+      }), /CEDAR_DAEMON_TOKEN/);
+    }
+    assert.throws(() => assertProductionPrerequisites(configured), /MASTER_PUBLIC_KEY_HEX/);
+    assert.throws(() => assertProductionPrerequisites({
+      ...configured, MASTER_PUBLIC_KEY_HEX: keys.publicKeyHex,
+    }), /MASTER_PRIVATE_KEY_HEX/);
+    assert.doesNotThrow(() => assertProductionPrerequisites({
+      ...configured,
+      MASTER_PUBLIC_KEY_HEX: keys.publicKeyHex,
+      MASTER_PRIVATE_KEY_HEX: keys.privateKeyHex,
+    }));
   });
 
   await t.test('forbids TS evaluator fallback flag in production', () => {

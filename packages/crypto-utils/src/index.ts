@@ -185,7 +185,10 @@ function assertKmsUrl(target: string): void {
   try {
     parsed = new URL(target);
   } catch {
-    throw new Error(`Invalid KMS URL: ${target}`);
+    throw new Error('Invalid KMS URL.');
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash || /[\r\n]/.test(target)) {
+    throw new Error('Invalid KMS endpoint.');
   }
   const isLoopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
   if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) {
@@ -193,37 +196,36 @@ function assertKmsUrl(target: string): void {
   }
 }
 
-// Assemble a curl argv without ever invoking a shell — prevents CodeQL
-// js/command-line-injection because no user-controlled value is concatenated
-// into a shell command string.
-function buildCurlArgs(
+// Pass credentials and request data on stdin. Neither process listings nor
+// execFileSync command diagnostics should include authorization headers.
+function requestKms(
   method: 'GET' | 'POST',
   target: string,
   headers: Record<string, string>,
   body?: unknown,
-): string[] {
-  const args: string[] = ['-s', '-X', method, '--max-time', '30', target];
-  for (const [k, v] of Object.entries(headers)) {
-    args.push('-H', `${k}: ${v}`);
-  }
-  if (body !== undefined) {
-    args.push('--data-binary', JSON.stringify(body));
-  }
-  return args;
-}
-
-// Synchronous curl post helper to handle networked HSM queries
-function curlPost(url: string, headers: Record<string, string>, body: any): any {
-  assertKmsUrl(url);
-  const output = execFileSync('curl', buildCurlArgs('POST', url, headers, body), { encoding: 'utf8' });
+) {
+  assertKmsUrl(target);
+  const lines = Object.entries(headers).map(([name, value]) => {
+    if (/[\r\n\0]/.test(value)) throw new Error('Invalid KMS header.');
+    return `header = ${JSON.stringify(`${name}: ${value}`)}`;
+  });
+  if (body !== undefined) lines.push(`data-binary = ${JSON.stringify(JSON.stringify(body))}`);
+  const output = execFileSync('curl', [
+    '--disable', '--silent', '--fail', '--globoff', '--max-time', '30',
+    '--request', method, '--config', '-', '--url', target,
+  ], {
+    encoding: 'utf8',
+    input: lines.join('\n') + '\n',
+    stdio: ['pipe', 'pipe', 'ignore'],
+    env: { PATH: process.env.PATH },
+  });
   return JSON.parse(output);
 }
 
-// Synchronous curl get helper to handle networked HSM queries
-function curlGet(url: string, headers: Record<string, string>): any {
-  assertKmsUrl(url);
-  const output = execFileSync('curl', buildCurlArgs('GET', url, headers), { encoding: 'utf8' });
-  return JSON.parse(output);
+function vaultConfig() {
+  const { VAULT_ADDR: address, VAULT_TOKEN: token, KMS_KEY_ID: keyId } = process.env;
+  if (!address?.trim() || !token?.trim() || !keyId?.trim()) return null;
+  return { address, token, keyId };
 }
 
 export class VaultKMSProvider implements KMSProvider {
@@ -232,68 +234,42 @@ export class VaultKMSProvider implements KMSProvider {
     privateKeyHex: string,
     kid: string
   ): AuditReceipt {
-    const vaultAddr = process.env.VAULT_ADDR || 'http://127.0.0.1:8200';
-    const vaultToken = process.env.VAULT_TOKEN || 'root';
-    const keyId = process.env.KMS_KEY_ID || 'fidusgate-key';
-
-    console.log(`🔐 KMS API CALL: Dispatching remote Vault HSM signing request to key: ${keyId}`);
-    
+    const config = vaultConfig();
+    if (!config) throw new Error('Vault requires VAULT_ADDR, VAULT_TOKEN and KMS_KEY_ID.');
+    let response;
     try {
-      const inputBase64 = Buffer.from(JSON.stringify(payload)).toString('base64');
-      const url = `${vaultAddr}/v1/transit/sign/${keyId}`;
-      const response = curlPost(
-        url,
-        { 'X-Vault-Token': vaultToken, 'Content-Type': 'application/json' },
-        { input: inputBase64 }
+      response = requestKms(
+        'POST',
+        `${config.address}/v1/transit/sign/${encodeURIComponent(config.keyId)}`,
+        { 'X-Vault-Token': config.token, 'Content-Type': 'application/json' },
+        { input: Buffer.from(JSON.stringify(payload)).toString('base64') }
       );
-      
-      const sig = response?.data?.signature;
-      if (!sig) {
-        throw new Error(response?.errors ? JSON.stringify(response.errors) : 'No signature returned from Vault');
-      }
-
-      return {
-        payload,
-        signature: {
-          alg: 'EdDSA',
-          kid,
-          sig
-        }
-      };
-    } catch (err: any) {
-      if (isProductionRuntime()) {
-        throw new Error(`Vault Transit signing failed: ${err.message}`);
-      }
-      console.warn(`⚠️ Vault Transit sign failed: ${err.message}. Falling back to local HSM keys.`);
-      const local = new LocalKMSProvider();
-      return local.signPayload(payload, privateKeyHex, kid);
+    } catch {
+      if (isProductionRuntime()) throw new Error('Vault Transit signing failed');
+      console.warn('Vault Transit unavailable. Using development signing keys.');
+      return new LocalKMSProvider().signPayload(payload, privateKeyHex, kid);
     }
+
+    const sig = response?.data?.signature;
+    if (typeof sig !== 'string' || !sig.trim()) throw new Error('Vault returned an invalid signature.');
+    return { payload, signature: { alg: 'EdDSA', kid, sig } };
   }
 
   public verifyReceipt(receipt: AuditReceipt, publicKeyHex: string): boolean {
-    const vaultAddr = process.env.VAULT_ADDR || 'http://127.0.0.1:8200';
-    const vaultToken = process.env.VAULT_TOKEN || 'root';
-    const keyId = process.env.KMS_KEY_ID || 'fidusgate-key';
-
-    console.log(`📡 KMS API CALL: Dispatching Vault verification to: ${vaultAddr}`);
-
+    const config = vaultConfig();
+    if (!config) return false;
     try {
-      const inputBase64 = Buffer.from(JSON.stringify(receipt.payload)).toString('base64');
-      const url = `${vaultAddr}/v1/transit/verify/${keyId}`;
-      const response = curlPost(
-        url,
-        { 'X-Vault-Token': vaultToken, 'Content-Type': 'application/json' },
-        { input: inputBase64, signature: receipt.signature.sig }
+      const response = requestKms(
+        'POST',
+        `${config.address}/v1/transit/verify/${encodeURIComponent(config.keyId)}`,
+        { 'X-Vault-Token': config.token, 'Content-Type': 'application/json' },
+        { input: Buffer.from(JSON.stringify(receipt.payload)).toString('base64'), signature: receipt.signature.sig }
       );
-
-      return !!response?.data?.valid;
-    } catch (err: any) {
-      if (isProductionRuntime()) {
-        return false;
-      }
-      console.warn(`⚠️ Vault verification failed: ${err.message}. Falling back to local offline check.`);
-      const local = new LocalKMSProvider();
-      return local.verifyReceipt(receipt, publicKeyHex);
+      return response?.data?.valid === true;
+    } catch {
+      if (isProductionRuntime()) return false;
+      console.warn('Vault verification unavailable. Checking development signature locally.');
+      return new LocalKMSProvider().verifyReceipt(receipt, publicKeyHex);
     }
   }
 }
@@ -309,23 +285,23 @@ export class GcpKMSProvider implements KMSProvider {
     const keyRing = process.env.GCP_KMS_KEY_RING || 'fidusgate-keyring';
     const cryptoKey = process.env.GCP_KMS_KEY_NAME || 'fidusgate-key';
     const version = process.env.GCP_KMS_KEY_VERSION || '1';
-    const accessToken = process.env.GCP_ACCESS_TOKEN || 'mock-access-token';
-
-    console.log(`🔐 KMS API CALL: Dispatching Google Cloud KMS signing request to key: ${cryptoKey}`);
+    const accessToken = process.env.GCP_ACCESS_TOKEN;
 
     try {
+      if (!accessToken?.trim()) throw new Error('Missing provider credentials.');
       const dataStr = JSON.stringify(payload);
       const sha256Base64 = crypto.createHash('sha256').update(dataStr).digest('base64');
 
       const url = `https://cloudkms.googleapis.com/v1/projects/${projectId}/locations/${location}/keyRings/${keyRing}/cryptoKeys/${cryptoKey}/cryptoKeyVersions/${version}:asymmetricSign`;
-      const response = curlPost(
+      const response = requestKms(
+        'POST',
         url,
         { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         { digest: { sha256: sha256Base64 } }
       );
 
       const sig = response?.signature;
-      if (!sig) {
+      if (typeof sig !== 'string' || !sig.trim()) {
         throw new Error(response?.error?.message || 'No signature returned from GCP KMS');
       }
 
@@ -337,11 +313,11 @@ export class GcpKMSProvider implements KMSProvider {
           sig
         }
       };
-    } catch (err: any) {
+    } catch {
       if (isProductionRuntime()) {
-        throw new Error(`Google Cloud KMS signing failed: ${err.message}`);
+        throw new Error('Google Cloud KMS signing failed');
       }
-      console.warn(`⚠️ GCP KMS sign failed: ${err.message}. Falling back to local keys.`);
+      console.warn('⚠️ GCP KMS sign failed. Falling back to local keys.');
       const local = new LocalKMSProvider();
       return local.signPayload(payload, privateKeyHex, kid);
     }
@@ -353,13 +329,13 @@ export class GcpKMSProvider implements KMSProvider {
     const keyRing = process.env.GCP_KMS_KEY_RING || 'fidusgate-keyring';
     const cryptoKey = process.env.GCP_KMS_KEY_NAME || 'fidusgate-key';
     const version = process.env.GCP_KMS_KEY_VERSION || '1';
-    const accessToken = process.env.GCP_ACCESS_TOKEN || 'mock-access-token';
-
-    console.log(`📡 KMS API CALL: Dispatching Google Cloud KMS public key retrieval to key: ${cryptoKey}`);
+    const accessToken = process.env.GCP_ACCESS_TOKEN;
 
     try {
+      if (!accessToken?.trim()) throw new Error('Missing provider credentials.');
       const url = `https://cloudkms.googleapis.com/v1/projects/${projectId}/locations/${location}/keyRings/${keyRing}/cryptoKeys/${cryptoKey}/cryptoKeyVersions/${version}/publicKey`;
-      const response = curlGet(
+      const response = requestKms(
+        'GET',
         url,
         { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' }
       );
@@ -372,122 +348,39 @@ export class GcpKMSProvider implements KMSProvider {
       const verifier = crypto.createVerify('sha256');
       verifier.update(JSON.stringify(receipt.payload));
       return verifier.verify(pem, Buffer.from(receipt.signature.sig, 'base64'));
-    } catch (err: any) {
+    } catch {
       if (isProductionRuntime()) {
         return false;
       }
-      console.warn(`⚠️ GCP KMS verification failed: ${err.message}. Falling back to local offline check.`);
+      console.warn('⚠️ GCP KMS verification failed. Falling back to local offline check.');
       const local = new LocalKMSProvider();
       return local.verifyReceipt(receipt, publicKeyHex);
     }
   }
 }
 
+/**
+ * Unsupported until an authenticated AWS implementation can produce receipts
+ * compatible with the EdDSA contract. Retain the API for existing callers.
+ */
 export class AwsKMSProvider implements KMSProvider {
-  public signPayload(
-    payload: AuditReceiptPayload,
-    privateKeyHex: string,
-    kid: string
-  ): AuditReceipt {
-    const keyId = process.env.AWS_KMS_KEY_ID || 'fidusgate-key';
-    const region = process.env.AWS_REGION || 'us-east-1';
-    const accessKeyId = process.env.AWS_ACCESS_KEY_ID || 'mock-access-key';
-
-    console.log(`🔐 KMS API CALL: Dispatching AWS KMS signing request to key: ${keyId}`);
-
-    try {
-      const dataStr = JSON.stringify(payload);
-      const sha256Hex = crypto.createHash('sha256').update(dataStr).digest('hex');
-
-      const url = `https://kms.${region}.amazonaws.com/`;
-      const response = curlPost(
-        url,
-        {
-          'X-Amz-Target': 'TrentService.Sign',
-          'Content-Type': 'application/x-amz-json-1.1',
-          'Authorization': `AWS4-HMAC-SHA256 Credential=${accessKeyId}/mock-date/${region}/kms/aws4_request`
-        },
-        {
-          KeyId: keyId,
-          Message: Buffer.from(sha256Hex, 'hex').toString('base64'),
-          MessageType: 'DIGEST',
-          SigningAlgorithm: 'RSASSA_PSS_SHA_256'
-        }
-      );
-
-      const sig = response?.Signature;
-      if (!sig) {
-        throw new Error(response?.Message || 'No signature returned from AWS KMS');
-      }
-
-      return {
-        payload,
-        signature: {
-          alg: 'EdDSA',
-          kid,
-          sig
-        }
-      };
-    } catch (err: any) {
-      if (isProductionRuntime()) {
-        throw new Error(`AWS KMS signing failed: ${err.message}`);
-      }
-      console.warn(`⚠️ AWS KMS sign failed: ${err.message}. Falling back to local keys.`);
-      const local = new LocalKMSProvider();
-      return local.signPayload(payload, privateKeyHex, kid);
-    }
+  public signPayload(_payload: AuditReceiptPayload, _privateKeyHex: string, _kid: string): AuditReceipt {
+    throw new Error('AWS KMS is unsupported. Receipt signing is disabled.');
   }
 
-  public verifyReceipt(receipt: AuditReceipt, publicKeyHex: string): boolean {
-    const keyId = process.env.AWS_KMS_KEY_ID || 'fidusgate-key';
-    const region = process.env.AWS_REGION || 'us-east-1';
-    const accessKeyId = process.env.AWS_ACCESS_KEY_ID || 'mock-access-key';
-
-    console.log(`📡 KMS API CALL: Dispatching AWS KMS verification request to key: ${keyId}`);
-
-    try {
-      const dataStr = JSON.stringify(receipt.payload);
-      const sha256Hex = crypto.createHash('sha256').update(dataStr).digest('hex');
-      const url = `https://kms.${region}.amazonaws.com/`;
-      const response = curlPost(
-        url,
-        {
-          'X-Amz-Target': 'TrentService.Verify',
-          'Content-Type': 'application/x-amz-json-1.1',
-          'Authorization': `AWS4-HMAC-SHA256 Credential=${accessKeyId}/mock-date/${region}/kms/aws4_request`
-        },
-        {
-          KeyId: keyId,
-          Message: Buffer.from(sha256Hex, 'hex').toString('base64'),
-          MessageType: 'DIGEST',
-          Signature: receipt.signature.sig,
-          SigningAlgorithm: 'RSASSA_PSS_SHA_256'
-        }
-      );
-
-      if (response?.SignatureValid === true) {
-        return true;
-      }
-      throw new Error(response?.Message || 'Verification returned SignatureValid = false');
-    } catch (err: any) {
-      if (isProductionRuntime()) {
-        return false;
-      }
-      console.warn(`⚠️ AWS KMS verification failed: ${err.message}. Falling back to local offline check.`);
-      const local = new LocalKMSProvider();
-      return local.verifyReceipt(receipt, publicKeyHex);
-    }
+  public verifyReceipt(_receipt: AuditReceipt, _publicKeyHex: string): boolean {
+    return false;
   }
+}
+
+function awsKmsSelected(): boolean {
+  return process.env.KMS_PROVIDER?.trim().toLowerCase() === 'aws'
+    || Boolean(process.env.AWS_KMS_KEY_ID || process.env.AWS_ACCESS_KEY_ID);
 }
 
 // Dynamically resolve provider based on environment configurations
 function getKMSProvider(): KMSProvider {
-  if (process.env.AWS_KMS_KEY_ID || process.env.AWS_ACCESS_KEY_ID) {
-    if (isProductionRuntime() && (!process.env.AWS_KMS_KEY_ID || !process.env.AWS_REGION || !process.env.AWS_ACCESS_KEY_ID)) {
-      throw kmsConfigurationError('AWS');
-    }
-    return new AwsKMSProvider();
-  }
+  if (awsKmsSelected()) return new AwsKMSProvider();
   if (process.env.GCP_KMS_KEY_RING || process.env.GCP_KMS_KEY_NAME) {
     if (isProductionRuntime() && (!process.env.GCP_PROJECT_ID || !process.env.GCP_LOCATION || !process.env.GCP_KMS_KEY_RING || !process.env.GCP_KMS_KEY_NAME || !process.env.GCP_ACCESS_TOKEN)) {
       throw kmsConfigurationError('Google Cloud');
@@ -515,6 +408,8 @@ export function signPayload(
 }
 
 export function verifyReceipt(receipt: AuditReceipt, publicKeyHex: string): boolean {
+  // Unsupported AWS selection must also deny the local attestation path.
+  if (awsKmsSelected()) return false;
   // Only enter the attested/local verification branch when the attestation object
   // matches the expected shape. Prevents user-controlled bypass of the configured
   // KMS provider via a truthy but malformed attestation field (CodeQL js/user-controlled-bypass).

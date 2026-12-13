@@ -1,9 +1,10 @@
+# Local development only. These fixture credentials must stay on loopback.
 services:
   fidusgate-db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     container_name: fidusgate-db
     ports:
-      - "5439:5432"
+      - "127.0.0.1:5439:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -17,10 +18,10 @@ services:
       retries: 5
 
   vault:
-    image: hashicorp/vault:1.15
+    image: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
     container_name: fidusgate-vault
     ports:
-      - "8200:8200"
+      - "127.0.0.1:8200:8200"
     environment:
       VAULT_DEV_ROOT_TOKEN_ID: "root"
       VAULT_ADDR: "http://0.0.0.0:8200"

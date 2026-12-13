@@ -16,3 +16,23 @@ updates:
       day: monday
       time: "06:30"
       timezone: "Etc/UTC"
+  - package-ecosystem: cargo
+    directories:
+      - /packages/cedar-daemon
+      - /packages/cedar-wasm
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directories:
+      - /apps/admin-dashboard
+      - /apps/secure-gateway
+      - /packages/cedar-daemon
+      - /scripts/sandbox
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1

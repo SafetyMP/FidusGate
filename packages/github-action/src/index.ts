@@ -1,8 +1,30 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { verifyReceipt } from '@fidusgate/crypto-utils';
-import { AuditReceipt } from '@fidusgate/core-types';
+import type { AuditReceipt } from '@fidusgate/core-types';
+
+function recentCommits() {
+  // NUL-delimited fields keep multiline messages and literal pipes inside one commit.
+  const output = execFileSync('git', ['log', '-n', '5', '--no-show-signature', '-z', '--format=%H%x00%B'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const fields = output.split('\0');
+  if (fields.pop() !== '' || !fields.length || fields.length > 10 || fields.length % 2) {
+    throw new Error('Incomplete Git history output');
+  }
+
+  const commits = [];
+  for (let index = 0; index < fields.length; index += 2) {
+    const hash = fields[index];
+    if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(hash)) {
+      throw new Error('Invalid commit ID');
+    }
+    commits.push({ hash, body: fields[index + 1] });
+  }
+  return commits;
+}
 
 async function run() {
   console.log('🛡️  FidusGate SecOps Guard Action Bootstrapping...');
@@ -44,62 +66,34 @@ async function run() {
   // 2. Scan Commit History for cryptographically attested audit receipts
   console.log('\n🔍 Phase 2: Verifying Cryptographic Commit Attestations...');
   let receiptVerificationFailures = 0;
-  
+
+  let commits;
   try {
-    const gitLog = execSync('git log -n 5 --format="%H|%s|%B"', { encoding: 'utf8' });
-    const commits = gitLog.split('\n').filter(Boolean);
-    console.log(`Analyzing recent ${commits.length} commits for FidusGate certifications...`);
-    
-    for (const commit of commits) {
-      const [hash, subject, body] = commit.split('|');
-      console.log(`\nCommit: ${hash.substring(0, 7)} - "${subject}"`);
-      
-      // Look for [fidusgate:receipt:...] embedded in commit body or receipts stored in receipts directory
-      const receiptMatch = body?.match(/\[fidusgate:receipt:(.+?)\]/);
-      if (receiptMatch) {
-        try {
-          const receiptRaw = Buffer.from(receiptMatch[1], 'base64').toString('utf8');
-          const receipt = JSON.parse(receiptRaw) as AuditReceipt;
-          
-          const isValid = verifyReceipt(receipt, rootKeyHex);
-          if (isValid) {
-            console.log(`✅ Mathematical Attestation Verified!`);
-            console.log(`   Tool  : ${receipt.payload.tool_name}`);
-            console.log(`   Issuer: ${receipt.signature.kid}`);
-            console.log(`   Digest: ${receipt.payload.policy_digest}`);
-          } else {
-            console.error(`❌ ATTENUATION FAILURE: Cryptographic signature verification failed!`);
-            receiptVerificationFailures++;
-          }
-        } catch (err: any) {
-          console.error(`❌ Error parsing attested receipt: ${err.message}`);
-          receiptVerificationFailures++;
-        }
+    commits = recentCommits();
+  } catch {
+    console.error('Could not read recent Git history. Receipt verification failed.');
+    process.exit(1);
+  }
+
+  console.log(`Checking receipts for ${commits.length} recent commits.`);
+  for (const { hash, body } of commits) {
+    const id = hash.slice(0, 7);
+    try {
+      const embedded = body.match(/\[fidusgate:receipt:([^\]]+)\]/);
+      const json = embedded
+        ? Buffer.from(embedded[1], 'base64').toString('utf8')
+        : fs.readFileSync(path.resolve('.memory', 'receipts', `${hash}.json`), 'utf8');
+      const receipt = JSON.parse(json) as AuditReceipt;
+      if (verifyReceipt(receipt, rootKeyHex)) {
+        console.log(`Receipt signature verified for ${id}.`);
       } else {
-        // If there's no receipt in commit, look for a receipt file in the memory directory matching the commit hash
-        const memoryReceiptPath = path.resolve(process.cwd(), '.memory', 'receipts', `${hash}.json`);
-        if (fs.existsSync(memoryReceiptPath)) {
-          try {
-            const receipt = JSON.parse(fs.readFileSync(memoryReceiptPath, 'utf8')) as AuditReceipt;
-            const isValid = verifyReceipt(receipt, rootKeyHex);
-            if (isValid) {
-              console.log(`✅ Mathematical Attestation Verified via local file cache!`);
-            } else {
-              console.error(`❌ ATTENUATION FAILURE: Signature verification failed for local receipt!`);
-              receiptVerificationFailures++;
-            }
-          } catch (err: any) {
-            console.error(`❌ Error parsing local receipt file: ${err.message}`);
-            receiptVerificationFailures++;
-          }
-        } else {
-          console.error(`❌ SECURITY VIOLATION: No cryptographic FidusGate attestation found for commit ${hash.substring(0, 7)}!`);
-          receiptVerificationFailures++;
-        }
+        console.error(`Receipt signature verification failed for ${id}.`);
+        receiptVerificationFailures++;
       }
+    } catch {
+      console.error(`Receipt missing, unreadable or unverifiable for ${id}.`);
+      receiptVerificationFailures++;
     }
-  } catch (err: any) {
-    console.warn(`⚠️ Git log check failed: ${err.message}. Skipping history validation.`);
   }
 
   // 3. Summarize results
@@ -113,7 +107,7 @@ async function run() {
     console.error('\n❌ FidusGate Guard failed due to security violations or invalid attestations.');
     process.exit(1);
   } else {
-    console.log('\n✅ FidusGate Guard passed successfully! Workspace complies with all security policies.');
+    console.log('\n✅ Workflow expression and recent receipt checks passed.');
     process.exit(0);
   }
 }

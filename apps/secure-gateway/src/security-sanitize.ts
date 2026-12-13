@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -10,40 +11,45 @@ const SAFE_ACTION_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 
 export const MAX_LOG_VALUE_LEN = 2048;
 
-/** Strip control characters and newlines from log output (CodeQL log-injection). */
-export function sanitizeLogValue(value: unknown, maxLen: number = MAX_LOG_VALUE_LEN): string {
-  if (value === null || value === undefined) {
-    return String(value);
+const PRIVATE_LOG_FIELD = /^(?:authorization|cookie|set-cookie|password|secret|(?:api|private)[_-]?key(?:hex)?|(?:access|refresh)?[_-]?token)$/i;
+
+function serializeLogValue(value: unknown): string {
+  if (typeof value === 'string') return value;
+  try {
+    return JSON.stringify(value, (key, field) => PRIVATE_LOG_FIELD.test(key) ? '[redacted]' : field)
+      ?? '[unserializable]';
+  } catch {
+    // Diagnostics should not turn circular or unsupported data into a second fault.
+    return '[unserializable]';
   }
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
-  const limit =
-    typeof maxLen === 'number' && Number.isFinite(maxLen) && maxLen > 0 ? Math.floor(maxLen) : MAX_LOG_VALUE_LEN;
-  // Keep sanitizer as direct replace-chain so static analyzers recognize
-  // CR/LF neutralization before console.* sinks. Length-cap after stripping
-  // so a trailing CR cannot survive truncation.
-  const cleaned = text
-    .replace(/\n/g, '?')
-    .replace(/\r/g, '?')
-    .replace(/[\0-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '?');
-  return cleaned.length > limit ? cleaned.slice(0, limit) : cleaned;
 }
 
-/** Redact an optional log meta object to length-capped structured fields. */
+/** Keep each field within one physical line, including Unicode line separators. */
+export function sanitizeLogValue(value: unknown, maxLen: number = MAX_LOG_VALUE_LEN): string {
+  const limit = Number.isSafeInteger(maxLen) && maxLen > 0 ? maxLen : MAX_LOG_VALUE_LEN;
+  const text = value == null ? String(value) : serializeLogValue(value);
+  return text.slice(0, limit).replace(/[\0-\x1f\x7f-\x9f\u2028\u2029]/g, '?');
+}
+
+/** Keep field names, diagnostic values and the complete metadata bounded. */
 export function sanitizeLogMeta(meta: unknown): string {
-  if (meta === undefined) {
-    return '';
-  }
-  if (typeof meta === 'string' || meta === null || typeof meta !== 'object') {
-    return sanitizeLogValue(meta);
-  }
-  if (meta instanceof Error) {
-    return sanitizeLogValue({ name: meta.name, message: meta.message });
-  }
-  const fields: Record<string, string> = {};
-  for (const [key, value] of Object.entries(meta as Record<string, unknown>)) {
-    fields[sanitizeLogValue(key, 64)] = sanitizeLogValue(value, 256);
+  if (meta === undefined) return '';
+  if (meta === null || typeof meta !== 'object') return sanitizeLogValue(meta);
+  if (meta instanceof Error) return sanitizeLogValue({ name: meta.name, message: meta.message });
+  const fields: Record<string, string> = Object.create(null);
+  for (const [key, value] of Object.entries(meta)) {
+    fields[sanitizeLogValue(key, 64)] = PRIVATE_LOG_FIELD.test(key) ? '[redacted]' : sanitizeLogValue(value, 256);
   }
   return sanitizeLogValue(fields);
+}
+
+export function gatewayLogLine(level: 'info' | 'warn' | 'error' | 'security', message: string, meta?: unknown): string {
+  return JSON.stringify({
+    timestamp: new Date().toISOString(),
+    level,
+    message: sanitizeLogValue(message),
+    meta: sanitizeLogMeta(meta),
+  });
 }
 
 /** Untaint a boolean loaded from disk before embedding in outbound requests. */
@@ -71,15 +77,17 @@ export function assertSafePolicyText(value: unknown, maxLen: number): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
     throw new Error('Invalid policyCode: must be a non-empty string.');
   }
-  if (value.length > maxLen) {
+  if (!Number.isSafeInteger(maxLen) || maxLen <= 0 || Buffer.byteLength(value, 'utf8') > maxLen) {
     throw new Error(`Invalid policyCode: exceeds maximum length of ${maxLen} bytes.`);
   }
   // Reject NULs and other C0 controls (except tab/LF/CR) so persisted policy is printable text.
   if (/[\0-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) {
     throw new Error('Invalid policyCode: contains disallowed control characters.');
   }
-  // Rebuild to drop remote taint before filesystem sinks (js/http-to-file-access).
-  return untaintText(value, maxLen);
+  if (Buffer.from(value, 'utf8').toString('utf8') !== value) {
+    throw new Error('Invalid policyCode: malformed Unicode.');
+  }
+  return value;
 }
 
 export function assertSafeResourceId(value: unknown, label: string): string {
@@ -90,7 +98,7 @@ export function assertSafeResourceId(value: unknown, label: string): string {
 }
 
 export function assertSafeSubagentId(value: unknown): string {
-  if (typeof value !== 'string' || !SAFE_SUBAGENT_ID_PATTERN.test(value)) {
+  if (typeof value !== 'string' || !SAFE_SUBAGENT_ID_PATTERN.test(value) || Object.hasOwn(Object.prototype, value)) {
     throw new Error('Invalid subagentId: alphanumeric, underscore, and hyphen only (max 64 chars).');
   }
   return value;
@@ -217,7 +225,7 @@ export function resolveInsideWorkspace(workspaceRoot: string, relativePath: stri
 }
 
 export function safeRecordKey(value: unknown, label: string): string {
-  if (typeof value !== 'string' || !SAFE_PRINCIPAL_PATTERN.test(value)) {
+  if (typeof value !== 'string' || !SAFE_PRINCIPAL_PATTERN.test(value) || Object.hasOwn(Object.prototype, value)) {
     throw new Error(`Invalid ${label}: must match principal id format`);
   }
   return value;
@@ -258,25 +266,45 @@ export function resolveJailedWritePath(
   jailRel?: string,
 ): string | null {
   const canonical = canonicalizeRelativePath(relativePath);
-  if (!canonical) {
+  if (!canonical || relativePath !== canonical || !SAFE_RELATIVE_PATH_PATTERN.test(canonical)) return null;
+  if (jailRel && (canonicalizeRelativePath(jailRel) !== jailRel || !canonical.startsWith(`${jailRel}/`))) {
     return null;
   }
-  const resolved = resolveInsideWorkspace(workspaceRoot, canonical);
-  if (!resolved) {
+  try {
+    // Never follow a link in a write path, including a dangling link or a
+    // symlink from the jail directory into another part of the workspace.
+    let target = fs.realpathSync(workspaceRoot);
+    for (const segment of canonical.split('/')) {
+      target = path.join(target, segment);
+      if (fs.lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink()) return null;
+    }
+    return target;
+  } catch {
     return null;
   }
-  if (!jailRel) {
-    return resolved;
+}
+
+/** Publish a complete UTF-8 document or retain the previous file unchanged.
+ * The target must come from resolveJailedWritePath and the parent must exist.
+ */
+export function replaceGatewayFile(target: string, text: string, maxBytes: number): void {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || Buffer.byteLength(text, 'utf8') > maxBytes) {
+    throw new Error('Gateway document exceeds the byte limit.');
   }
-  const jailRoot = resolveInsideWorkspace(workspaceRoot, jailRel);
-  if (!jailRoot) {
-    return null;
+  const temporary = path.join(path.dirname(target), `.gateway-${randomUUID()}.tmp`);
+  const fd = fs.openSync(temporary, 'wx', 0o600);
+  try {
+    try {
+      fs.writeFileSync(fd, text, 'utf8');
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(temporary, target);
+  } catch (error) {
+    fs.rmSync(temporary, { force: true });
+    throw error;
   }
-  const prefix = jailRoot.endsWith(path.sep) ? jailRoot : `${jailRoot}${path.sep}`;
-  if (resolved !== jailRoot && !resolved.startsWith(prefix)) {
-    return null;
-  }
-  return resolved;
 }
 
 /**
@@ -300,7 +328,7 @@ export function assertAllowlistedAbsoluteUrl(
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
     throw new Error('Invalid outbound URL scheme.');
   }
-  if (parsed.origin !== allowedOrigin || parsed.pathname !== allowedPath) {
+  if (parsed.username || parsed.password || parsed.origin !== allowedOrigin || parsed.pathname !== allowedPath) {
     throw new Error('Outbound URL is not on the allowlist.');
   }
   return parsed.toString();

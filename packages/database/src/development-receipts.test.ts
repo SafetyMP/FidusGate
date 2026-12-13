@@ -97,6 +97,30 @@ function signedExample(tool = 'read_file') {
   };
 }
 
+function addSignerTemplate(dataDir: string) {
+  const templates = path.join(dataDir, 'templates');
+  mkdirSync(templates);
+  writeFileSync(path.join(templates, 'test-keys.json'), 'fixture', { flag: 'wx' });
+}
+
+test('database bootstrap never creates the gateway signer, even with a template', async () =>
+  withStore(undefined, ({ dataDir, newDatabase }) => {
+    const signer = path.join(dataDir, 'test-keys.json');
+    assert.equal(existsSync(signer), false);
+    addSignerTemplate(dataDir);
+    newDatabase();
+    assert.equal(existsSync(signer), false);
+  }));
+
+test('database bootstrap preserves an existing gateway signer despite a template', async () =>
+  withStore(undefined, ({ dataDir, newDatabase }) => {
+    addSignerTemplate(dataDir);
+    const signer = path.join(dataDir, 'test-keys.json');
+    writeFileSync(signer, 'preserve', { flag: 'wx', mode: 0o600 });
+    newDatabase();
+    assert.equal(readFileSync(signer, 'utf8'), 'preserve');
+  }));
+
 test('fresh receipt file is seeded once; restart preserves its exact signed bytes', async () =>
   withStore(undefined, async ({ db, newDatabase, file }) => {
     const { receipt, publicKey } = signedExample();

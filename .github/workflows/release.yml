@@ -22,6 +22,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Node.js
         # semantic-release@25 requires Node ^22.14.0 || >= 24.10.0
@@ -52,7 +53,11 @@ jobs:
           cp -r packages/core-types/dist fidusgate-dist/core-types-dist
           cp -r packages/crypto-utils/dist fidusgate-dist/crypto-utils-dist
           cp -r packages/database/dist fidusgate-dist/database-dist
-          cp -r packages/database/data fidusgate-dist/database-seed-data
+          # Package the tracked synthetic templates only, never a runtime store.
+          mkdir -p fidusgate-dist/database-seed-data
+          git archive HEAD:packages/database/data templates |
+            tar -x -C fidusgate-dist/database-seed-data
+          test ! -e fidusgate-dist/database-seed-data/templates/test-keys.json
           
           # Copy governance and config assets
           cp policy.cedar fidusgate-dist/
