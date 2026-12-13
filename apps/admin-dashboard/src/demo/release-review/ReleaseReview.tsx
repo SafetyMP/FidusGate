@@ -60,6 +60,7 @@ export function ReleaseReview({
   const [message, setMessage] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
   const noteField = useRef<HTMLTextAreaElement>(null);
+  const findings = useRef<HTMLHeadingElement>(null);
   const report = result && review(result.input);
   const handoff = result && exportHandoff(result.input, result.synthetic);
   const note = handoff ? handoffNote(handoff) : '';
@@ -194,13 +195,30 @@ export function ReleaseReview({
 
   return (
     <section className="study-body release-review" aria-labelledby="protected-review-title">
-      <header>
+      <header data-case-opening="fidus">
         <p className="study-kicker">Release review · Read-only pilot</p>
         <h1 id="protected-review-title">Review a protected change</h1>
-        <p>
-          Separate the recorded request and decision from approval, execution, and the change in the
-          repository. The release owner makes the call.
-        </p>
+        {result?.synthetic ? (
+          <>
+            <p>
+              In this fictional case, Maya wants to stop duplicate crew visits at Harbor Dispatch.
+              The scheduling fix also changes the coding assistant’s permissions file. As release
+              lead, can she clear this version or does she need more evidence?
+            </p>
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => findings.current?.focus()}
+            >
+              Check the evidence for this version
+            </button>
+          </>
+        ) : (
+          <p>
+            Separate the recorded request and decision from approval, execution, and the change in
+            the repository. The release owner makes the call.
+          </p>
+        )}
       </header>
       <details className="review-import">
         <summary>Review your own change</summary>
@@ -330,7 +348,9 @@ export function ReleaseReview({
                   ? 'Fictional case · Synthetic records'
                   : 'Local import · Operator-qualified evidence only'}
               </p>
-              <h2 id="review-findings">Evidence for this revision</h2>
+              <h2 id="review-findings" ref={findings} tabIndex={-1}>
+                Evidence for this revision
+              </h2>
             </div>
             <a
               className="secondary-button"

@@ -1,6 +1,8 @@
 # FidusGate
 
-FidusGate helps release owners investigate a disputed change to a protected file. Compare a pull request with decision records for the same revision, then export a handoff that identifies the claims the evidence supports and the questions still open.
+**Can Harbor Dispatch ship its scheduling fix?** Duplicate appointments are sending dispatchers back to the phone to prevent second visits. Maya, the release lead, can end those calls with a fix, but the same update changes the file that sets a coding assistant’s permissions.
+
+Help Maya decide whether to clear the change or ask for more evidence. FidusGate lets a release owner compare the ticket with the original decision, check approval for the exact version and share a note about what remains unresolved.
 
 **[Try Maya’s case](https://safetymp.github.io/FidusGate/#/case)** · [Review local records](docs/protected-change-review.md) · [Run the gateway](docs/getting-started.md) · [Documentation](docs/README.md)
 
@@ -9,7 +11,7 @@ FidusGate helps release owners investigate a disputed change to a protected file
 
 ## Try a release review
 
-A scheduling fix is ready to ship, but the file controlling the coding assistant’s permissions has changed. Maya has a forwarded ticket. Platform security has the archived decision. Can she tell who changed the file?
+In this fictional case, a forwarded ticket says the assistant had permission to edit the file. Platform security has the archived decision. What can Maya tell the team about who made the change?
 
 1. [Read the fictional case](https://safetymp.github.io/FidusGate/#/case), then open the [detailed release review](https://safetymp.github.io/FidusGate/#/release-review) to compare the claims.
 2. [Check both signatures](https://safetymp.github.io/FidusGate/#/technical?packet=received&fixture=FG-1048&stage=signature) against the public demo key. Compare the archived denial with the ticket copy.

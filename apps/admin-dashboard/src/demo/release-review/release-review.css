@@ -1,5 +1,16 @@
 .release-review {
   max-width: 68rem;
+  margin-top: 0;
+}
+.release-review header p {
+  max-width: 65ch;
+}
+.release-review header .study-kicker {
+  margin: 0;
+}
+.release-review header .primary-button {
+  margin: 1rem 0 0.65rem;
+  white-space: normal;
 }
 .release-review h1 {
   font-size: clamp(1.8rem, 5vw, 2.8rem);

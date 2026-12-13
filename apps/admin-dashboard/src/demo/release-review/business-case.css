@@ -4,6 +4,34 @@
 
 .business-decision {
   max-width: 44rem;
+  margin-top: 1.6rem;
+}
+
+.business-case .study-kicker {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.business-decision > h2 {
+  margin-bottom: 0.6rem;
+}
+
+@media (max-width: 700px) {
+  .business-case .study-intro > p,
+  .business-case .business-decision {
+    font-size: 1.05rem;
+    line-height: 1.45;
+  }
+
+  .business-case h1 {
+    font-size: 2.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .business-case .business-findings {
+    margin-top: 1rem;
+    padding-block: 0.45rem;
+  }
 }
 
 .business-findings {

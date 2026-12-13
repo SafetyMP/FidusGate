@@ -135,9 +135,10 @@ export function CaseEvidence({
     <section className="trace-main">
       <p className="study-kicker">Technical guide · {record.id}</p>
       <h1>Trace the disputed write.</h1>
-      <p>
-        FidusGate checks an agent’s tool request against the team’s rules and can sign a record of
-        its decision. Release engineering checks the file’s history to see what actually changed.
+      <p data-case-opening="fidus">
+        Harbor Dispatch needs a scheduling fix to prevent repeat visits. Help Maya, the release
+        lead, check a disputed request to edit the coding assistant’s permissions file. Compare
+        FidusGate’s signed decision with the file history before advising her.
       </p>
       <p>
         Selected evidence · <strong>{selectedLabel}</strong>.{' '}

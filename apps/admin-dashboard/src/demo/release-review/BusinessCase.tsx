@@ -44,21 +44,20 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
 
   return (
     <article className="business-case">
-      <header className="study-intro">
+      <header className="study-intro" data-case-opening="fidus">
         <p className="study-kicker">Harbor Dispatch · Fictional example</p>
         <h1>{caseTitle}</h1>
         <p>
-          Some appointments appear twice, and dispatchers are still calling crews to make sure they
-          don’t make a second visit. The fix is ready, but Maya, the release lead, has one question
-          to settle before it goes out.
+          Duplicate bookings mean dispatchers are still calling crews to prevent second visits.
+          Maya, the release lead, has a fix. Shipping it would also change the file that controls
+          what a coding assistant can do.
         </p>
       </header>
       <section className="study-body business-decision" aria-labelledby="case-decision">
-        <h2 id="case-decision">Can Maya account for the permissions file change?</h2>
+        <h2 id="case-decision">Would you clear the change or hold the release?</h2>
         <p>
-          A coding assistant asked to edit the file that controls what it can do. A forwarded ticket
-          says the request was allowed. Before Maya clears this issue, she checks the original
-          decision and the file history separately.
+          A forwarded ticket says the assistant had permission to edit that file. Compare the
+          original decision with the file history before you advise Maya.
         </p>
         <details
           className="business-findings"
