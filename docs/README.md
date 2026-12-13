@@ -1,21 +1,32 @@
 # FidusGate documentation
 
-- [Protected-change review pilot](protected-change-review.md): local GitHub snapshot, scoped OPA evidence, and replayable handoff.
+[Project overview](../README.md) · [Product direction](DESIGN-PIVOT.md) · [Roadmap](ROADMAP.md)
 
-Start with [Maya’s business case](https://safetymp.github.io/FidusGate/) to see why a customer fix is on hold, or open [the detailed release review](https://safetymp.github.io/FidusGate/#/release-review) to inspect the records. The separate [gateway-connected setup](getting-started.md) is for inspecting tool-call decisions and verifying signed receipts.
+## Review a protected change
 
-## Start here
+| Task | Guide | Source |
+| --- | --- | --- |
+| Follow Maya’s release decision | [Interactive case](https://safetymp.github.io/FidusGate/#/case) and [demo guide](github-pages-demo.md) | [Case fixture](../apps/admin-dashboard/src/demo/release-review/maya.ts) |
+| Compare an exact GitHub revision with local evidence | [Protected-change review](protected-change-review.md) | [Snapshot exporter](../scripts/export-release-review.py) and [review logic](../apps/admin-dashboard/src/demo/release-review/review.ts) |
+| Check what a handoff can claim | [Technical comparison](https://safetymp.github.io/FidusGate/#/technical?packet=received&fixture=FG-1048&stage=signature) | [Release rules](../lean/ReleaseReview.lean) and [examples](../apps/admin-dashboard/src/demo/release-review/review.test.ts) |
 
-| Guide | What it answers |
-| --- | --- |
-| [Getting started](getting-started.md) | How do I install, launch, sign in, and verify a local receipt? |
-| [Product vision](DESIGN-PIVOT.md) | Who is this for, and what does the redesigned experience prioritize? |
-| [Architecture](ARCHITECTURE.md) | Where are the runtime paths, source files, and trust boundaries? |
-| [Roadmap](ROADMAP.md) | What is available, what comes next, and what remains a separate decision? |
-| [Connected console](CONNECTED-CONSOLE-REDESIGN.md) | What can each workspace do, and which controls are preserved? |
-| [Public demo and Pages](github-pages-demo.md) | How does the browser-only demo work and deploy? |
-| [Redesign rationale](REDESIGN.md) | Which interaction and visual decisions shaped the new experience? |
-| [Development receipt seeds](development-receipt-seeds.md) | Why are local examples signed, and how is the exact old seed repaired safely? |
+## Run the connected console
+
+Start with [installation and sign-in](getting-started.md). The connected console uses the gateway with a development session. It can perform real operations. Keep its datastore separate from any checkout used for tests.
+
+| Task | Guide | Source |
+| --- | --- | --- |
+| Find a decision or verify a receipt | [Console workspaces](CONNECTED-CONSOLE-REDESIGN.md) and [design rationale](REDESIGN.md) | [Connected UI](../apps/admin-dashboard/src/connected/) |
+| Trace a policy request | [Architecture](ARCHITECTURE.md) and [Cedar setup](getting-started.md#run-cedar-for-gateway-policy-decisions) | [Gateway](../apps/secure-gateway/), [Cedar daemon](../packages/cedar-daemon/) and [policy](../policy.cedar) |
+| Understand storage and signing | [Development receipt seeds](development-receipt-seeds.md) and [PostgreSQL chain](postgres-receipt-chain.md) | [Database](../packages/database/) and [crypto utilities](../packages/crypto-utils/) |
+
+## Receipt and authorization checks
+
+The evidence desk uses [a Lean-defined set of prerequisites](../lean/Handoff.lean) for the ticket mismatch, archived denial and conflicting-copy findings. The comparison requires a checked signature mismatch on the attached copy, a claimed allow, a verified denial for the archived policy write, and equal checked signature bytes. A malformed envelope or a different signature therefore cannot support the same-signature finding. The browser still performs Ed25519 verification with Web Crypto. The proof covers the inference from those observations to the handoff. Key ownership, file history and execution require independent evidence.
+
+The connected HTTP and MCP gateway paths use the [Lean-defined Cedar reply requirements](../lean/CedarReply.lean). A successful daemon response grants a request only when it explicitly allows it and contains an empty evaluation-error array. An unreadable or incomplete successful reply denies the request, including in development fallback mode. The proof covers the gateway's inference from the decoded facts. The Rust daemon evaluates the Cedar policy.
+
+With Elan installed, run `./scripts/check-lean.sh` to check the proofs and compare the generated TypeScript rules byte-for-byte. Run `npm test --workspace apps/admin-dashboard` for the Web Crypto and handoff tests. Browsers consume the committed rules without installing Lean.
 
 ## Contribute and operate
 
@@ -49,4 +60,4 @@ These records explain boundaries and decisions. Read them alongside current code
 
 The focused [cedar-mcp-receipts skill](../.github/skills/cedar-mcp-receipts/SKILL.md) describes Cedar tool gates and receipt verification. Its adapted source is attributed in the skill. The [code-review skill](../.github/skills/code-review/SKILL.md) and [path-specific instructions](../.github/instructions/) support repository work. Additional [skills](../skills/) are reference playbooks, not evidence of enabled integrations or authority to execute actions.
 
-Earlier [Phase 3 walkthrough](walkthrough.md), [Phase 4/5 walkthrough](walkthrough_v2.md), implementation plans ([original](implementation_plan.md), [v2](implementation_plan_v2.md), [v3](implementation_plan_v3.md)), and task lists ([original](task.md), [v2](task_v2.md)) are retained as historical project records. They may describe superseded interfaces, aspirations, or simulations. Use the current guides above for setup and capability claims. The [factory overlay](factory-overlay.md) is historical/internal workflow context, not a prerequisite for community contributions.
+The [historical archive](history/README.md) groups the original plans, task lists and walkthroughs by phase. The [factory overlay](factory-overlay.md) records internal workflow history. Use the current guides above for setup and behavior.
