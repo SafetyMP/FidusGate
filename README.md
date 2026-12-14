@@ -5,9 +5,11 @@ FidusGate is a TypeScript reference gateway for the Model Context Protocol (MCP)
 **Development only.** [Production startup is blocked](docs/guides/getting-started.md#production-startup) while authentication is incomplete. The gateway only checks requests routed through it. A valid signature establishes integrity against a key. It cannot identify the key owner or prove a tool ran.
 
 > **[Try the business demo · Should Maya approve the scheduling fix?](https://safetymp.github.io/FidusGate/#/case)**
-> A fictional team bundles a fix with a change to its AI assistant’s permissions. The browser simulation uses synthetic records and verifies signatures locally with Web Crypto. It never calls the gateway, evaluates Cedar or deploys a change.
+> A fictional team bundles a fix with a change to its AI assistant’s permissions. Compare the cost of holding up dispatch with the risk of giving the assistant more authority. Your decision stays in the simulation.
 
 ## Follow a tool call
+
+The browser exercise verifies synthetic signatures locally with Web Crypto. It never calls the gateway, evaluates Cedar or deploys a change. The steps below describe the gateway itself.
 
 | Step | Implementation |
 | --- | --- |
