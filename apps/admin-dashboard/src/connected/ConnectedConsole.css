@@ -1024,6 +1024,50 @@
   background: #f2f5f4;
   border-color: #dce3e1;
 }
+.connected-console .tag-pii {
+  color: #185854;
+}
+.connected-console .tag-sandbox {
+  color: #92332d;
+}
+.connected-console .tag-receipt {
+  color: #24593e;
+}
+.connected-console .tag-scanner {
+  color: #693580;
+}
+.connected-console .secops-card {
+  --text-muted: 200, 9%, 39%;
+}
+.connected-console #syscall-monitor {
+  --text-muted: 203, 25%, 78%;
+}
+.connected-console .plm-status-card,
+.connected-console .plm-action-card,
+.connected-console .secops-card {
+  background: #fff;
+}
+.connected-console .directive-item,
+.connected-console .gate-status-node {
+  background: #f8fafa;
+}
+.connected-console .gate-status-node:hover {
+  background: #edf2f1;
+  border-color: #849493;
+}
+.connected-console .plm-status-card .plm-meta-data strong,
+.connected-console .gate-node-name {
+  color: hsl(var(--text-primary));
+}
+.connected-console .gate-light-active {
+  color: hsl(var(--success));
+}
+.connected-console .gate-light-neutral {
+  color: hsl(var(--text-secondary));
+}
+.connected-console .gate-light-dot {
+  background: currentColor;
+}
 .connected-console .playbook-bullet {
   box-shadow: none;
 }

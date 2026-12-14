@@ -150,53 +150,57 @@ function References({ links, label }: { links: Feature['code']; label: string })
   );
 }
 
-export function ProjectExplorer() {
+export function ProjectExplorer({ inline = false }: { inline?: boolean } = {}) {
   const [group, setGroup] = useState(0);
   const [selected, setSelected] = useState(0);
   const features = areas[group].features;
   const feature = features[selected];
+  const content = (
+    <section className="fg-body" aria-label="Project features">
+      <div className="fg-choices">
+        <Choice
+          label="Subsystem"
+          choices={areas.map((area) => area.name)}
+          value={group}
+          change={(index) => {
+            setGroup(index);
+            setSelected(0);
+          }}
+        />
+        <Choice
+          label="Feature"
+          choices={features.map((item) => item.name)}
+          value={selected}
+          change={setSelected}
+        />
+      </div>
+      <div aria-live="polite">
+        <strong className="fg-runtime">{feature.runtime}</strong>
+        <p>{feature.behavior}</p>
+        <p>
+          <strong>Try this</strong> · {feature.inspect}
+        </p>
+      </div>
+      {feature.rule && <RuleCheck key={feature.rule} rule={feature.rule} />}
+      <p className="fg-limit">
+        <strong>Scope</strong> · {feature.limit}
+      </p>
+      <References links={feature.code} label="Source" />
+      <References links={feature.checks} label="Checks" />
+      <small>
+        Only the browser examples run here. Source and check links open GitHub. No service calls or
+        writes occur.
+      </small>
+    </section>
+  );
+  if (inline) return <div className="fg-explorer">{content}</div>;
   return (
     <details className="fg-explorer">
       <summary>
         Explore the full project · {areas.reduce((sum, area) => sum + area.features.length, 0)}{' '}
         features
       </summary>
-      <section className="fg-body" aria-label="Project features">
-        <div className="fg-choices">
-          <Choice
-            label="Subsystem"
-            choices={areas.map((area) => area.name)}
-            value={group}
-            change={(index) => {
-              setGroup(index);
-              setSelected(0);
-            }}
-          />
-          <Choice
-            label="Feature"
-            choices={features.map((item) => item.name)}
-            value={selected}
-            change={setSelected}
-          />
-        </div>
-        <div aria-live="polite">
-          <strong className="fg-runtime">{feature.runtime}</strong>
-          <p>{feature.behavior}</p>
-          <p>
-            <strong>Try this</strong> · {feature.inspect}
-          </p>
-        </div>
-        {feature.rule && <RuleCheck key={feature.rule} rule={feature.rule} />}
-        <p className="fg-limit">
-          <strong>Scope</strong> · {feature.limit}
-        </p>
-        <References links={feature.code} label="Source" />
-        <References links={feature.checks} label="Checks" />
-        <small>
-          Only the browser examples run here. Source and check links open GitHub. No service calls
-          or writes occur.
-        </small>
-      </section>
+      {content}
     </details>
   );
 }

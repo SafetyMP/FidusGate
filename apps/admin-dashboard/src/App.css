@@ -693,9 +693,8 @@ select.form-control {
   }
 }
 
-/* Dimmed & Locked Card Styles */
+/* Keep the lock explanation legible even when the action is unavailable. */
 .playbook-card-locked {
-  opacity: 0.45;
   cursor: not-allowed;
   background: rgba(0, 0, 0, 0.12);
   border-color: rgba(255, 255, 255, 0.04);

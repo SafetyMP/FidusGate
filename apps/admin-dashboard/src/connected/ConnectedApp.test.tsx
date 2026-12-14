@@ -111,6 +111,15 @@ afterEach(() => {
 });
 
 describe('connected gateway session', () => {
+  it('keeps missing governance evidence neutral before sign-in', () => {
+    gatewayMock();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Governance' }));
+    expect(screen.getByText('No loaded findings')).toHaveClass('gate-light-neutral');
+    expect(screen.getByText('No directive state loaded.')).toBeInTheDocument();
+    expect(screen.queryByText(/commit pipeline fully unlocked/i)).not.toBeInTheDocument();
+  });
+
   it('requires the bootstrap key, sends it only to sign-in, and holds credentials in memory', async () => {
     const fetchMock = gatewayMock();
     const persisted = vi.spyOn(Storage.prototype, 'setItem');

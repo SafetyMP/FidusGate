@@ -116,7 +116,8 @@ it('traces the two actual signature checks to current browser and gateway source
   render(<BusinessCase />);
   const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
   expect(screen.queryByRole('complementary', { name: 'Signature source trace' })).toBeNull();
-  press('Technical · Inspect signatures');
+  press('Technical · Explore FidusGate');
+  press('Inspect signatures');
   const trace = screen.getByRole('complementary', { name: 'Signature source trace' });
   const root = 'https://github.com/SafetyMP/FidusGate';
   const files = [
@@ -158,7 +159,8 @@ it('traces the two actual signature checks to current browser and gateway source
 it('does not present an unsupported browser check as a cleared conflict', async () => {
   vi.stubGlobal('crypto', {});
   render(<BusinessCase />);
-  fireEvent.click(screen.getByRole('button', { name: 'Technical · Inspect signatures' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Technical · Explore FidusGate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Inspect signatures' }));
   fireEvent.click(screen.getByRole('button', { name: 'Compare signed copies' }));
   expect(await screen.findByText('copy allow → unsupported')).toBeVisible();
   expect(screen.getByText('conflictingCopies = unchecked')).toBeVisible();

@@ -49,11 +49,11 @@ export const areas: { name: string; features: Feature[] }[] = [
       },
       {
         name: 'Protocol & seven tools',
-        runtime: 'Gateway · MCP over HTTP',
+        runtime: 'Gateway · MCP over stdio and HTTP',
         behavior:
-          'Discovery and initialization negotiate the protocol. The tool list exposes read_file, list_directory, search_code, write_file, patch_file, execute_command and submit_ibp_synthesis.',
+          'Both transports support read_file, list_directory, search_code and execute_command. Only stdio accepts write_file, patch_file and submit_ibp_synthesis.',
         inspect:
-          'Compare discovery and tools/list in the protocol tests. Trace a write through the policy check to a decision receipt when signing is available.',
+          'Compare discovery with tools/list in the protocol tests. Follow a stdio write to its policy decision and receipt when signing is available.',
         limit:
           'A receipt can accompany a denial. Planning synthesis is separate from the six-tool Cedar and receipt path. Only requests routed through the gateway encounter its checks.',
         code: {
@@ -242,15 +242,20 @@ export const areas: { name: string; features: Feature[] }[] = [
         behavior:
           'Agent readiness reports requirements, tests, drift, feedback, delivery checks and planning capacity. Admins can open read-only quarantine history.',
         inspect:
-          'In the connected console, select Agent readiness. Compare the security audit with the sandbox breaker. Open Governance to review findings and budgets.',
+          'Choose Agent readiness in Technical. Model a detailed report and compare the pending budget request as an auditor and an admin. In the connected console, use Governance for real requests.',
         limit:
           'These are tracker reports. Passing checks cannot grant authorization. Missing facts can leave prerequisites unknown.',
         code: {
           'Readiness workspace': connected + 'AgentReadiness.tsx',
+          'Shared interpretation': ui + 'lib/readiness.ts',
+          'Practice case': review + 'ReadinessPractice.tsx',
           Navigation: connected + 'ConnectedShell.tsx',
           'Gateway status': api,
         },
-        checks: { 'Roles and session expiry': connected + 'ConnectedApp.test.tsx' },
+        checks: {
+          'Practice tests': review + 'ReadinessPractice.test.tsx',
+          'Roles and session expiry': connected + 'ConnectedApp.test.tsx',
+        },
       },
       {
         name: 'Governance & service health',

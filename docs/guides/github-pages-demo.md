@@ -5,7 +5,7 @@
 ![Fictional dispatch map with two crews booked for one job and a release decision](../assets/fg1048-case.png)
 
 1. Choose **Trust the team**, **Hold both changes** or **Separate the decisions**. With only a receipt, five questions remain. Try **Check ALT-42**, then **Check FG-1048**. Only the matching record establishes the denial for this update.
-2. Open **Technical · Inspect signatures**. Compare the forwarded copy, change **Decision copy** to the original, and run the check again. **Return to dispatch review** preserves the business choices.
+2. Open **Technical · Explore FidusGate**. In **Agent readiness**, attach the schema and security results. Choose the detailed report and request 300 more tokens. Switch to Auditor to inspect the pending request, then Admin to approve it and review the masked quarantine history. Passing tracker checks can coexist with a paused sandbox. This is a fictional exercise with no gateway connection. Choose **Inspect signatures**. Compare the forwarded copy, change **Decision copy** to the original, and run the check again. **Return to dispatch review** preserves the business choices.
 3. Change the approval version and add a separate record showing the system carried out the refused action. A second approval cannot explain that discrepancy or establish who changed the rules.
 4. Leave the discrepancy with dispatch. Then assign security and compare the handoffs. The investigator still needs to reconcile the records.
 5. Change the **Morning proposal** and replay all three decisions. A separate fix requires its own approval. A blanket hold can delay a separately reviewed fix. It makes no difference if the proposed fix still changes the rules. This second proposal is a fictional comparison. It changes no records from the original update.
@@ -17,9 +17,11 @@ Dispatch can measure time spent calling crews and minutes customers wait. Use th
 
 ## Trace the developer check
 
-Inside **Technical · Inspect signatures**, follow the `FG-1048` links to [the browser verifier](../../apps/admin-dashboard/src/demo/index.ts), [the conflict rule](../../apps/admin-dashboard/src/demo/receiptClaims.ts) and [its tests](../../apps/admin-dashboard/src/demo/index.test.ts). The forwarded copy flips the decision without re-signing. A failed allow and a valid archived denial for the protected write must share the same signature to produce `conflictingCopies = true`. Selecting the original compares one document with itself. An unavailable check leaves the finding unchecked.
+Inside **Technical · Explore FidusGate → Inspect signatures**, follow the `FG-1048` links to [the browser verifier](../../apps/admin-dashboard/src/demo/index.ts), [the conflict rule](../../apps/admin-dashboard/src/demo/receiptClaims.ts) and [its tests](../../apps/admin-dashboard/src/demo/index.test.ts). The forwarded copy flips the decision without re-signing. A failed allow and a valid archived denial for the protected write must share the same signature to produce `conflictingCopies = true`. Selecting the original compares one document with itself. An unavailable check leaves the finding unchecked.
 
 The [gateway](../../apps/secure-gateway/src/mcp-server.ts) and [crypto utilities](../../packages/crypto-utils/src/index.ts) run separately. This exercise uses Web Crypto with a public fixture key. The [release review](../../apps/admin-dashboard/src/demo/release-review/review.ts) checks independent evidence for the specific request and revision. The browser signature result alone cannot establish tool execution or who changed a file.
+
+**Explore 22 features** opens the implementation and rule examples directly. **Practice reviews** links to the synthetic journal comparison, ticket investigation, file history and pilot worksheet. **Return to dispatch** brings you back to the same open workspace. **Return to dispatch review** closes the technical panel. Resetting the readiness exercise leaves dispatch decisions and signature results alone.
 
 ## Separate technical workspaces
 
