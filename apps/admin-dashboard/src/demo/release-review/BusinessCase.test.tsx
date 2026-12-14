@@ -32,9 +32,18 @@ it('reconciles the records, routes work and retires the handoff on changed facts
   press('Brief the next dispatcher');
   expect(screen.getByText(/Allow 60 minutes/)).toBeVisible();
   press('Confirm crew A');
+  expect(screen.getByText('Dispatch must call Hill Street.')).toBeVisible();
+  expect(screen.getByText(/15 minutes late/)).toBeVisible();
+  press('They need the original time');
+  expect(screen.getByText(/Switch to crew B/)).toBeVisible();
   press('Wait on both changes');
   expect(screen.getByText(/Budget 60 minutes/)).toBeVisible();
   press('Confirm crew B');
+  expect(screen.queryByText(/Switch to crew B/)).toBeNull();
+  expect(screen.getByText('Dispatch must call Pier Road.')).toBeVisible();
+  expect(screen.getByText(/8 minutes late/)).toBeVisible();
+  press('They can wait');
+  expect(screen.getByText(/Pier Road accepts 21:08/)).toBeVisible();
   expect(screen.queryByText(/Budget 60 minutes/)).toBeNull();
   press('Request the fix alone');
   expect(screen.getByText(/Get fresh approval/)).toBeVisible();

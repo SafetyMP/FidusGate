@@ -5,7 +5,7 @@
 1. Choose **Use it now** or **Wait for review**. With only a receipt, five questions remain. Try **Check ALT-42**, then **Check FG-1048**. Only the matching record establishes the denial for this update.
 2. Open **Technical · Inspect signatures**. Compare the forwarded copy, change **Decision copy** to the original, and run the check again. **Return to dispatch review** preserves the business choices.
 3. Adjust the workload estimate. Assume one four-minute call per duplicate booking. Change the approval version and add a separate record showing the system carried out the refused action. A second approval cannot explain that discrepancy or establish who changed the rules.
-4. Select **Brief the next dispatcher**. Confirm one crew for the visit. Compare waiting on both changes with requesting the scheduling fix alone. Changing evidence or workload clears the previous briefing. **Start over** resets the dispatch choices.
+4. Select **Brief the next dispatcher**. Compare both routes. Crew A can reach Pier Road or Hill Street on time. If A goes to Pier Road, dispatch must call Hill Street about a 15-minute delay. If B goes to Pier Road, that customer waits eight minutes. Try both customer replies and switch crews if a delay is unacceptable. Compare waiting on both changes with requesting the scheduling fix alone. Changing evidence or workload clears the previous briefing. **Start over** resets the dispatch choices.
 
 ## Separate technical workspaces
 

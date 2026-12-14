@@ -80,7 +80,7 @@ function CallCost({ jobs, setJobs }: { jobs: number; setJobs: (jobs: number) => 
   );
 }
 
-function DispatchMap({ call, crew }: { call?: Call; crew?: Crew }) {
+function DispatchMap({ call, crew, briefing }: { call?: Call; crew?: Crew; briefing: boolean }) {
   return (
     <section aria-label="Harbor Dispatch night shift" className="harbor-map" data-crew={crew}>
       <svg viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
@@ -142,13 +142,13 @@ function DispatchMap({ call, crew }: { call?: Call; crew?: Crew }) {
             Two crews. <span>One job.</span>
           </h1>
         </div>
-        <span className="harbor-clock">20:40 · Night shift</span>
+        <span className="harbor-clock">{briefing ? '20:50' : '20:40'} · Night shift</span>
       </div>
-      <span className="harbor-crew crew-a">{crew === 'B' ? 'A stood down' : 'Crew A'}</span>
-      <span className="harbor-crew crew-b">{crew === 'A' ? 'B stood down' : 'Crew B'}</span>
+      <span className="harbor-crew crew-a">{crew === 'B' ? 'A · Hill St' : 'Crew A'}</span>
+      <span className="harbor-crew crew-b">{crew === 'A' ? 'B · Hill St' : 'Crew B'}</span>
       <div className="harbor-pin">
         <span>{crew ? `Crew ${crew} confirmed` : call ? 'Call both crews' : 'Double booking'}</span>
-        <strong>Pier Rd · 21:00</strong>
+        <strong>Pier Rd · {crew ? schedule[crew].pier : '21:00'}</strong>
       </div>
       <span className="harbor-wharf">South harbor</span>
     </section>
@@ -157,6 +157,53 @@ function DispatchMap({ call, crew }: { call?: Call; crew?: Crew }) {
 
 type Crew = 'A' | 'B';
 type Plan = 'wait' | 'split';
+const schedule = {
+  A: {
+    pier: '21:00',
+    hill: '21:30',
+    customer: 'Hill Street',
+    arrival: '21:30',
+    late: 15,
+    other: 'B',
+  },
+  B: { pier: '21:08', hill: '21:15', customer: 'Pier Road', arrival: '21:08', late: 8, other: 'A' },
+} as const;
+function CustomerCall({ crew }: { crew: Crew }) {
+  const trip = schedule[crew];
+  const [reply, setReply] = useState<'wait' | 'decline'>();
+  return (
+    <section className="harbor-customer" aria-label="Customer call">
+      <p role="status">
+        <strong>Dispatch must call {trip.customer}.</strong> Crew {crew} goes to Pier Road at{' '}
+        {trip.pier}. Crew {trip.other} goes to Hill Street at {trip.hill}.
+      </p>
+      <p>
+        Offer the {trip.customer} customer a {trip.arrival} visit, {trip.late} minutes late. Try
+        their response.
+      </p>
+      <div className="harbor-actions">
+        <button type="button" aria-pressed={reply === 'wait'} onClick={() => setReply('wait')}>
+          They can wait
+        </button>
+        <button
+          type="button"
+          aria-pressed={reply === 'decline'}
+          onClick={() => setReply('decline')}
+        >
+          They need the original time
+        </button>
+      </div>
+      {reply && (
+        <p role="status">
+          {reply === 'wait'
+            ? `${trip.customer} accepts ${trip.arrival}. Dispatch can confirm both visits and cancel the duplicate.`
+            : `Switch to crew ${trip.other} for Pier Road to keep the ${trip.customer} promise. Dispatch will need to call ${schedule[trip.other].customer} instead.`}
+        </p>
+      )}
+    </section>
+  );
+}
+
 const sources = { receipt: 'Receipt only', other: 'Check ALT-42', exact: 'Check FG-1048' } as const;
 const questionText = {
   request: 'Did the system receive this exact request?',
@@ -286,7 +333,7 @@ export function BusinessCase() {
 
   return (
     <article className="harbor" data-case-opening="fidus">
-      <DispatchMap call={call} crew={crew} />
+      <DispatchMap briefing={brief} call={call} crew={crew} />
       <section className="harbor-slip" aria-labelledby="harbor-call">
         <div className="harbor-bar">
           <span>Job 216 · One customer booked twice</span>
@@ -451,36 +498,38 @@ export function BusinessCase() {
                 </button>
               ) : (
                 <>
-                  <h2>20:50 · Ten minutes to arrival</h2>
+                  <h2>20:50 · Ten minutes to the first visit</h2>
                   <p>
                     Maya reports <strong>{decision.toLowerCase()}</strong>. {advice}.{' '}
                     {matched ? next : 'Keep the update on hold until the request is matched.'}
                   </p>
                   <p>
-                    Allow {jobs * 4} minutes for {jobs} confirmation calls this shift. Both crews
-                    answer the phone. Which one should keep the booking?
+                    Allow {jobs * 4} minutes for {jobs} confirmation calls this shift. A second
+                    customer on Hill Street expects a crew at 21:15. Crew A can reach either job on
+                    time.
                   </p>
-                  <div className="harbor-actions">
+                  <fieldset className="harbor-itinerary">
+                    <legend>Choose a crew for Pier Road</legend>
                     {(['A', 'B'] as Crew[]).map((id) => (
                       <button
                         type="button"
                         key={id}
+                        aria-label={`Confirm crew ${id}`}
                         aria-pressed={crew === id}
                         onClick={() => {
                           setCrew(id);
                           setPlan(undefined);
                         }}
                       >
-                        Confirm crew {id}
+                        <strong>Confirm crew {id}</strong>
+                        <span>Pier Rd · {schedule[id].pier}</span>
+                        <span>Hill St · {schedule[id].hill}</span>
                       </button>
                     ))}
-                  </div>
+                  </fieldset>
                   {crew && (
                     <>
-                      <p role="status">
-                        Crew {crew} keeps the 21:00 visit. Crew {crew === 'A' ? 'B' : 'A'} stands
-                        down. The next booking may still be duplicated.
-                      </p>
+                      <CustomerCall key={crew} crew={crew} />
                       <p>What should the software team do next?</p>
                       <div className="harbor-actions">
                         <button

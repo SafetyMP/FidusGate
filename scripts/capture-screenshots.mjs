@@ -101,8 +101,11 @@ async function captureLive() {
       await page.getByText("Ask the security team to investigate").waitFor();
       await page.getByRole("button", { name: "Brief the next dispatcher" }).click();
       await page.getByRole("button", { name: "Confirm crew A" }).click();
+      await page.getByRole("button", { name: "They need the original time" }).click();
+      await page.getByRole("button", { name: "Confirm crew B" }).click();
+      await page.getByRole("button", { name: "They can wait" }).click();
       await page.getByRole("button", { name: "Request the fix alone" }).click();
-      await page.getByRole("heading", { name: /Ten minutes to arrival/ }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+      await page.getByRole("heading", { name: /Ten minutes to the first visit/ }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
     }
     if (route.startsWith("#/technical")) {
       await page.getByRole("button", { name: "Check both signatures" }).click();
