@@ -24,12 +24,12 @@ describe('ReceiptConsole operator journeys', () => {
   it('asks for a release decision before comparing the records', () => {
     render(<ReceiptConsole />);
     expect(screen.getByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
-    expect(screen.getByText(/A scheduling bug/)).toBeVisible();
+    expect(screen.getByText(/AI assistant that drafts software changes/)).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Review a protected change' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Hold for review' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Wait for review' }));
     expect(screen.getByText('Permission denied')).toBeVisible();
-    expect(screen.getByText('Permissions file changed')).toBeVisible();
-    expect(screen.getByText(/Who changed the file/)).toBeVisible();
+    expect(screen.getByText('The rules changed')).toBeVisible();
+    expect(screen.getByText(/Who changed the rules/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Download shift briefing' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Open the detailed release review' })).toHaveAttribute('href', '#/release-review');
   });
@@ -40,7 +40,7 @@ describe('ReceiptConsole operator journeys', () => {
     expect(screen.getByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Check signature' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
-    fireEvent.click(screen.getByRole('link', { name: 'Compare the ticket and original' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Check the original message' }));
     expect(
       await screen.findByRole('heading', { name: 'Can Maya rely on the ticket?' }),
     ).toBeVisible();

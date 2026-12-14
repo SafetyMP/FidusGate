@@ -1,15 +1,15 @@
 # GitHub Pages demo
 
-[Take the release lead’s seat](https://safetymp.github.io/FidusGate/#/case). Harbor Dispatch is fictional. Two crews are booked for one job. A scheduling fix also touches the permissions file.
+[Take the release lead’s seat](https://safetymp.github.io/FidusGate/#/case). Harbor Dispatch is fictional. Two crews are booked for one job. The scheduling fix also changes the rules for an AI assistant that drafts software changes.
 
-1. Choose **Ship both changes** or **Hold for review**. Compare your first call with what the ticket, journal and file history actually support.
+1. Choose **Use it now** or **Wait for review**. Compare the team’s message with the system’s answer and see what actually changed.
 2. Estimate the burden of holding the release. The slider assumes one four-minute call for each duplicate booking per shift. Treat this as a planning exercise. There is no measured benefit.
-3. Compare approval of an earlier version with approval of this version. Add the independent observer. The denial and reported execution now need investigation, even after approval. The observer never establishes who edited the file.
+3. Compare approval of an earlier version with approval of this version. Add a separate record showing that the system carried out the action it had refused. An approval cannot explain that discrepancy or establish who changed the rules.
 4. **Download shift briefing** for the current scenario and workload estimate. **Start over** resets the case. **Open the detailed release review** starts with the original packet, independent of the what-if controls.
 
 ## Follow the evidence
 
-Select **Compare the ticket and original**. In FG-1048, try forwarding the claim or comparing it with the archived decision. The comparison performs both signature checks in the browser. Send the decision record or check the file history to see how the next owner and open question change. The handoff includes the records used on that path. “Inspect the source records” offers all four documents and an optional adjacent request. The pilot worksheet compares ordinary logs, a standard export and signed receipts using illustrative costs.
+Select **Check the original message**. In FG-1048, try forwarding the claim or comparing it with the archived decision. The comparison performs both signature checks in the browser. Send the decision record or check the file history to see how the next owner and open question change. The handoff includes the records used on that path. “Inspect the source records” offers all four documents and an optional adjacent request. The pilot worksheet compares ordinary logs, a standard export and signed receipts using illustrative costs.
 
 The compact technical guide follows the selected evidence through the request, decision, signature and file history. Check both envelopes in Signature, then attach snapshots and download the comparison in File history. Stage and fixture links are shareable. The case handoff and economics choices persist while navigating the demo. A reload restores the addressed document and clears local checks and attachments back to the starting state.
 

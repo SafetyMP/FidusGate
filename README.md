@@ -1,16 +1,16 @@
 # FidusGate
 
-**A coding assistant was denied permission. The file changed anyway. Who needs to investigate before release?**
+**Two crews are heading to one customer. Would you use tonight’s software update to stop double bookings?**
 
-FidusGate helps a release lead compare the exact change under review with a policy decision, a human approval and an independent report of what ran. It produces a briefing the team can check, including what remains unknown and who can resolve it.
+The update also changes the rules for an AI assistant that drafts software changes. A teammate says the assistant had permission to change those rules. FidusGate compares that message with the original decision and what actually changed. It tells you which questions are still open and who can answer them.
 
-[**Make the release call**](https://safetymp.github.io/FidusGate/#/case) · [Review local records](docs/guides/protected-change-review.md) · [Run the gateway](docs/guides/getting-started.md) · [Documentation](docs/README.md)
+[**Try the decision**](https://safetymp.github.io/FidusGate/#/case) · [Review local records](docs/guides/protected-change-review.md) · [Run the gateway](docs/guides/getting-started.md) · [Documentation](docs/README.md)
 
 [![Fictional dispatch map with two crews booked for one job and a release decision](docs/assets/fg1048-case.png)](https://safetymp.github.io/FidusGate/#/case)
 
 ## Try the business case
 
-A scheduling fix could stop duplicate visits. It also changes a file that controls the assistant’s permissions. Play the release lead, estimate the work involved in another shift of manual checks and decide whether to trust a forwarded ticket. Then add a review and an independent observation. See why approval can settle one question while a denied request that ran needs separate investigation.
+Decide whether to wait and keep dispatchers on the phone for another shift. Estimate the work involved, then see how the decision changes when a second reviewer approves the update. What if a separate record says the system carried out an action it had refused? Download a briefing for the next shift with the questions to take to the software team.
 
 The scenario is fictional. The workload estimate uses illustrative assumptions. No tools run, no policy is evaluated and no release is authorized.
 

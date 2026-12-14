@@ -4,7 +4,7 @@ import { maya } from './maya';
 import { exportHandoff, type ReviewInput } from './review';
 import './business-case.css';
 
-type Call = 'Ship' | 'Hold';
+type Call = 'use' | 'wait';
 type Approval = 'missing' | 'stale' | 'current';
 
 function packet(approval: Approval, observed: boolean): ReviewInput {
@@ -75,61 +75,78 @@ function CallCost({ jobs, setJobs }: { jobs: number; setJobs: (jobs: number) => 
   );
 }
 
-function DispatchMap() {
+function DispatchMap({ call }: { call?: Call }) {
   return (
-    <figure className="harbor-map">
-      <figcaption>
-        Dispatch log <span>20:40 · Job 216</span>
-      </figcaption>
-      <svg
-        role="img"
-        aria-label="Crews A and B have the same 9 pm booking on Pier Road"
-        viewBox="0 0 400 182"
-      >
+    <section aria-label="Harbor Dispatch night shift" className="harbor-map">
+      <svg viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <pattern
-            id="street"
-            width="47"
-            height="35"
+            id="blocks"
             patternUnits="userSpaceOnUse"
-            patternTransform="rotate(-19)"
+            width="106"
+            height="62"
+            patternTransform="rotate(-14)"
           >
-            <rect width="45" height="33" fill="#492e4d" rx="3" />
+            <rect width="102" height="57" rx="4" fill="#382541" />
+            <path
+              d="M4 5h32v11H19v14H4z M44 4h21v46H44zM71 4h25v19H71zM71 29h25v20H71zM4 36h32v13H4z"
+              fill="#442d4d"
+            />
           </pattern>
+          <pattern id="waves" patternUnits="userSpaceOnUse" width="46" height="13">
+            <path d="M0 3q11 6 23 0t23 0" fill="none" stroke="#654465" strokeWidth="1.5" />
+          </pattern>
+          <path
+            id="water"
+            d="M-1 340L142 304 164 336 270 307 284 322 334 306 350 320 454 288 465 308 609 269 622 290 659 280 676 299 807 263 831 274 1001 225V361H-1Z"
+          />
         </defs>
-        <rect width="400" height="182" fill="url(#street)" />
+        <rect width="1000" height="360" fill="url(#blocks)" />
+        <g fill="none" stroke="#6b4c76" strokeWidth="3" vectorEffect="non-scaling-stroke">
+          <path d="M-5 246 228 187 269 246 430 206 391 133 577 87 627 171 777 137 847 242 1000 202" />
+          <path d="M40 0 168 260 323 221 361 295 754 193 765 220 930 178 990 275" />
+          <path d="M0 118 475 0 M99 321 477 229 503 269 680 223 597 0 M843 0 927 179 M0 291 408 187" />
+          <path d="M222 -3 285 113 350 97 419 260 M749 0 769 49 618 86 583 8 M432 283 1000 132" />
+        </g>
         <path
-          fill="#170e20"
-          d="M292 0h108v182h-69l-24-31 37-13-7-18-31 12-8-21 32-11-7-19-38 14-9-25 20-8-10-27 16-6z"
+          fill="#4d3758"
+          stroke="#82648c"
+          strokeWidth="3"
+          d="M318 23 385 8 399 40 334 56Z M111 176 174 160 184 191 128 205Z M737 268 792 253 831 311 767 340Z"
         />
-        <g fill="none" stroke="#996e9f" strokeWidth="2" opacity=".7">
-          <path d="m0 103 300-101M128 0l64 182M0 169l319-110M25 0l63 182" />
-        </g>
-        <g fill="none" strokeWidth="4" strokeLinejoin="round">
-          <path stroke="#ff6466" d="M69 42l64-22 24 70 59-20 10 29" />
-          <path stroke="#ffd092" strokeDasharray="8 4" d="M89 145l53-18 11 31 92-32-11-31" />
-        </g>
-        <g textAnchor="middle" fontSize="14" fontWeight="700" fill="#170e20">
-          <circle cx="69" cy="42" r="16" fill="#ff6466" />
-          <text x="69" y="47">
-            A
-          </text>
-          <circle cx="89" cy="145" r="16" fill="#ffd092" />
-          <text x="89" y="150">
-            B
-          </text>
-          <rect x="170" y="15" width="132" height="35" fill="white" rx="5" />
-          <text x="236" y="37">
-            21:00 · Pier Rd
-          </text>
-          <path fill="white" d="M214 82a16 16 0 1 1 32 0q0 9-16 23-16-14-16-23" />
-          <circle cx="230" cy="82" r="6" />
+        <use href="#water" fill="#120e22" />
+        <use href="#water" fill="url(#waves)" opacity=".46" />
+        <g fill="none" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
+          <path
+            vectorEffect="non-scaling-stroke"
+            stroke="#ff6669"
+            d="M160 255 323 221 340 253 447 226 462 253 500 241"
+          />
+          <path
+            vectorEffect="non-scaling-stroke"
+            stroke="#ffd496"
+            strokeDasharray="10 8"
+            d="M840 232 747 253 698 158 627 171 641 201 500 241"
+          />
         </g>
       </svg>
-      <div>
-        Duplicate booking <strong>Call crews to confirm</strong>
+      <div className="harbor-title">
+        <div>
+          <p className="harbor-eyebrow">Harbor Dispatch · Fictional night shift</p>
+          <h1>
+            Two crews. <span>One job.</span>
+          </h1>
+        </div>
+        <span className="harbor-clock">20:40 · Night shift</span>
       </div>
-    </figure>
+      <span className="harbor-crew crew-a">Crew A</span>
+      <span className="harbor-crew crew-b">Crew B</span>
+      <div className="harbor-pin">
+        <span>{call ? 'Call both crews' : 'Double booking'}</span>
+        <strong>Pier Rd · 21:00</strong>
+      </div>
+      <span className="harbor-wharf">South harbor</span>
+    </section>
   );
 }
 
@@ -143,13 +160,39 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
   const status = (id: (typeof handoff.claims)[number]['id']) =>
     handoff.claims.find((c) => c.id === id)?.status;
   const approved = status('approval') === 'supported';
+  const decision = status('allow') === 'contradicted' ? 'Permission denied' : 'Check decision';
+  const effect = status('change') === 'supported' ? 'The rules changed' : 'Check history';
+  const advice = handoff.followUp
+    ? 'Ask the security team to investigate'
+    : approved
+      ? 'A second person approved this update'
+      : 'Ask a second person to review this update';
+  const approvalText = approved
+    ? 'A second reviewer approved this version. That doesn’t explain who changed the rules.'
+    : approval === 'stale'
+      ? 'The approval covers an earlier version only.'
+      : 'There’s no record of a second person approving this update.';
+  const observation = handoff.followUp
+    ? 'A separate record says the system carried out the action it had refused. Check why the records disagree.'
+    : 'We know the system said no. We don’t know whether it carried out the action anyway.';
+  const attribution =
+    'Who changed the rules? Ask the software team to trace the change before blaming the assistant.';
+  const next =
+    'Ask the software team if they can fix duplicate bookings separately while someone checks the rule change.';
   const note = [
     'Harbor Dispatch · Fictional shift briefing',
-    'Dispatch team — keep calling crews to catch duplicate bookings until the fix ships.',
-    `Illustrative workload per shift — ${jobs} calls × 4 minutes = ${jobs * 4} dispatcher minutes. Actual savings remain unknown.`,
-    'Release team — can the scheduling fix go through review separately from the permissions change?',
-    ...(approval === 'stale' ? ['Review 83 covers the prior version only.'] : []),
+    'Keep calling crews to catch duplicate bookings until the scheduling fix is in use.',
+    `Example workload per shift — ${jobs} calls × 4 minutes = ${jobs * 4} dispatcher minutes. Actual savings remain unknown.`,
+    next,
     '',
+    'The update also changes the rules for an AI assistant that drafts software changes.',
+    `The assistant asked to change its own rules. ${decision}. ${effect}.`,
+    `${advice}.`,
+    approvalText,
+    observation,
+    ...(status('attribution') !== 'supported' ? [attribution] : []),
+    '',
+    'Technical records for the software team',
     handoffNote(handoff),
   ].join('\n');
 
@@ -163,88 +206,85 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
 
   return (
     <article className="harbor" data-case-opening="fidus">
-      <div className="harbor-intro">
-        <p className="harbor-eyebrow">Harbor Dispatch · Fictional night shift</p>
-        <h1>
-          Two crews. <span>One job.</span>
-        </h1>
-        <p>
-          A scheduling bug sends two crews to one customer. Tonight’s fix also changes the file that
-          sets a coding assistant’s permissions.
-        </p>
-        <DispatchMap />
-        {call && <CallCost jobs={jobs} setJobs={setJobs} />}
-      </div>
+      <DispatchMap call={call} />
       <section className="harbor-slip" aria-labelledby="harbor-call">
         <div className="harbor-bar">
-          <span>Maya · Release lead</span>
+          <span>Job 216 · One customer booked twice</span>
           {call ? (
             <button type="button" onClick={() => choose()}>
               Start over
             </button>
           ) : (
-            <span>Change #{maya.scope.pr}</span>
+            <span>You decide · Update #{maya.scope.pr}</span>
           )}
         </div>
-        <h2 tabIndex={-1} ref={heading} id="harbor-call">
-          {call
-            ? call === 'Ship'
-              ? 'The ticket conflicts with the record.'
-              : 'What would lift the hold?'
-            : 'Would you release the fix?'}
-        </h2>
+        <div className="harbor-lead">
+          <h2 tabIndex={-1} ref={heading} id="harbor-call">
+            {call
+              ? call === 'use'
+                ? 'The team was mistaken.'
+                : 'You caught a mistake.'
+              : 'Use the update tonight?'}
+          </h2>
+          {!call ? (
+            <p>
+              Tonight’s update could stop double bookings. It also changes the rules for an AI
+              assistant that drafts software changes.
+            </p>
+          ) : (
+            <p>
+              {call === 'use'
+                ? 'You could prevent repeat visits, but you’d also accept a rule change based on a mistaken message.'
+                : 'Dispatchers must keep calling crews. You’ve bought time to check the rule change.'}{' '}
+              {next}
+            </p>
+          )}
+        </div>
         {!call ? (
           <>
-            <p>You’re Maya. A teammate sends this ticket.</p>
             <blockquote>
-              <cite>Forwarded · {maya.scope.request}</cite>
-              “The assistant had permission to edit the policy file. We’re good to go.”
+              <cite>From the software team</cite>
+              “The assistant had permission to change its own rules. We’re good to go.”
             </blockquote>
-            <p>
-              Wait and dispatchers must call crews to prevent repeat visits. Release now and you’re
-              trusting the ticket. Check your call with FidusGate.
-            </p>
-            <div className="harbor-actions">
-              <button type="button" onClick={() => choose('Ship')}>
-                Ship both changes
-              </button>
-              <button type="button" onClick={() => choose('Hold')}>
-                Hold for review
-              </button>
+            <div className="harbor-choice">
+              <p>
+                If you wait, dispatchers must call crews to prevent repeat visits. Make a choice,
+                then check the team’s claim with FidusGate.
+              </p>
+              <div className="harbor-actions">
+                <button type="button" onClick={() => choose('use')}>
+                  Use it now
+                </button>
+                <button type="button" onClick={() => choose('wait')}>
+                  Wait for review
+                </button>
+              </div>
             </div>
-            <small>Simulation only. No tools run and nothing ships.</small>
+            <small>Practice only. Your choice won’t change any software.</small>
           </>
         ) : (
           <>
-            <p>
-              {call === 'Ship'
-                ? 'You’d ship a disputed permissions change along with the fix. Ask for a separate review so the fix can move ahead on its own.'
-                : 'Dispatchers keep calling crews. Ask whether the scheduling fix can be reviewed separately.'}
-            </p>
             <dl>
               <div>
-                <dt>Ticket</dt>
-                <dd>Permission claimed</dd>
+                <dt>Team message</dt>
+                <dd>Permission granted</dd>
               </div>
               <div>
-                <dt>Policy journal</dt>
-                <dd>
-                  {status('allow') === 'contradicted' ? 'Permission denied' : 'Check decision'}
-                </dd>
+                <dt>System’s answer</dt>
+                <dd>{decision}</dd>
               </div>
               <div>
-                <dt>File history</dt>
-                <dd>
-                  {status('change') === 'supported' ? 'Permissions file changed' : 'Check history'}
-                </dd>
+                <dt>What happened</dt>
+                <dd>{effect}</dd>
               </div>
             </dl>
+            <CallCost jobs={jobs} setJobs={setJobs} />
             <fieldset>
               <legend>What if more records arrive?</legend>
               <label>
-                Independent review
+                Second reviewer
                 <select value={approval} onChange={(e) => setApproval(e.target.value as Approval)}>
-                  <option value="missing">None on file</option>
+                  <option value="missing">No approval on file</option>
                   <option value="stale">Earlier version approved</option>
                   <option value="current">This version approved</option>
                 </select>
@@ -255,31 +295,19 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
                   checked={observed}
                   onChange={(e) => setObserved(e.target.checked)}
                 />{' '}
-                Independent observer saw this request run
+                A separate record shows the system carried out the assistant’s request
               </label>
             </fieldset>
-            <div className="harbor-advice" aria-live="polite" aria-atomic="true">
-              <strong>
-                {handoff.followUp
-                  ? 'Escalate to platform security'
-                  : approved
-                    ? 'Approval recorded. Authorship still open.'
-                    : 'Request review of this version'}
-              </strong>
-              <p>
-                {approved
-                  ? 'Review 83 covers this version.'
-                  : approval === 'stale'
-                    ? 'Review 83 covers an earlier version only.'
-                    : 'There’s no independent approval on file.'}{' '}
-                {handoff.followUp ?? 'We still don’t know if the request ran.'}
-              </p>
-              {status('attribution') !== 'supported' && (
-                <p>
-                  Who changed the file? Ask engineering to link the request to the edit before
-                  naming anyone.
-                </p>
-              )}
+            <div
+              className="harbor-advice"
+              data-investigate={Boolean(handoff.followUp)}
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <strong>{advice}</strong>
+              <p>{approvalText}</p>
+              <p>{observation}</p>
+              {status('attribution') !== 'supported' && <p>{attribution}</p>}
             </div>
             <a
               className="harbor-download"
@@ -288,12 +316,14 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
             >
               Download shift briefing
             </a>
-            <small>Maya makes the release decision. No release approval is issued here.</small>
+            <small>
+              You decide whether to use the update. FidusGate only reports what the records show.
+            </small>
           </>
         )}
       </section>
       <footer>
-        <a href={investigationHref}>Compare the ticket and original</a>
+        <a href={investigationHref}>Check the original message</a>
         <a href="#/release-review?view=engineering">Find the missing records</a>
         <a href="#/release-review">Open the detailed release review</a>
       </footer>
