@@ -1,6 +1,6 @@
 # GitHub Pages demo
 
-[Take the release lead’s seat](https://safetymp.github.io/FidusGate/#/case). Harbor Dispatch is fictional. Two crews are booked for one job. The scheduling fix also changes the rules for an AI assistant that drafts software changes.
+[Take Maya’s seat as operations director](https://safetymp.github.io/FidusGate/#/case). Harbor Dispatch is fictional. Two crews are booked for one job. The scheduling fix also changes the rules for an AI assistant that drafts software changes.
 
 ![Fictional dispatch map with two crews booked for one job and a release decision](../assets/fg1048-case.png)
 

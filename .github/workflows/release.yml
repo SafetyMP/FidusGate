@@ -60,7 +60,7 @@ jobs:
           test ! -e fidusgate-dist/database-seed-data/templates/test-keys.json
           
           # Copy governance and config assets
-          cp policy.cedar fidusgate-dist/
+          cp policy.cedar policy.cedarschema fidusgate-dist/
           cp protect-mcp.config.json fidusgate-dist/
           cp README.md fidusgate-dist/
           cp CLAUDE.md fidusgate-dist/
@@ -70,6 +70,11 @@ jobs:
           tar -czf fidusgate-release-dist.tar.gz fidusgate-dist
           zip -r fidusgate-release-dist.zip fidusgate-dist
           
+          # Verify the files that the packaged validator and gateway read together.
+          for input in policy.cedar policy.cedarschema protect-mcp.config.json scripts/cedar-validate.sh; do
+            tar -xOzf fidusgate-release-dist.tar.gz "fidusgate-dist/$input" | cmp "$input" -
+            unzip -p fidusgate-release-dist.zip "fidusgate-dist/$input" | cmp "$input" -
+          done
           echo "✅ Release packaging complete!"
 
       # ------------------------------------------

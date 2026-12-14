@@ -17,6 +17,10 @@ The browser exercise verifies synthetic signatures locally with Web Crypto. It n
 | Record | [Signing and verification](packages/crypto-utils/src/index.ts) handle receipt integrity. The [database package](packages/database/src/index.ts) supports local JSON and PostgreSQL. |
 | Inspect | The [connected console](apps/admin-dashboard/src/connected/) uses the [gateway API](apps/secure-gateway/src/index.ts) to inspect decisions. For an independent review, [import local evidence](docs/guides/protected-change-review.md) and trace the [revision checks](apps/admin-dashboard/src/demo/release-review/review.ts). |
 
+## Policy files
+
+Keep [the policy](policy.cedar), [its schema](policy.cedarschema) and [gateway configuration](protect-mcp.config.json) together. The [validator](scripts/cedar-validate.sh) reads the policy and schema from the root. With the Cedar CLI installed, run `REQUIRE_CEDAR_CLI=true ./scripts/cedar-validate.sh` to require validation.
+
 ## Build and test
 
 Use Node.js 22 and npm 10.9.2 in a fresh checkout. These checks build the gateway and test the signing library and dashboard without Docker.
