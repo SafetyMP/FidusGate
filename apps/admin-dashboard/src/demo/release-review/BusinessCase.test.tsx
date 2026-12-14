@@ -11,7 +11,7 @@ it('reconciles the records, routes work and retires the handoff on changed facts
     expect(screen.getByText(`${n} open ${n === 1 ? 'question' : 'questions'}.`)).toBeVisible();
   expect(screen.getByText(/People set its limits/)).toBeVisible();
   expect(screen.getByText(/bundled the fix with new rules/)).toBeVisible();
-  press('Use it now');
+  press('Trust the team');
   count(5);
   press('Check ALT-42');
   count(5);
@@ -61,10 +61,48 @@ it('reconciles the records, routes work and retires the handoff on changed facts
   expect(screen.getByText(/records don’t identify who changed/)).toBeVisible();
   fireEvent.change(approval, { target: { value: 'stale' } });
   expect(screen.queryByText(/Get fresh approval/)).toBeNull();
-  press('Receipt only');
+  press('Team’s copy');
   count(5);
   expect(screen.getByRole('checkbox')).not.toBeChecked();
   press('Start over');
   expect(screen.queryByRole('slider')).toBeNull();
   expect(document.querySelector('a[download],input[type="file"]')).toBeNull();
+});
+
+it('compares decisions on the same dispute and never transfers the original approval', () => {
+  render(<BusinessCase />);
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  press('Separate the decisions');
+  expect(screen.queryByLabelText('Morning proposal')).toBeNull();
+  press('Check FG-1048');
+  const proposal = screen.getByRole('combobox', { name: 'Morning proposal' });
+  expect(screen.getByText('Maya can consider the fix alone')).toBeVisible();
+  press('Trust the team');
+  expect(screen.getByText('One disputed change would go live')).toBeVisible();
+  press('Hold both changes');
+  expect(screen.getByText('Ready but delayed')).toBeVisible();
+  fireEvent.change(proposal, { target: { value: 'old' } });
+  expect(screen.getByText('Neither change is ready')).toBeVisible();
+  press('Separate the decisions');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Second reviewer' }), {
+    target: { value: 'current' },
+  });
+  expect(screen.getByText(/Yesterday’s approval covered different work/)).toBeVisible();
+  fireEvent.change(proposal, { target: { value: 'bundled' } });
+  expect(screen.getByText(/new proposal still changes/)).toBeVisible();
+  fireEvent.click(screen.getByRole('checkbox'));
+  press('Leave it with dispatch');
+  press('Brief the next dispatcher');
+  expect(screen.getByText(/Nobody qualified/)).toBeVisible();
+  press('Assign security');
+  expect(screen.queryByText(/Nobody qualified/)).toBeNull();
+  expect(screen.getByText('Security assigned')).toBeVisible();
+  press('Brief the next dispatcher');
+  expect(screen.getByText(/Security has the conflict/)).toBeVisible();
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.queryByText(/Security has the conflict/)).toBeNull();
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.getByText('Needs an owner')).toBeVisible();
+  press('Team’s copy');
+  expect(screen.queryByLabelText('Morning proposal')).toBeNull();
 });

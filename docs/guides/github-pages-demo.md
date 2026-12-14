@@ -2,10 +2,12 @@
 
 [Take the release lead’s seat](https://safetymp.github.io/FidusGate/#/case). Harbor Dispatch is fictional. Two crews are booked for one job. The scheduling fix also changes the rules for an AI assistant that drafts software changes.
 
-1. Choose **Use it now** or **Wait for review**. With only a receipt, five questions remain. Try **Check ALT-42**, then **Check FG-1048**. Only the matching record establishes the denial for this update.
+1. Choose **Trust the team**, **Hold both changes** or **Separate the decisions**. With only a receipt, five questions remain. Try **Check ALT-42**, then **Check FG-1048**. Only the matching record establishes the denial for this update.
 2. Open **Technical · Inspect signatures**. Compare the forwarded copy, change **Decision copy** to the original, and run the check again. **Return to dispatch review** preserves the business choices.
-3. Adjust the workload estimate. Assume one four-minute call per duplicate booking. Change the approval version and add a separate record showing the system carried out the refused action. A second approval cannot explain that discrepancy or establish who changed the rules.
-4. Select **Brief the next dispatcher**. Compare both routes. Crew A can reach Pier Road or Hill Street on time. If A goes to Pier Road, dispatch must call Hill Street about a 15-minute delay. If B goes to Pier Road, that customer waits eight minutes. Try both customer replies and switch crews if a delay is unacceptable. Compare waiting on both changes with requesting the scheduling fix alone. Changing evidence or workload clears the previous briefing. **Start over** resets the dispatch choices.
+3. Change the approval version and add a separate record showing the system carried out the refused action. A second approval cannot explain that discrepancy or establish who changed the rules.
+4. Leave the discrepancy with dispatch. Then assign security and compare the handoffs. The investigator still needs to reconcile the records.
+5. Change the **Morning proposal** and replay all three decisions. A separate fix requires its own approval. A blanket hold can delay a separately reviewed fix. It makes no difference if the proposed fix still changes the rules. This second proposal is a fictional comparison. It changes no records from the original update.
+6. Return to tonight’s customer problem. Adjust the workload estimate. Assume one four-minute call per duplicate booking. Select **Brief the next dispatcher**. Compare both routes. Crew A can reach Pier Road or Hill Street on time. If A goes to Pier Road, dispatch must call Hill Street about a 15-minute delay. If B goes to Pier Road, that customer waits eight minutes. Try both customer replies and switch crews if a delay is unacceptable. Compare waiting on both changes with requesting the scheduling fix alone. Changing evidence or workload clears the previous briefing. **Start over** resets the dispatch choices.
 
 ## How to judge the result
 
