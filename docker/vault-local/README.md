@@ -9,7 +9,7 @@ Recreating this in-memory server loses Transit keys and configuration. Receipts 
 A cold build needs Docker Compose with BuildKit, network access for public dependencies, several minutes and several gigabytes of free space. Run from the repository root.
 
 ```sh
-FIDUSGATE_LOCAL_VAULT=1 docker compose -f docker-compose.yml -f docker-compose.vault-local.yml up -d --build vault
+FIDUSGATE_LOCAL_VAULT=1 docker compose -f docker-compose.yml -f docker/vault-local/docker-compose.vault-local.yml up -d --build vault
 ```
 
 The explicit override and build flag select the separate local tag. To return to the vendor executable, run `docker compose up -d --build vault` without the override. Run `bash scripts/vault-init.sh` once after starting either fresh development server.

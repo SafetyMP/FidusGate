@@ -5,7 +5,7 @@
 !package-lock.json
 !tsconfig.json
 !turbo.json
-!tools/release-npm/package.json
+!scripts/release-npm/package.json
 !policy.cedar
 !policy.cedarschema
 !protect-mcp.config.json

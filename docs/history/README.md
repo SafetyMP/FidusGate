@@ -12,4 +12,5 @@ These records capture earlier plans and interfaces. For current setup and scope,
 ## Retired interfaces and tooling
 
 - [Original console redesign](console-redesign.md) and [archived screenshots](assets/)
+- [Site delivery integration record](evidence/site-delivery/wp-001-002-integration.json)
 - [Previous development harness](harness-v4/), retained for provenance only

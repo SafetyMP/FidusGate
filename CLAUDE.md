@@ -1,6 +1,6 @@
 # FidusGate agent entry point
 
-Read [AGENTS.md](AGENTS.md) for the repository contract, commands, source map, and fail-closed requirements. [Getting started](docs/guides/getting-started.md) covers the local gateway-connected console; [llms.txt](llms.txt) is a short documentation index.
+Read [AGENTS.md](AGENTS.md) for the repository contract, commands, source map, and fail-closed requirements. [Getting started](docs/guides/getting-started.md) covers the local gateway-connected console; [llms.txt](docs/llms.txt) is a short documentation index.
 
 FidusGate helps operators inspect MCP tool-call decisions, understand their reasons, and verify signed receipts. The [public demo](https://safetymp.github.io/FidusGate/) uses synthetic data and browser verification. The connected console reads its configured gateway. Neither a valid signature nor an intact receipt chain proves that a tool executed or that its issuer is trustworthy.
 

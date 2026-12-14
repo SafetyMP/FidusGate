@@ -116,4 +116,4 @@ The Vite proxy can target nondefault local ports with `FIDUSGATE_API_TARGET` and
 - [Architecture](../reference/architecture.md): source map, receipt semantics, and enforcement boundaries.
 - [Static demo build](github-pages-demo.md): build and preview the browser-only experience.
 - [Contributing](../../.github/CONTRIBUTING.md): appropriate checks and pull request expectations.
-- [Security policy](../../SECURITY.md): private vulnerability reports.
+- [Security policy](../../.github/SECURITY.md): private vulnerability reports.

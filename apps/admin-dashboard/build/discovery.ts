@@ -63,21 +63,25 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
     <script type="application/ld+json">${JSON.stringify(structuredData)}</script>`,
     overview: `<main>
       <h1>Who sets the AI’s limits?</h1>
-      <p>Two crews are heading to one customer. Tonight’s update could prevent double bookings. It also changes the rules for an AI assistant that drafts software changes.</p>
+      <p>In this fictional case, two crews are heading to one customer. Tonight’s update could prevent double bookings. It also changes the rules for an AI assistant that drafts software changes.</p>
       <p><a href="${DEMO_URL}#/case">Take Maya’s seat</a></p>
-      <h2>Review what the records support</h2>
-      <p>Separate the recorded request and policy decision from human approval, independent execution evidence, and the observed repository change. Prepare a handoff that names unresolved questions. Use the same workflow for the exact candidate revision with local GitHub and decision records. This read-only pilot requires JavaScript, not a gateway.</p>
-      <p>The browser-only demo does not connect an agent, evaluate Cedar, or execute tools. Imported evidence stays in your browser; the review does not authenticate its sources or decide whether to release. A valid signature does not establish issuer trust or prove execution.</p>
-      <p><a href="${REPOSITORY_URL}/blob/main/docs/guides/protected-change-review.md">Technical documentation</a></p>
-      <h2>Run the gateway-connected console</h2>
-      <p>The connected console uses gateway records and role-scoped development sessions. It includes Decisions, Policy playground, Receipt verifier, Transactions, Governance, Forensics, and Sandbox workspaces.</p>
-      <ul>
-        <li><a href="${REPOSITORY_URL}">Source code and project overview</a></li>
-        <li><a href="${REPOSITORY_URL}/blob/main/docs/guides/getting-started.md">Local setup guide</a></li>
-        <li><a href="${REPOSITORY_URL}/blob/main/docs/README.md">Documentation</a></li>
-        <li><a href="${REPOSITORY_URL}/blob/main/SECURITY.md">Security scope and vulnerability reporting</a></li>
-        <li><a href="${DEMO_URL}llms.txt">Documentation index for agents</a></li>
-      </ul>
+      <p>Maya can trust the team, hold the update or ask for a separate decision on the fix. See when waiting delays useful work and who investigates if the records disagree.</p>
+      <details>
+        <summary>Technical review and developer resources</summary>
+        <h2>Review what the records support</h2>
+        <p>Separate the recorded request and policy decision from human approval, independent execution evidence, and the observed repository change. Prepare a handoff that names unresolved questions. Use the same workflow for the exact candidate revision with local GitHub and decision records. This read-only pilot requires JavaScript, not a gateway.</p>
+        <p>The browser-only demo does not connect an agent, evaluate Cedar, or execute tools. Imported evidence stays in your browser; the review does not authenticate its sources or decide whether to release. A valid signature does not establish issuer trust or prove execution.</p>
+        <p><a href="${REPOSITORY_URL}/blob/main/docs/guides/protected-change-review.md">Technical documentation</a></p>
+        <h2>Run the gateway-connected console</h2>
+        <p>The connected console uses gateway records and role-scoped development sessions. It includes Decisions, Policy playground, Receipt verifier, Transactions, Governance, Forensics, and Sandbox workspaces.</p>
+        <ul>
+          <li><a href="${REPOSITORY_URL}">Source code and project overview</a></li>
+          <li><a href="${REPOSITORY_URL}/blob/main/docs/guides/getting-started.md">Local setup guide</a></li>
+          <li><a href="${REPOSITORY_URL}/blob/main/docs/README.md">Documentation</a></li>
+          <li><a href="${REPOSITORY_URL}/blob/main/.github/SECURITY.md">Security scope and vulnerability reporting</a></li>
+          <li><a href="${DEMO_URL}llms.txt">Documentation index for agents</a></li>
+        </ul>
+      </details>
     </main>`,
   };
 }
@@ -111,7 +115,10 @@ export function discoveryPlugin(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'llms.txt',
-        source: readFileSync(fileURLToPath(new URL('../../../llms.txt', import.meta.url)), 'utf8'),
+        source: readFileSync(
+          fileURLToPath(new URL('../../../docs/llms.txt', import.meta.url)),
+          'utf8',
+        ),
       });
       this.emitFile({
         type: 'asset',

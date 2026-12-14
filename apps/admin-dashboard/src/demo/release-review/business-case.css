@@ -704,3 +704,52 @@
     padding: 0.55rem 0.15rem;
   }
 }
+
+.harbor-source {
+  border-top: 1px dashed #906789;
+  padding-top: 1rem;
+  margin-top: 1.1rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.harbor-source header,
+.harbor-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.harbor-source a {
+  color: #ffd49e;
+  text-underline-offset: 0.22em;
+  text-decoration: underline;
+}
+.harbor-source a:hover {
+  color: #fff;
+}
+.harbor-values {
+  padding: 0.75rem 0.9rem;
+  margin: 0.8rem 0 1rem;
+  background: #3a223f;
+  color: #ffbdb8;
+  border-left: 3px solid #ff8380;
+}
+.harbor-source code {
+  font:
+    0.94rem / 1.5 ui-monospace,
+    monospace;
+}
+.harbor-code {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1.25rem 2rem;
+}
+.harbor .harbor-source p {
+  margin: 0.4rem 0;
+}
+.harbor .harbor-source .harbor-review-source {
+  border-top: 1px solid #6b486d;
+  margin: 0.9rem 0 0;
+  padding-top: 0.75rem;
+}

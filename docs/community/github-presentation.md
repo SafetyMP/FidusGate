@@ -16,7 +16,7 @@ Use terms that describe implemented functionality. Avoid claims of universal pro
 
 The [Pages workflow](../../.github/workflows/pages.yml) publishes the browser-only demo from `main`. Its build provides a descriptive title, description, canonical URL, social metadata, structured project information, and a static overview with ordinary links before JavaScript runs. The connected console receives `noindex` metadata and no public-demo canonical. `noindex` is a crawler hint, never an access control.
 
-The demo artifact includes a sitemap and an `llms.txt` navigation index sourced from the repository root. Keep the [root index](../../llms.txt) concise and link to canonical documentation. `llms.txt` is supplemental navigation for tools that choose to use it, not a recognized guarantee of agent ingestion or search indexing. `AGENTS.md` describes contribution rules, not instructions to bypass a reader's own authority boundaries.
+The demo artifact includes a sitemap and an `llms.txt` navigation index sourced from the documentation folder. Keep the [source index](../llms.txt) concise and link to canonical documentation. `llms.txt` is supplemental navigation for tools that choose to use it, not a recognized guarantee of agent ingestion or search indexing. `AGENTS.md` describes contribution rules, not instructions to bypass a reader's own authority boundaries.
 
 GitHub project Pages lives under `/FidusGate/`. A `robots.txt` placed there would not govern the origin; only `https://safetymp.github.io/robots.txt` can do that. This repository does not control that origin-level file. Do not publish a misleading project-level robots file or add synthetic per-tab sitemap URLs for views without routes. Search Console submission requires a verified site owner; no indexing, ranking, or rich-result claim follows from a build.
 
@@ -24,7 +24,7 @@ Reference: Google's [JavaScript SEO guidance](https://developers.google.com/sear
 
 ## Screenshots and social card
 
-The README opens with the FG-1048 business case using synthetic records. [Asset provenance](../assets/README.md) distinguishes current captures from retained older screenshots.
+The [repository README](../../README.md) opens with the gateway implementation and links once to the fictional dispatch simulation. Keep the screenshots and walkthrough in the [Pages guide](../guides/github-pages-demo.md). [Asset provenance](../assets/README.md) distinguishes current captures from retained older screenshots.
 
 To capture the static demo locally, first build and preview it using the [Pages guide](../guides/github-pages-demo.md), then run:
 

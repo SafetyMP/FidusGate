@@ -26,7 +26,7 @@ FidusGate is an Apache-2.0 reference implementation, not a production-hardened s
 ## Contribute and review
 
 - [Contributing](https://github.com/SafetyMP/FidusGate/blob/main/.github/CONTRIBUTING.md): setup, safe tests, and pull requests
-- [Security policy](https://github.com/SafetyMP/FidusGate/blob/main/SECURITY.md): private vulnerability reports and support scope
+- [Security policy](https://github.com/SafetyMP/FidusGate/blob/main/.github/SECURITY.md): private vulnerability reports and support scope
 - [Support](https://github.com/SafetyMP/FidusGate/blob/main/.github/SUPPORT.md): public troubleshooting routes
 - [Copilot instructions](https://github.com/SafetyMP/FidusGate/blob/main/.github/copilot-instructions.md): coding conventions and source links
 - [Code review skill](https://github.com/SafetyMP/FidusGate/blob/main/.github/skills/code-review/SKILL.md): repository review guidance

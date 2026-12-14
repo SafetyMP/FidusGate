@@ -38,7 +38,12 @@ describe('mode-specific discovery HTML', () => {
     const root = document.getElementById('root');
     expect(root?.querySelector('h1')?.textContent).toBe('Who sets the AI’s limits?');
     expect(root?.querySelector('a')?.getAttribute('href')).toBe(`${DEMO_URL}#/case`);
-    expect(root?.textContent).toContain('candidate revision');
+    const technical = root?.querySelector('details');
+    expect(technical?.open).toBe(false);
+    expect(technical?.textContent).toContain('candidate revision');
+    expect(
+      technical?.querySelector(`a[href="${REPOSITORY_URL}/blob/main/.github/SECURITY.md"]`),
+    ).not.toBeNull();
     expect(root?.textContent).toContain(
       'does not connect an agent, evaluate Cedar, or execute tools',
     );

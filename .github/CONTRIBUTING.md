@@ -2,7 +2,7 @@
 
 Help make tool-call decisions understandable and receipts independently checkable. FidusGate is a reference MCP gateway with a receipt-first console, not a production security product. Start with the [product direction](../docs/product/scope.md) and [documentation index](../docs/README.md).
 
-Use [GitHub Issues](https://github.com/SafetyMP/FidusGate/issues/new/choose) for reproducible bugs, documentation gaps, or feature proposals. Report undisclosed vulnerabilities privately through [SECURITY.md](../SECURITY.md). Follow the [code of conduct](CODE_OF_CONDUCT.md).
+Use [GitHub Issues](https://github.com/SafetyMP/FidusGate/issues/new/choose) for reproducible bugs, documentation gaps, or feature proposals. Report undisclosed vulnerabilities privately through [SECURITY.md](SECURITY.md). Follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Set up a development checkout
 

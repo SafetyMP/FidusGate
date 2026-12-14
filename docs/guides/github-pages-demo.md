@@ -2,6 +2,8 @@
 
 [Take the release lead’s seat](https://safetymp.github.io/FidusGate/#/case). Harbor Dispatch is fictional. Two crews are booked for one job. The scheduling fix also changes the rules for an AI assistant that drafts software changes.
 
+![Fictional dispatch map with two crews booked for one job and a release decision](../assets/fg1048-case.png)
+
 1. Choose **Trust the team**, **Hold both changes** or **Separate the decisions**. With only a receipt, five questions remain. Try **Check ALT-42**, then **Check FG-1048**. Only the matching record establishes the denial for this update.
 2. Open **Technical · Inspect signatures**. Compare the forwarded copy, change **Decision copy** to the original, and run the check again. **Return to dispatch review** preserves the business choices.
 3. Change the approval version and add a separate record showing the system carried out the refused action. A second approval cannot explain that discrepancy or establish who changed the rules.
@@ -12,6 +14,12 @@
 ## How to judge the result
 
 Dispatch can measure time spent calling crews and minutes customers wait. Use those measures for the scheduling fix. For FidusGate, give both review teams the same disputed updates. Compare the time to find the right investigator and count any conflicts each team misses. Keep the usual review if it works as well. [SafetyMP explains how a denied request changed the design](https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/fidus.md).
+
+## Trace the developer check
+
+Inside **Technical · Inspect signatures**, follow the `FG-1048` links to [the browser verifier](../../apps/admin-dashboard/src/demo/index.ts), [the conflict rule](../../apps/admin-dashboard/src/demo/receiptClaims.ts) and [its tests](../../apps/admin-dashboard/src/demo/index.test.ts). The forwarded copy flips the decision without re-signing. A failed allow and a valid archived denial for the protected write must share the same signature to produce `conflictingCopies = true`. Selecting the original compares one document with itself. An unavailable check leaves the finding unchecked.
+
+The [gateway](../../apps/secure-gateway/src/mcp-server.ts) and [crypto utilities](../../packages/crypto-utils/src/index.ts) run separately. This exercise uses Web Crypto with a public fixture key. The [release review](../../apps/admin-dashboard/src/demo/release-review/review.ts) checks independent evidence for the specific request and revision. The browser signature result alone cannot establish tool execution or who changed a file.
 
 ## Separate technical workspaces
 
@@ -69,4 +77,4 @@ The workflow follows GitHub's [custom Pages workflow documentation](https://docs
 
 ## Search and agent discovery
 
-Only the public demo build includes its canonical URL, social preview, structured project metadata, static explanatory HTML, `sitemap.xml`, and a copy of the root `llms.txt`. The connected build is marked `noindex, nofollow` and does not include these public-demo assets. These are discoverability hints, not access controls or evidence of indexing. See [presentation and discovery](../community/github-presentation.md) for origin-level robots.txt limits and upkeep.
+Only the public demo build includes its canonical URL, social preview, structured project metadata, static explanatory HTML, `sitemap.xml`, and a copy of [the documentation index for agents](../llms.txt). The connected build is marked `noindex, nofollow` and does not include these public-demo assets. These are discoverability hints, not access controls or evidence of indexing. See [presentation and discovery](../community/github-presentation.md) for origin-level robots.txt limits and upkeep.

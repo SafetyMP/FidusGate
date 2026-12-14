@@ -16,7 +16,7 @@ COPY packages/database/package.json ./packages/database/
 COPY apps/secure-gateway/package.json ./apps/secure-gateway/
 
 # Clean install all workspaces dependencies
-COPY tools/release-npm/package.json ./tools/release-npm/
+COPY scripts/release-npm/package.json ./scripts/release-npm/
 RUN npm ci
 
 # Copy codebase source trees

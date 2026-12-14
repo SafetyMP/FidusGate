@@ -10,7 +10,7 @@ FidusGate integration smoke validates HAM memory drift on the **main repo root**
 
 A second EXEC cell covers Streamable HTTP MCP header/body consistency (`Mcp-Method` / `Mcp-Name` vs JSON-RPC body) for MCP `2026-07-28` (OWASP MCP07 / MCP03). Production-marker auth configuration and MCP/WebSocket bearer authorization are EXEC cells: the current demo HS256 flow is explicitly refused when production is marked, pending an OIDC BFF/JWKS verifier.
 
-See `specs/threat-model.yaml` and `scripts/adversarial.sh`.
+See `docs/adr/threat-model.yaml` and `scripts/adversarial.sh`.
 
 ## Decision
 
@@ -55,6 +55,6 @@ See `specs/threat-model.yaml` and `scripts/adversarial.sh`.
 
 ## References
 
-- `specs/threat-model.yaml`, `scripts/adversarial.sh`, `scripts/check-mcp-protocol.sh`
+- `docs/adr/threat-model.yaml`, `scripts/adversarial.sh`, `scripts/check-mcp-protocol.sh`
 - OWASP MCP mapping: [0001-owasp-mcp-top-10.md](./0001-owasp-mcp-top-10.md)
 - Operator note: [../mcp-2026-07-28-migration.md](../reference/mcp-2026-07-28-migration.md)
