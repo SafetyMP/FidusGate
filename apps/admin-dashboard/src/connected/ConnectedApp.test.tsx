@@ -146,7 +146,97 @@ describe('connected gateway session', () => {
     expect(screen.getByRole('button', { name: 'Reset DB' })).toBeInTheDocument();
   });
 
-  it('retains all seven workspaces and enforces auditor presentation for transactions and reset', async () => {
+  it('loads only role-authorized readiness facts and uses the linked workspaces', async () => {
+    let restricted = false;
+    const requests = gatewayMock((path) =>
+      path === '/api/status/agent-readiness'
+        ? Promise.resolve(
+            restricted
+              ? json({}, 403)
+              : json({
+                  ready_to_commit: false,
+                  circuit_breaker_active: true,
+                  next_action: 'All gates passing. You may commit freely.',
+                  gates: {
+                    plm: { active_requirement_id: 'REQ-712' },
+                    devops: { passing: false, security_audited: false },
+                    ibp: { budget_remaining_tokens: 95 },
+                  },
+                }),
+          )
+        : undefined,
+    );
+    render(<App />);
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Agent readiness' }));
+    open();
+    expect(screen.getByText('Sign in to read agent checks.')).toBeVisible();
+    expect(requests.mock.calls.some(([url]) => url === '/api/status/agent-readiness')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Decisions' }));
+    await signIn('auditor');
+    open();
+    expect(await screen.findByText('REQ-712')).toBeVisible();
+    expect(requests).toHaveBeenCalledWith(
+      '/api/status/agent-readiness',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer synthetic-auditor-token' }),
+      }),
+    );
+    expect(screen.getByText('Commit prerequisites · Review needed')).toBeVisible();
+    expect(screen.getByText('Sandbox circuit breaker · Active')).toBeVisible();
+    expect(screen.queryByText(/commit freely/)).toBeNull();
+    expect(screen.queryByText('Review quarantine records')).toBeNull();
+    expect(requests.mock.calls.some(([url]) => url === '/api/quarantine')).toBe(false);
+    fireEvent.click(screen.getByText('API and integration boundaries'));
+    expect(screen.getByText('Experimental')).toBeVisible();
+    expect(screen.getByText(/Syscall displays are simulated/)).toBeVisible();
+    restricted = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByText('This read is restricted.')).toBeVisible();
+    expect(screen.queryByText('REQ-712')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Governance' }));
+    expect(screen.getByRole('button', { name: 'Governance' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.queryByRole('button', { name: 'Reset DB' })).toBeNull();
+  });
+
+  it('requests quarantine history only after admin opt-in and clears it on expired access', async () => {
+    let expired = false;
+    const requests = gatewayMock((path) => {
+      if (path === '/api/status/agent-readiness')
+        return Promise.resolve(json({ ready_to_commit: true, gates: {} }));
+      if (path === '/api/quarantine')
+        return Promise.resolve(
+          expired
+            ? json({}, 401)
+            : json([
+                {
+                  principalId: 'demo-agent',
+                  status: 'active',
+                  reason: 'Investigate disputed write',
+                  quarantinedAt: '2026-01-01',
+                },
+              ]),
+        );
+      return undefined;
+    });
+    render(<App />);
+    await signIn();
+    fireEvent.click(screen.getByRole('button', { name: 'Agent readiness' }));
+    expect(await screen.findByText('Commit prerequisites · Unknown')).toBeVisible();
+    expect(requests.mock.calls.some(([url]) => url === '/api/quarantine')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Review quarantine records' }));
+    expect(await screen.findByText('Investigate disputed write')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide quarantine records' }));
+    expect(screen.queryByText('Investigate disputed write')).toBeNull();
+    expired = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Review quarantine records' }));
+    await screen.findByLabelText('Bootstrap key');
+    expect(screen.queryByRole('button', { name: 'Review quarantine records' })).toBeNull();
+  });
+
+  it('retains all eight workspaces and enforces auditor presentation for transactions and reset', async () => {
     gatewayMock();
     render(<App />);
     await signIn('auditor');
@@ -155,6 +245,7 @@ describe('connected gateway session', () => {
       'Decisions',
       'Policy playground',
       'Receipt verifier',
+      'Agent readiness',
       'Transactions',
       'Governance',
       'Forensics',

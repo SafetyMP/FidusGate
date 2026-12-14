@@ -508,7 +508,7 @@
   color: #ffd49e;
   text-decoration: none;
 }
-.harbor-technical section {
+.harbor-technical > section {
   padding: 1.1rem;
   background: #190f25;
   margin-top: 0.65rem;
