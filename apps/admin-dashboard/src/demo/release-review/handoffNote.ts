@@ -36,7 +36,7 @@ function wording({ id, status }: Claim): string {
   }
 }
 
-export function handoffNote({ scope, claims, mode }: Handoff): string {
+export function handoffNote({ scope, claims, mode, followUp }: Handoff): string {
   const find = (id: Claim['id']) => claims.find((claim) => claim.id === id);
   const decision = find('allow');
   const execution = find('execution');
@@ -59,6 +59,7 @@ export function handoffNote({ scope, claims, mode }: Handoff): string {
     '',
     [change, request, decision].map(line).filter(Boolean).join(' '),
     [approval, execution, attribution].map(line).filter(Boolean).join(' '),
+    ...(followUp ? [followUp] : []),
     ...(next ? [`Next: ${next.next}`] : []),
     ...(refs.length ? [`Records: ${refs.join('; ')}`] : []),
     '',

@@ -4,9 +4,9 @@ import type { Plugin } from 'vite';
 
 export const DEMO_URL = 'https://safetymp.github.io/FidusGate/';
 export const REPOSITORY_URL = 'https://github.com/SafetyMP/FidusGate';
-const demoTitle = 'FidusGate — Can we ship the scheduling fix?';
+const demoTitle = 'FidusGate — Two crews. One job.';
 const description =
-  'A customer fix is ready. A permissions file changed. Follow a release lead’s decision in this browser-only demo with synthetic data, then try the detailed review.';
+  'A customer fix is ready. A permissions file changed. Make a release decision in this browser-only demo with synthetic data, then try the detailed review.';
 
 /** Static, source-controlled metadata. No receipt, session, or request data is interpolated. */
 export function discoveryContent(isDemo: boolean): { metadata: string; overview: string } {
@@ -17,7 +17,7 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
     <meta name="robots" content="noindex, nofollow" />`,
       overview: `<main><h1>FidusGate gateway-connected console</h1>
       <p>Inspect gateway tool-call decisions and verify signed receipts. JavaScript and a configured gateway are required.</p>
-      <p><a href="${REPOSITORY_URL}/blob/main/docs/getting-started.md">Local setup guide</a></p></main>`,
+      <p><a href="${REPOSITORY_URL}/blob/main/docs/guides/getting-started.md">Local setup guide</a></p></main>`,
     };
   }
 
@@ -54,15 +54,15 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
     <meta property="og:image" content="${DEMO_URL}social-preview.png" />
     <meta property="og:image:width" content="1440" />
     <meta property="og:image:height" content="900" />
-    <meta property="og:image:alt" content="FG-1048 change-review case showing the scheduling problem and how FidusGate checks permission, signs a receipt and verifies the copy." />
+    <meta property="og:image:alt" content="Harbor Dispatch map and release decision for a scheduling fix bundled with a permissions change." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${demoTitle}" />
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${DEMO_URL}social-preview.png" />
-    <meta name="twitter:image:alt" content="FG-1048 change-review case showing the scheduling problem and how FidusGate checks permission, signs a receipt and verifies the copy." />
+    <meta name="twitter:image:alt" content="Harbor Dispatch map and release decision for a scheduling fix bundled with a permissions change." />
     <script type="application/ld+json">${JSON.stringify(structuredData)}</script>`,
     overview: `<main>
-      <h1>Can we ship the scheduling fix?</h1>
+      <h1>Two crews. One job.</h1>
       <p>Dispatchers are still checking appointments by hand. Before the fix ships, Maya needs to understand a disputed change to the file that controls what a coding assistant can do.</p>
       <p><a href="${DEMO_URL}#/case">Start with Maya’s business case</a></p>
       <h2>Review what the records support</h2>
@@ -73,7 +73,7 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
       <p>The connected console uses gateway records and role-scoped development sessions. It includes Decisions, Policy playground, Receipt verifier, Transactions, Governance, Forensics, and Sandbox workspaces.</p>
       <ul>
         <li><a href="${REPOSITORY_URL}">Source code and project overview</a></li>
-        <li><a href="${REPOSITORY_URL}/blob/main/docs/getting-started.md">Local setup guide</a></li>
+        <li><a href="${REPOSITORY_URL}/blob/main/docs/guides/getting-started.md">Local setup guide</a></li>
         <li><a href="${REPOSITORY_URL}/blob/main/docs/README.md">Documentation</a></li>
         <li><a href="${REPOSITORY_URL}/blob/main/SECURITY.md">Security scope and vulnerability reporting</a></li>
         <li><a href="${DEMO_URL}llms.txt">Documentation index for agents</a></li>

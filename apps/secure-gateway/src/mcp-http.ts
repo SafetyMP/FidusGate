@@ -323,6 +323,6 @@ export function buildProtectedResourceMetadata(baseUrl: string): Record<string, 
     authorization_servers: [baseUrl.replace(/\/$/, '')],
     scopes_supported: ['mcp:tools', 'mcp:read', 'mcp:write'],
     bearer_methods_supported: ['header'],
-    resource_documentation: 'https://github.com/SafetyMP/FidusGate/blob/main/docs/mcp-2026-07-28-migration.md',
+    resource_documentation: 'https://github.com/SafetyMP/FidusGate/blob/main/docs/reference/mcp-2026-07-28-migration.md',
   };
 }

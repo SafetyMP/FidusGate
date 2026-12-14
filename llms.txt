@@ -8,32 +8,32 @@ FidusGate is an Apache-2.0 reference implementation, not a production-hardened s
 
 - [Release review](https://safetymp.github.io/FidusGate/#/release-review): work through a synthetic example or import local evidence without a gateway
 - [Repository overview](https://github.com/SafetyMP/FidusGate/blob/main/README.md): purpose, audiences, demo, capabilities, and limits
-- [FG-1048 business case](https://safetymp.github.io/FidusGate/#/case): see why a customer fix is on hold and what Maya can tell the release team
+- [FG-1048 business case](https://safetymp.github.io/FidusGate/#/case): decide whether to ship, estimate manual checks and test how evidence changes the briefing
 - [Technical evidence](https://safetymp.github.io/FidusGate/#/technical?packet=received&fixture=FG-1048&stage=signature): compare the selected case copy with a signed archive fixture and inspect provenance
 - [Documentation index](https://github.com/SafetyMP/FidusGate/blob/main/docs/README.md): current guides and historical records
-- [Getting started](https://github.com/SafetyMP/FidusGate/blob/main/docs/getting-started.md): toolchain, local setup, and verification
+- [Getting started](https://github.com/SafetyMP/FidusGate/blob/main/docs/guides/getting-started.md): toolchain, local setup, and verification
 - [Agent guide](https://github.com/SafetyMP/FidusGate/blob/main/AGENTS.md): commands, source map, data preservation, and fail-closed boundaries
 
 ## Product and implementation
 
-- [Product direction](https://github.com/SafetyMP/FidusGate/blob/main/docs/DESIGN-PIVOT.md): protected-change review scope and design goals
-- [Architecture](https://github.com/SafetyMP/FidusGate/blob/main/docs/ARCHITECTURE.md): applications, persistence, Cedar, and receipt flow
-- [Connected console](https://github.com/SafetyMP/FidusGate/blob/main/docs/CONNECTED-CONSOLE-REDESIGN.md): workspaces, sessions, role controls, and verification limits
-- [Public demo and hosting](https://github.com/SafetyMP/FidusGate/blob/main/docs/github-pages-demo.md): static build and main-branch deployment
-- [Development receipt seeds](https://github.com/SafetyMP/FidusGate/blob/main/docs/development-receipt-seeds.md): signed fixtures and explicit legacy repair
+- [Product direction](https://github.com/SafetyMP/FidusGate/blob/main/docs/product/scope.md): protected-change review scope and design goals
+- [Architecture](https://github.com/SafetyMP/FidusGate/blob/main/docs/reference/architecture.md): applications, persistence, Cedar, and receipt flow
+- [Connected console](https://github.com/SafetyMP/FidusGate/blob/main/docs/reference/connected-console.md): workspaces, sessions, role controls, and verification limits
+- [Public demo and hosting](https://github.com/SafetyMP/FidusGate/blob/main/docs/guides/github-pages-demo.md): static build and main-branch deployment
+- [Development receipt seeds](https://github.com/SafetyMP/FidusGate/blob/main/docs/reference/development-receipt-seeds.md): signed fixtures and explicit legacy repair
 - [Threat model](https://github.com/SafetyMP/FidusGate/blob/main/docs/adr/0000-threat-model.md): security objectives and exclusions
 
 ## Contribute and review
 
-- [Contributing](https://github.com/SafetyMP/FidusGate/blob/main/CONTRIBUTING.md): setup, safe tests, and pull requests
+- [Contributing](https://github.com/SafetyMP/FidusGate/blob/main/.github/CONTRIBUTING.md): setup, safe tests, and pull requests
 - [Security policy](https://github.com/SafetyMP/FidusGate/blob/main/SECURITY.md): private vulnerability reports and support scope
-- [Support](https://github.com/SafetyMP/FidusGate/blob/main/SUPPORT.md): public troubleshooting routes
+- [Support](https://github.com/SafetyMP/FidusGate/blob/main/.github/SUPPORT.md): public troubleshooting routes
 - [Copilot instructions](https://github.com/SafetyMP/FidusGate/blob/main/.github/copilot-instructions.md): coding conventions and source links
 - [Code review skill](https://github.com/SafetyMP/FidusGate/blob/main/.github/skills/code-review/SKILL.md): repository review guidance
 - [Cedar MCP receipts skill](https://github.com/SafetyMP/FidusGate/blob/main/.github/skills/cedar-mcp-receipts/SKILL.md): tool gates and verification, adapted from scopeblind/scopeblind-gateway
 
 ## Optional
 
-- [MCP transport migration](https://github.com/SafetyMP/FidusGate/blob/main/docs/mcp-2026-07-28-migration.md): repository transport behavior and compatibility notes
+- [MCP transport migration](https://github.com/SafetyMP/FidusGate/blob/main/docs/reference/mcp-2026-07-28-migration.md): repository transport behavior and compatibility notes
 - [Maintainer presentation guide](https://github.com/SafetyMP/FidusGate/blob/main/docs/community/github-presentation.md): repository metadata and public assets
-- [Factory overlay](https://github.com/SafetyMP/FidusGate/blob/main/docs/factory-overlay.md): internal workflow guidance, separate from public product behavior
+- [Factory overlay](https://github.com/SafetyMP/FidusGate/blob/main/docs/community/factory-overlay.md): internal workflow guidance, separate from public product behavior

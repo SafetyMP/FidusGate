@@ -1,6 +1,6 @@
-# Connected console redesign
+# Connected console
 
-Apply the receipt-first Pages design to the gateway console while retaining its operational workflows and server-side controls. The static Pages demo remains a separate build with synthetic data and browser verification. The connected console reads its configured gateway and submits receipt verification to that gateway.
+Inspect gateway decisions and verify receipts with a role-scoped development session. The static Pages demo remains a separate build with synthetic data and browser verification. The connected console reads its configured gateway and submits receipt verification to that gateway.
 
 ## Workspaces and preserved operations
 

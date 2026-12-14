@@ -26,7 +26,7 @@ Reference: Google's [JavaScript SEO guidance](https://developers.google.com/sear
 
 The README opens with the FG-1048 business case using synthetic records. [Asset provenance](../assets/README.md) distinguishes current captures from retained older screenshots.
 
-To capture the static demo locally, first build and preview it using the [Pages guide](../github-pages-demo.md), then run:
+To capture the static demo locally, first build and preview it using the [Pages guide](../guides/github-pages-demo.md), then run:
 
 ```sh
 SCREENSHOT_BASE_URL=http://127.0.0.1:4173/FidusGate/ npm run screenshots

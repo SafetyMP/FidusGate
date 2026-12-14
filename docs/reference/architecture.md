@@ -24,26 +24,26 @@ The diagram groups responsibilities; an allow decision or receipt alone does not
 
 | Path | Responsibility |
 | --- | --- |
-| [`apps/admin-dashboard`](../apps/admin-dashboard/) | React/Vite frontend, static demo, and connected workspaces |
-| [`apps/secure-gateway/src/index.ts`](../apps/secure-gateway/src/index.ts) | HTTP API, authentication wiring, receipt endpoints, and operator workflows |
-| [`apps/secure-gateway/src/mcp-server.ts`](../apps/secure-gateway/src/mcp-server.ts) | MCP tool dispatch and receipt-bearing tool responses |
-| [`apps/secure-gateway/src/cedar-remote.ts`](../apps/secure-gateway/src/cedar-remote.ts) | Remote Cedar decision handling and unavailable-daemon denial |
-| [`packages/cedar-daemon/src/main.rs`](../packages/cedar-daemon/src/main.rs) | Rust `cedar-policy` engine over HTTP using `tiny_http` |
-| [`packages/crypto-utils/src/index.ts`](../packages/crypto-utils/src/index.ts) | Ed25519 signing/verification, receipt hashing, chain checks, and KMS providers |
-| [`packages/database/src/index.ts`](../packages/database/src/index.ts) | JSON/Prisma persistence and receipt-store initialization |
-| [`packages/core-types/src/index.ts`](../packages/core-types/src/index.ts) | Shared receipt, transaction, and log types |
-| [`packages/github-action`](../packages/github-action/) | Repository workflow and receipt-checking action |
-| [`policy.cedar`](../policy.cedar) · [`policy.cedarschema`](../policy.cedarschema) | Authorization policies and schema |
-| [`protect-mcp.config.json`](../protect-mcp.config.json) | Gateway mode and receipt-related configuration |
-| [`scripts`](../scripts/) | Build, verification, sandbox, and maintenance tools |
+| [`apps/admin-dashboard`](../../apps/admin-dashboard) | React/Vite frontend, static demo, and connected workspaces |
+| [`apps/secure-gateway/src/index.ts`](../../apps/secure-gateway/src/index.ts) | HTTP API, authentication wiring, receipt endpoints, and operator workflows |
+| [`apps/secure-gateway/src/mcp-server.ts`](../../apps/secure-gateway/src/mcp-server.ts) | MCP tool dispatch and receipt-bearing tool responses |
+| [`apps/secure-gateway/src/cedar-remote.ts`](../../apps/secure-gateway/src/cedar-remote.ts) | Remote Cedar decision handling and unavailable-daemon denial |
+| [`packages/cedar-daemon/src/main.rs`](../../packages/cedar-daemon/src/main.rs) | Rust `cedar-policy` engine over HTTP using `tiny_http` |
+| [`packages/crypto-utils/src/index.ts`](../../packages/crypto-utils/src/index.ts) | Ed25519 signing/verification, receipt hashing, chain checks, and KMS providers |
+| [`packages/database/src/index.ts`](../../packages/database/src/index.ts) | JSON/Prisma persistence and receipt-store initialization |
+| [`packages/core-types/src/index.ts`](../../packages/core-types/src/index.ts) | Shared receipt, transaction, and log types |
+| [`packages/github-action`](../../packages/github-action) | Repository workflow and receipt-checking action |
+| [`policy.cedar`](../../policy.cedar) · [`policy.cedarschema`](../../policy.cedarschema) | Authorization policies and schema |
+| [`protect-mcp.config.json`](../../protect-mcp.config.json) | Gateway mode and receipt-related configuration |
+| [`scripts`](../../scripts) | Build, verification, sandbox, and maintenance tools |
 
-The npm workspaces use Turborepo for task ordering and caching. The gateway’s development script compiles and starts once; it does not hot-reload TypeScript. Root `npm run dev` starts workspace development tasks but does not start Cedar or build all shared packages. See [getting started](getting-started.md) for explicit startup commands.
+The npm workspaces use Turborepo for task ordering and caching. The gateway’s development script compiles and starts once; it does not hot-reload TypeScript. Root `npm run dev` starts workspace development tasks but does not start Cedar or build all shared packages. See [getting started](../guides/getting-started.md) for explicit startup commands.
 
 ## Frontend modes
 
 ### Public static demo
 
-`VITE_FIDUSGATE_DEMO=true` selects the browser-only demo at build time. [GitHub Pages](github-pages-demo.md) hosts the resulting static assets under `/FidusGate/`.
+`VITE_FIDUSGATE_DEMO=true` selects the browser-only demo at build time. [GitHub Pages](../guides/github-pages-demo.md) hosts the resulting static assets under `/FidusGate/`.
 
 The demo uses synthetic decisions, deterministic scenario rules, and a public demo verification key. Scenario replay does not evaluate Cedar or execute tools. Receipt verification is real Ed25519 verification in the browser; pasted payloads are not sent to a backend. There is no development bootstrap login or gateway connection in this mode.
 
@@ -55,7 +55,7 @@ During local development, Vite proxies `/api` and `/health` to port 3001 and `/m
 
 After sign-in, authenticated reads poll every four seconds after the previous batch finishes. The browser cannot attach the Authorization header required by the gateway WebSocket upgrade, so polling preserves that guard. Credentials stay in memory. Disconnect clears session-owned UI and pending client-side sequences; it does not revoke an issued JWT or undo requests already submitted.
 
-See [connected-console behavior](CONNECTED-CONSOLE-REDESIGN.md) for role restrictions, confirmations, and stale-response handling.
+See [connected-console behavior](connected-console.md) for role restrictions, confirmations, and stale-response handling.
 
 ## Authorization and execution
 
@@ -96,11 +96,11 @@ Sandbox execution depends on its runtime and configuration. Do not infer isolati
 
 ## Verification and further reading
 
-The repository Definition of Done is [`scripts/harness/verify.sh`](../scripts/harness/verify.sh). Dashboard tests and a Pages build establish a narrower result than gateway, Cedar, or integration checks. Gateway/database tests can alter local state; use a dedicated test checkout rather than a live console’s datastore.
+The repository Definition of Done is [`scripts/harness/verify.sh`](../../scripts/harness/verify.sh). Dashboard tests and a Pages build establish a narrower result than gateway, Cedar, or integration checks. Gateway/database tests can alter local state; use a dedicated test checkout rather than a live console’s datastore.
 
-- [Threat model](adr/0000-threat-model.md)
-- [Production authentication boundary](adr/0002-production-auth-mcp.md)
-- [KMS and persistence boundary](adr/0003-production-kms-postgres.md)
-- [Sandbox and supply-chain boundary](adr/0004-production-sandbox-supply-chain.md)
-- [Data and AI honesty](adr/0006-data-ai-honesty.md)
+- [Threat model](../adr/0000-threat-model.md)
+- [Production authentication boundary](../adr/0002-production-auth-mcp.md)
+- [KMS and persistence boundary](../adr/0003-production-kms-postgres.md)
+- [Sandbox and supply-chain boundary](../adr/0004-production-sandbox-supply-chain.md)
+- [Data and AI honesty](../adr/0006-data-ai-honesty.md)
 - [MCP transport migration notes](mcp-2026-07-28-migration.md)

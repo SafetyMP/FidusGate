@@ -1,4 +1,4 @@
-import { releaseRules, releaseStatus } from './rules.generated';
+import { discrepancy, releaseRules, releaseStatus } from './rules.generated';
 
 type RecordObject = Record<string, unknown>;
 export type Scope = {
@@ -297,8 +297,15 @@ export function review({
       next,
     };
   });
+  const decision = claims.find((c) => c.id === 'allow');
+  const execution = claims.find((c) => c.id === 'execution');
+  const followUp =
+    decision && execution && discrepancy[decision.status][execution.status]
+      ? 'Ask platform security to reconcile the recorded denial with independent evidence that the request ran. Check both sources before drawing conclusions about cause or identity.'
+      : null;
   return {
     claims,
+    followUp,
     diff,
     notes: {
       github: !github
@@ -326,6 +333,7 @@ export function exportHandoff(input: ReviewInput, synthetic: boolean) {
     approvalReviewer: input.reviewer || null,
     sourceChecks: report.notes,
     claims: report.claims,
+    ...(report.followUp ? { followUp: report.followUp } : {}),
     releaseDecision: 'not made by FidusGate',
   };
 }

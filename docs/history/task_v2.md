@@ -1,4 +1,4 @@
-> **Historical document.** Retained for implementation provenance. Plans, completion marks, performance figures, and security claims below are not current capability or verification guarantees. Start with the [current product direction](../DESIGN-PIVOT.md), [architecture](../ARCHITECTURE.md), and [getting started](../getting-started.md).
+> **Historical document.** Retained for implementation provenance. Plans, completion marks, performance figures, and security claims below are not current capability or verification guarantees. Start with the [current product direction](../product/scope.md), [architecture](../reference/architecture.md), and [getting started](../guides/getting-started.md).
 
 # ⚖️ FidusGate Phase 2 Hardening Tasks Tracker (task_v2.md)
 

@@ -31,4 +31,4 @@ MCP registry publication, new integrations, and additional agent tooling should 
 
 Do not weaken authorization, principal-signature checks, circuit breakers, KMS behavior, or production guards to improve onboarding. Do not make the public demo execute tools or silently connect it to a gateway. Do not rewrite historical receipts to make verification appear successful.
 
-See [product principles](DESIGN-PIVOT.md), [contribution guidance](../CONTRIBUTING.md), and [GitHub Issues](https://github.com/SafetyMP/FidusGate/issues) for proposed work. Historical phase plans remain available for context; they are not current commitments.
+See [product principles](scope.md), [contribution guidance](../../.github/CONTRIBUTING.md), and [GitHub Issues](https://github.com/SafetyMP/FidusGate/issues) for proposed work. Historical phase plans remain available for context; they are not current commitments.

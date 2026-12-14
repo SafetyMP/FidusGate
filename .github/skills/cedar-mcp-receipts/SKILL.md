@@ -29,9 +29,9 @@ Use this skill for changes to FidusGate's MCP tool gates, Cedar policy/schema, r
 
 ## Understand the two console modes
 
-The [Pages demo](../../../docs/github-pages-demo.md) uses synthetic records and deterministic browser scenarios. Its receipt signature check uses a public demo key. It does not call Cedar, connect an agent, or execute tools.
+The [Pages demo](../../../docs/guides/github-pages-demo.md) uses synthetic records and deterministic browser scenarios. Its receipt signature check uses a public demo key. It does not call Cedar, connect an agent, or execute tools.
 
-The [connected console](../../../docs/CONNECTED-CONSOLE-REDESIGN.md) uses the configured gateway. Its Decisions, Policy playground, and Receipt verifier workspaces expose decision reasons and verification results; Transactions, Governance, Forensics, and Sandbox retain operational workflows. Local bootstrap authentication is a development mechanism, not production OIDC.
+The [connected console](../../../docs/reference/connected-console.md) uses the configured gateway. Its Decisions, Policy playground, and Receipt verifier workspaces expose decision reasons and verification results; Transactions, Governance, Forensics, and Sandbox retain operational workflows. Local bootstrap authentication is a development mechanism, not production OIDC.
 
 ## Authorization boundaries
 
@@ -57,7 +57,7 @@ On the MCP tool path, decisions made by Cedar, command auditing, or sensitive-fi
 | `POST /api/receipts/verify` | Verify supplied receipt JSON against the gateway's configured issuer-key map without storing it; currently a public route |
 | `POST /api/receipts` | Role-restricted verification and record submission; mutates the receipt store |
 
-Use the verifier for inspection. Do not submit, reset, or replace receipts merely to test a signature. For placeholder seeds, follow the explicit backed-up [development seed repair](../../../docs/development-receipt-seeds.md); do not change the verifier to accept fake signatures.
+Use the verifier for inspection. Do not submit, reset, or replace receipts merely to test a signature. For placeholder seeds, follow the explicit backed-up [development seed repair](../../../docs/reference/development-receipt-seeds.md); do not change the verifier to accept fake signatures.
 
 ## Validation workflow
 
@@ -68,4 +68,4 @@ Use the verifier for inspection. Do not submit, reset, or replace receipts merel
 5. Include negative checks appropriate to the change: modified payload/signature, unknown issuer, unavailable PDP, invalid principal signature, or production fallback rejection. Keep hash-chain and signature assertions separate.
 6. Record the exact checks and their outcomes. Local tests, CI, deployed demo behavior, and production assurance are different evidence.
 
-See [getting started](../../../docs/getting-started.md), [architecture](../../../docs/ARCHITECTURE.md), and [MCP transport notes](../../../docs/mcp-2026-07-28-migration.md) for current operational details.
+See [getting started](../../../docs/guides/getting-started.md), [architecture](../../../docs/reference/architecture.md), and [MCP transport notes](../../../docs/reference/mcp-2026-07-28-migration.md) for current operational details.

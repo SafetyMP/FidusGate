@@ -1,6 +1,6 @@
 # Security policy
 
-FidusGate is a reference implementation with real authorization and signature checks alongside explicitly labeled development and simulated components. It is not a production-hardened security product or a compliance certification. See the [threat model](docs/adr/0000-threat-model.md), [architecture](docs/ARCHITECTURE.md), and [connected console boundaries](docs/CONNECTED-CONSOLE-REDESIGN.md).
+FidusGate is a reference implementation with real authorization and signature checks alongside explicitly labeled development and simulated components. It is not a production-hardened security product or a compliance certification. See the [threat model](docs/adr/0000-threat-model.md), [architecture](docs/reference/architecture.md), and [connected console boundaries](docs/reference/connected-console.md).
 
 ## Supported scope
 

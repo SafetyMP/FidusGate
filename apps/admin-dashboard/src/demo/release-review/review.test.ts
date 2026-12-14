@@ -181,3 +181,18 @@ it('imports native GitHub bot identities without treating a bot as the independe
     approval: 'insufficient',
   });
 });
+
+it('flags a denial paired with independent execution even if the exact change was approved', () => {
+  const observed = { ...entry, id: 'observer', kind: 'execution', result: 'executed' };
+  const j = { ...journal, records: [entry, observed] };
+  const check = (records: typeof j.records) => run(github, { ...j, records }, true, true, true);
+  const flagged = check(j.records);
+  expect(flagged.followUp).toContain('Ask platform security');
+  expect(statuses(flagged)).toMatchObject({ approval: 'supported', attribution: 'insufficient' });
+  expect(run(github, j).followUp).toBeNull();
+  expect(check([entry, { ...observed, request: 'FG-1047' }]).followUp).toBeNull();
+  expect(
+    check([...j.records, { ...observed, id: 'second', result: 'not-executed' }]).followUp,
+  ).toBeNull();
+  expect(check([...j.records, { ...entry, id: 'other', result: 'allow' }]).followUp).toBeNull();
+});

@@ -392,6 +392,11 @@ export function ReleaseReview({
           {!result.synthetic && (
             <section className="engineering-local" aria-labelledby="engineering-local-title">
               <h3 id="engineering-local-title">Follow up with engineering</h3>
+              {report.followUp && (
+                <p>
+                  <strong>Decision and execution disagree.</strong> {report.followUp}
+                </p>
+              )}
               {result.receiptSha256 && (
                 <p>
                   Unverified receipt · File SHA-256 <code>{result.receiptSha256}</code>. Ask the

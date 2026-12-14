@@ -1,6 +1,6 @@
 # Site contract overlay
 
-Internal factory/site overlay for `site_id: fidusgate`. Community agents start at [`AGENTS.md`](../AGENTS.md). Do not treat this file as the public product contract.
+Internal factory/site overlay for `site_id: fidusgate`. Community agents start at [`AGENTS.md`](../../AGENTS.md). Do not treat this file as the public product contract.
 
 ## Gates
 
@@ -19,7 +19,7 @@ excellence reviews immutable root-produced evidence. Work in isolated roots, nev
 corporate approval state, and never self-approve. A site role cannot return work to
 corporate design; that boundary requires an explicit user rework authorization.
 
-Site id: `fidusgate`. Prior Cursor Harness v4 (compose profile) is under `_archives/harness-v4/`.
+Site id: `fidusgate`. Prior Cursor Harness v4 (compose profile) is under `docs/history/harness-v4/`.
 
 ## Definition of Done
 
@@ -37,7 +37,7 @@ Integration (main repo root or CI `integration` job — never from `.worktrees/`
 ./scripts/adversarial.sh
 ```
 
-Do **not** put Docker or integration smoke inside `verify.sh`. Child green in a worktree does not imply main-stack green — see [`docs/harness/false-green-checklist.md`](harness/false-green-checklist.md).
+Do **not** put Docker or integration smoke inside `verify.sh`. Child green in a worktree does not imply main-stack green — see [`docs/harness/false-green-checklist.md`](../harness/false-green-checklist.md).
 
 CI (`.github/workflows/ci.yml`) mirrors this two-tier split:
 
@@ -53,7 +53,7 @@ CI (`.github/workflows/ci.yml`) mirrors this two-tier split:
 | `.corp-harness/site.json` | Corp-site binding (unbound until a program) |
 | `specs/threat-model.yaml` | Adversarial deny cases |
 | `docs/adr/0000-threat-model.md` | Threat-model ADR |
-| `_archives/harness-v4/` | Archived Cursor Harness v4 compose surface |
+| `docs/history/harness-v4/` | Archived Cursor Harness v4 compose surface |
 
 ## Commands
 
