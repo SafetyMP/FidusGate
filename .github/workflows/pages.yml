@@ -6,6 +6,9 @@ on:
     paths:
       - apps/admin-dashboard/**
       - packages/core-types/**
+      - apps/secure-gateway/src/cedar-reply-facts.ts
+      - apps/secure-gateway/src/receipt-submission.generated.ts
+      - packages/database/src/receipt-coverage.ts
       - docs/llms.txt
       - docs/assets/fg1048-case.png
       - package.json

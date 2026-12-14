@@ -22,6 +22,11 @@ COPY packages/core-types/tsconfig.json ./packages/core-types/
 COPY packages/crypto-utils/src ./packages/crypto-utils/src
 COPY packages/crypto-utils/tsconfig.json ./packages/crypto-utils/
 
+# The opt-in demo references three data-only Lean outputs checked by TypeScript.
+COPY apps/secure-gateway/src/cedar-reply-facts.ts ./apps/secure-gateway/src/
+COPY apps/secure-gateway/src/receipt-submission.generated.ts ./apps/secure-gateway/src/
+COPY packages/database/src/receipt-coverage.ts ./packages/database/src/
+
 COPY apps/admin-dashboard/src ./apps/admin-dashboard/src
 COPY apps/admin-dashboard/build ./apps/admin-dashboard/build
 COPY apps/admin-dashboard/tsconfig.json ./apps/admin-dashboard/

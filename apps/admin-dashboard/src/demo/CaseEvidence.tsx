@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ProjectExplorer } from './release-review/ProjectExplorer';
 import { Source, source } from './release-review/SourceTrace';
 import type { CaseDocument } from './EvidenceDesk';
 import { casePacket, snapshots, type Packet } from './caseRecords';
@@ -154,6 +155,7 @@ export function CaseEvidence({
             ? 'These repository snapshots cover the file named in FG-1048. The request and signature panels trace its reference packet.'
             : 'Use the four stages to follow this copy through the review.'}
       </p>
+      <ProjectExplorer />
       <nav className="trace-nav" aria-label="Trace stage">
         {stages.map((item) => (
           <a

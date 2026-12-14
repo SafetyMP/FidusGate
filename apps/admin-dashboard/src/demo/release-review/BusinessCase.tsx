@@ -6,6 +6,7 @@ import { type Call, Choices, DecisionReplay, type Owner, routes } from './Decisi
 import { type Option, sample } from './EngineeringCase';
 import { engineeringRequest } from './engineering';
 import { maya } from './maya';
+import { ProjectExplorer } from './ProjectExplorer';
 import { exportHandoff, type ReviewInput } from './review';
 import { type Checks, SourceTrace } from './SourceTrace';
 import './business-case.css';
@@ -253,6 +254,7 @@ function SignatureCheck() {
       </button>
       {show && (
         <section aria-label="Technical signature comparison">
+          <ProjectExplorer />
           <p>
             Compare one signed decision against the archive using the public demo key. A signature
             checks the contents. It cannot identify the update or who changed the rules.

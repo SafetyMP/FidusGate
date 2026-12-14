@@ -1,0 +1,117 @@
+details.fg-explorer {
+  margin: 0 0 1rem;
+  border: 1px solid #8d6d98;
+  border-radius: 7px;
+  background: #2d1d36;
+  color: #fff3fa;
+  padding: 0;
+  font:
+    1rem / 1.5 system-ui,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+details.fg-explorer summary {
+  padding: 0.8rem 1rem;
+  color: #ffdaab;
+  cursor: pointer;
+  font-weight: 700;
+}
+.fg-explorer .fg-body {
+  padding: 0 1rem 1rem;
+}
+.fg-explorer .fg-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.6rem 1rem;
+}
+.fg-explorer .fg-choices label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.25rem;
+  margin: 0;
+  font:
+    600 0.94rem / 1.4 system-ui,
+    sans-serif;
+  color: #ffedfa;
+}
+.fg-explorer .fg-choices select {
+  color: #fff3fa;
+  background: #190f25;
+  min-width: 0;
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #ab89b1;
+  border-radius: 4px;
+  font:
+    1rem system-ui,
+    sans-serif;
+}
+.fg-explorer .fg-runtime {
+  display: block;
+  margin-top: 1rem;
+  color: #ffb6aa;
+}
+.fg-explorer .fg-body p {
+  color: #fff3fa;
+  margin: 0.45rem 0;
+  max-width: 80ch;
+  font-size: 1rem;
+}
+.fg-rule {
+  margin: 0.85rem 0;
+  background: #1a0f21;
+  padding: 0.9rem;
+  border-left: 3px solid #ff928c;
+}
+.fg-rule .fg-choices {
+  margin: 0.5rem 0 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+.fg-answer code {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 3px;
+  background: #ffd49e;
+  color: #281631;
+  font:
+    bold 1rem / 1.5 ui-monospace,
+    monospace;
+}
+.fg-explorer .fg-body .fg-limit,
+.fg-explorer .fg-body small {
+  color: #e1c9e1;
+}
+.fg-references {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1rem;
+  border-top: 1px dashed #86658d;
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+}
+.fg-references a,
+.fg-references a:visited {
+  color: #ffdaab;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.fg-explorer .fg-body small {
+  display: block;
+  margin-top: 0.75rem;
+}
+.fg-explorer :focus-visible {
+  outline: 3px solid #ffdaab;
+  outline-offset: 2px;
+}
+@media (max-width: 520px) {
+  .fg-explorer .fg-body,
+  .fg-explorer summary,
+  .fg-rule {
+    padding-inline: 0.6rem;
+  }
+}
