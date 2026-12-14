@@ -1,9 +1,13 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { webcrypto } from 'node:crypto';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import { BusinessCase } from './BusinessCase';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 it('reconciles the records, routes work and retires the handoff on changed facts', () => {
   render(<BusinessCase />);
   const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -105,4 +109,57 @@ it('compares decisions on the same dispute and never transfers the original appr
   expect(screen.getByText('Needs an owner')).toBeVisible();
   press('Team’s copy');
   expect(screen.queryByLabelText('Morning proposal')).toBeNull();
+});
+
+it('traces the two actual signature checks to current browser and gateway sources', async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  render(<BusinessCase />);
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  expect(screen.queryByRole('complementary', { name: 'Signature source trace' })).toBeNull();
+  press('Technical · Inspect signatures');
+  const trace = screen.getByRole('complementary', { name: 'Signature source trace' });
+  const root = 'https://github.com/SafetyMP/FidusGate';
+  const files = [
+    'apps/admin-dashboard/src/demo/caseRecords.ts',
+    'apps/admin-dashboard/src/demo/index.ts',
+    'apps/admin-dashboard/src/demo/receiptClaims.ts',
+    'apps/admin-dashboard/src/demo/index.test.ts',
+    'apps/secure-gateway/src/mcp-server.ts',
+    'packages/crypto-utils/src/index.ts',
+    'packages/crypto-utils/src/crypto.test.ts',
+    'apps/admin-dashboard/src/demo/release-review/review.ts',
+    'apps/admin-dashboard/src/demo/release-review/review.test.ts',
+  ];
+  const links = within(trace).getAllByRole('link');
+  expect(links.map((a) => a.getAttribute('href'))).toEqual([
+    root,
+    ...files.map((f) => root + '/blob/main/' + f),
+  ]);
+  for (const a of links) {
+    expect(a).toHaveAttribute('target', '_blank');
+    expect(a).toHaveAttribute('rel', 'noopener noreferrer');
+  }
+  expect(trace).toHaveTextContent('conflictingCopies = unchecked');
+  press('Compare signed copies');
+  expect(await within(trace).findByText('conflictingCopies = true')).toBeVisible();
+  expect(trace).toHaveTextContent('copy allow → invalid');
+  expect(trace).toHaveTextContent('archive deny → valid');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Decision copy' }), {
+    target: { value: 'original' },
+  });
+  expect(trace).toHaveTextContent('conflictingCopies = unchecked');
+  press('Compare signed copies');
+  expect(await within(trace).findByText('conflictingCopies = false')).toBeVisible();
+  expect(trace).toHaveTextContent('copy deny → valid');
+  press('Return to dispatch review');
+  expect(trace).not.toBeInTheDocument();
+});
+
+it('does not present an unsupported browser check as a cleared conflict', async () => {
+  vi.stubGlobal('crypto', {});
+  render(<BusinessCase />);
+  fireEvent.click(screen.getByRole('button', { name: 'Technical · Inspect signatures' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Compare signed copies' }));
+  expect(await screen.findByText('copy allow → unsupported')).toBeVisible();
+  expect(screen.getByText('conflictingCopies = unchecked')).toBeVisible();
 });

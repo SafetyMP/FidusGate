@@ -7,6 +7,7 @@ import { type Option, sample } from './EngineeringCase';
 import { engineeringRequest } from './engineering';
 import { maya } from './maya';
 import { exportHandoff, type ReviewInput } from './review';
+import { type Checks, SourceTrace } from './SourceTrace';
 import './business-case.css';
 
 type Approval = 'missing' | 'stale' | 'current';
@@ -215,12 +216,15 @@ const questionText = {
 };
 const archive = DEMO_DECISIONS.find((r) => r.id === maya.scope.request);
 function SignatureCheck() {
+  const [verified, setVerified] = useState<Checks>();
   const [copy, setCopy] = useState<'received' | 'original'>('received');
   const [result, setResult] = useState('');
   const [pending, setPending] = useState(false);
   const [show, setShow] = useState(false);
   async function compare() {
     if (!archive) return;
+    setVerified(undefined);
+    setResult('');
     setPending(true);
     try {
       const checks = await Promise.all([
@@ -228,6 +232,7 @@ function SignatureCheck() {
         verifyDemoReceipt(casePacket(archive, 'original')),
       ]);
       const claims = receiptClaims(checks[0], checks[1]);
+      setVerified(checks);
       setResult(
         claims.conflictingCopies
           ? 'The forwarded copy fails. The original denial matches the demo key. Both carry the same signature.'
@@ -258,6 +263,7 @@ function SignatureCheck() {
               value={copy}
               disabled={pending}
               onChange={(e) => {
+                setVerified(undefined);
                 setResult('');
                 setCopy(e.target.value === 'original' ? 'original' : 'received');
               }}
@@ -269,7 +275,12 @@ function SignatureCheck() {
           <button type="button" disabled={pending} onClick={compare}>
             {pending ? 'Checking…' : 'Compare signed copies'}
           </button>
-          <p role="status">{result || 'Ready to compare the selected copy.'}</p>
+          <p role="status">
+            {pending
+              ? 'Checking the two signatures…'
+              : result || 'Ready to compare the selected copy.'}
+          </p>
+          <SourceTrace copy={copy} checks={verified} />
         </section>
       )}
     </div>

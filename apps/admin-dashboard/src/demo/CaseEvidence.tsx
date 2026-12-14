@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Source, source } from './release-review/SourceTrace';
 import type { CaseDocument } from './EvidenceDesk';
 import { casePacket, snapshots, type Packet } from './caseRecords';
 import {
@@ -16,12 +17,10 @@ export const stages = [
   { id: 'effect', label: 'File history' },
 ] as const;
 export type Stage = (typeof stages)[number]['id'];
-const source =
-  'https://github.com/SafetyMP/FidusGate/blob/eaacc1e1bddacb9a27a731c14fb5107f9a0a8c04/';
 const fixtureSource = source + 'apps/admin-dashboard/src/demo/fixtures.ts';
 const snapshotSource = source + 'apps/admin-dashboard/src/demo/caseRecords.ts';
 const verifierSource = source + 'apps/admin-dashboard/src/demo/index.ts#L139';
-const gatewaySource = source + 'apps/secure-gateway/src/mcp-server.ts';
+const gatewayPath = 'apps/secure-gateway/src/mcp-server.ts';
 type Fixture = 'FG-1048' | 'FG-1047';
 type Props = {
   record: DemoDecision;
@@ -217,8 +216,8 @@ export function CaseEvidence({
             <p>
               In the code, the gateway passes the caller, tool and path to the policy check. It
               records the receipt issuer separately.{' '}
-              <a href={gatewaySource + '#L919-L935'}>Write request check</a> ·{' '}
-              <a href={gatewaySource + '#L159-L168'}>Receipt issuance</a>
+              <Source path={gatewayPath + '#L896-L912'}>mcpCedarDecision · write_file</Source> ·{' '}
+              <Source path={gatewayPath + '#L148-L166'}>Receipt issuance</Source>
             </p>
           </>
         )}
@@ -244,8 +243,8 @@ export function CaseEvidence({
             </p>
             <p>
               This browser displays recorded examples. The connected gateway evaluates the rules
-              when it receives a request. <a href={source + 'policy.cedar#L33-L85'}>Cedar rules</a>{' '}
-              · <a href={fixtureSource}>Archive fixtures</a>
+              when it receives a request. <Source path="policy.cedar">Cedar rules</Source>{' '}
+              · <a target="_blank" rel="noopener noreferrer" href={fixtureSource}>Archive fixtures</a>
             </p>
           </>
         )}
@@ -322,8 +321,8 @@ export function CaseEvidence({
             <p>
               Both checks use the public demo key. For a live release, the team must also confirm
               who owns the signing key.{' '}
-              <a href={source + 'packages/crypto-utils/src/index.ts#L109-L125'}>Local signing</a> ·{' '}
-              <a href={verifierSource}>Browser verification</a>
+              <Source path="packages/crypto-utils/src/index.ts">Local signing</Source> ·{' '}
+              <a target="_blank" rel="noopener noreferrer" href={verifierSource}>Browser verification</a>
             </p>
           </>
         )}
@@ -368,14 +367,16 @@ export function CaseEvidence({
               <p>{evidence.selectedSource.label} · {evidence.caseRecord.id} signature {evidence.caseRecord.check.status} · {evidence.comparison.id} comparison {evidence.comparison.check.status}</p>
               <p>{evidence.repositoryEvidence?.snapshots.length??0} snapshots in briefing</p>
               <ul>{evidence.outstanding.map(text=><li key={text}>{text}</li>)}</ul>
-              <a href={snapshotSource}>Synthetic snapshot source</a>
+              <a target="_blank" rel="noopener noreferrer" href={snapshotSource}>Synthetic snapshot source</a>
             </section>
           </>
         )}
       </section>
       <p>
         <a href={caseHref}>Return to this ticket investigation</a> ·{' '}
-        <a href={source + 'docs/guides/getting-started.md'}>Run the gateway-connected console</a>
+        <Source path="docs/guides/getting-started.md">Run the gateway-connected console</Source> ·{' '}
+        <Source>SafetyMP/FidusGate</Source> ·{' '}
+        <Source path="apps/admin-dashboard/src/demo/index.test.ts">index.test.ts · signature tests</Source>
       </p>
     </section>
   );

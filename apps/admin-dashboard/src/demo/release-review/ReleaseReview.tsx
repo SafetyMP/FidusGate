@@ -4,6 +4,7 @@ import { engineeringRequest, receiptFingerprint } from './engineering';
 import { handoffNote } from './handoffNote';
 import { maya } from './maya';
 import { exportHandoff, parseEvidence, type ReviewInput, review } from './review';
+import { ReviewSources } from './SourceTrace';
 import './release-review.css';
 
 const statusLabel = {
@@ -458,6 +459,7 @@ export function ReleaseReview({
           </p>
         </section>
       )}
+      <ReviewSources />
     </section>
   );
 }

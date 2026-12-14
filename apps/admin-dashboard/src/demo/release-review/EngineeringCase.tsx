@@ -3,6 +3,7 @@ import { DEMO_DECISIONS } from '../index';
 import { engineeringRequest } from './engineering';
 import { maya } from './maya';
 import { exportHandoff, type ReviewInput } from './review';
+import { ReviewSources } from './SourceTrace';
 
 const demoReceipt = DEMO_DECISIONS.find((record) => record.id === maya.scope.request);
 const options = {
@@ -141,6 +142,7 @@ export function EngineeringCase() {
           Inspect the original demo receipt
         </a>
       </div>
+      <ReviewSources />
     </article>
   );
 }

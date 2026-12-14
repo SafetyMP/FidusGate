@@ -13,6 +13,12 @@
 
 Dispatch can measure time spent calling crews and minutes customers wait. Use those measures for the scheduling fix. For FidusGate, give both review teams the same disputed updates. Compare the time to find the right investigator and count any conflicts each team misses. Keep the usual review if it works as well. [SafetyMP explains how a denied request changed the design](https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/fidus.md).
 
+## Trace the developer check
+
+Inside **Technical · Inspect signatures**, follow the `FG-1048` links to [the browser verifier](../../apps/admin-dashboard/src/demo/index.ts), [the conflict rule](../../apps/admin-dashboard/src/demo/receiptClaims.ts) and [its tests](../../apps/admin-dashboard/src/demo/index.test.ts). The forwarded copy flips the decision without re-signing. A failed allow and a valid archived denial for the protected write must share the same signature to produce `conflictingCopies = true`. Selecting the original compares one document with itself. An unavailable check leaves the finding unchecked.
+
+The [gateway](../../apps/secure-gateway/src/mcp-server.ts) and [crypto utilities](../../packages/crypto-utils/src/index.ts) run separately. This exercise uses Web Crypto with a public fixture key. The [release review](../../apps/admin-dashboard/src/demo/release-review/review.ts) checks independent evidence for the specific request and revision. The browser signature result alone cannot establish tool execution or who changed a file.
+
 ## Separate technical workspaces
 
 Open the [ticket investigation](https://safetymp.github.io/FidusGate/#/case?section=investigation) directly. The [local review](protected-change-review.md) and the investigation use the original records independently of the dispatch choices. Each workspace has a **Return to dispatch** link. In FG-1048, try forwarding the claim or comparing it with the archived decision. The comparison performs both signature checks in the browser. Send the decision record or check the file history to see how the next owner and open question change. The handoff includes the records used on that path. “Inspect the source records” offers all four documents and an optional adjacent request. The pilot worksheet compares ordinary logs, a standard export and signed receipts using illustrative costs.
