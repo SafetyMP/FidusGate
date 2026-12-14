@@ -4,9 +4,9 @@ import type { Plugin } from 'vite';
 
 export const DEMO_URL = 'https://safetymp.github.io/FidusGate/';
 export const REPOSITORY_URL = 'https://github.com/SafetyMP/FidusGate';
-const demoTitle = 'FidusGate — Two crews. One job.';
+const demoTitle = 'FidusGate — Who sets the AI’s limits?';
 const description =
-  'A customer fix is ready. A permissions file changed. Make a release decision in this browser-only demo with synthetic data, then try the detailed review.';
+  'Can Maya keep a scheduling fix moving without giving an AI assistant more power? Check the team’s claim in this browser-only case with synthetic data.';
 
 /** Static, source-controlled metadata. No receipt, session, or request data is interpolated. */
 export function discoveryContent(isDemo: boolean): { metadata: string; overview: string } {
@@ -62,9 +62,9 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
     <meta name="twitter:image:alt" content="Harbor Dispatch map and release decision for a scheduling fix bundled with a permissions change." />
     <script type="application/ld+json">${JSON.stringify(structuredData)}</script>`,
     overview: `<main>
-      <h1>Two crews. One job.</h1>
+      <h1>Who sets the AI’s limits?</h1>
       <p>Two crews are heading to one customer. Tonight’s update could prevent double bookings. It also changes the rules for an AI assistant that drafts software changes.</p>
-      <p><a href="${DEMO_URL}#/case">Try the dispatch simulation</a></p>
+      <p><a href="${DEMO_URL}#/case">Take Maya’s seat</a></p>
       <h2>Review what the records support</h2>
       <p>Separate the recorded request and policy decision from human approval, independent execution evidence, and the observed repository change. Prepare a handoff that names unresolved questions. Use the same workflow for the exact candidate revision with local GitHub and decision records. This read-only pilot requires JavaScript, not a gateway.</p>
       <p>The browser-only demo does not connect an agent, evaluate Cedar, or execute tools. Imported evidence stays in your browser; the review does not authenticate its sources or decide whether to release. A valid signature does not establish issuer trust or prove execution.</p>

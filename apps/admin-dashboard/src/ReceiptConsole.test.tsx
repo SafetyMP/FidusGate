@@ -23,10 +23,10 @@ afterEach(() => {
 describe('ReceiptConsole operator journeys', () => {
   it('asks for a release decision before comparing the records', () => {
     render(<ReceiptConsole />);
-    expect(screen.getByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Who sets the AI’s limits?' })).toBeVisible();
     expect(screen.getByText(/AI assistant can draft software fixes/)).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Review a protected change' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Wait for review' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold both changes' }));
     fireEvent.click(screen.getByRole('button', {name:'Check FG-1048'}));
     expect(screen.getByText('Permission denied')).toBeVisible();
     expect(screen.getByText('The rules changed')).toBeVisible();
@@ -41,13 +41,13 @@ describe('ReceiptConsole operator journeys', () => {
   it('keeps explanation and briefing on the dispatch map, with optional documentation in a new tab', async () => {
     window.history.replaceState(null, '', '/#/case');
     render(<ReceiptConsole />);
-    expect(screen.getByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Who sets the AI’s limits?' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Check signature' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
     const docs = screen.getByRole('link', { name: 'Technical documentation' });
     expect(docs).toHaveAttribute('href', 'https://github.com/SafetyMP/FidusGate/blob/main/docs/guides/protected-change-review.md');
     expect(docs).toHaveAttribute('target', '_blank');
-    fireEvent.click(screen.getByRole('button', { name: 'Use it now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trust the team' }));
     fireEvent.click(screen.getByRole('button',{name:'Check FG-1048'}));
     fireEvent.click(screen.getByRole('checkbox', { name: /A separate record/ }));
     const summary = screen.getByText('How does FidusGate check the team’s claim?');
@@ -69,9 +69,9 @@ describe('ReceiptConsole operator journeys', () => {
       expect(document.activeElement?.id).toBe('case-investigation');
     }
     fireEvent.click(screen.getByRole('link', { name: 'Return to dispatch' }));
-    expect(await screen.findByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Who sets the AI’s limits?' })).toBeVisible();
     expect(window.location.hash).toBe('#/case');
-    expect(screen.getByRole('button', { name: 'Use it now' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Trust the team' })).toBeVisible();
   });
 
   it('lets Maya try the unchecked copy, then resolves the permission question with two real inputs', async () => {

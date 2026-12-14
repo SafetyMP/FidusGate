@@ -28,6 +28,7 @@ const baseUrl = process.env.SCREENSHOT_BASE_URL ?? "http://127.0.0.1:4173/FidusG
 
 const tabs = [
   { route: "#/case", file: "fg1048-case.png", name: "FG-1048 business case" },
+  { route: "#/case", file: "fg1048-review.png", name: "FG-1048 permission review" },
   { route: "#/case", file: "fg1048-briefing.png", name: "FG-1048 dispatch briefing" },
   { route: "#/technical?packet=received&fixture=FG-1048&stage=signature", file: "fg1048-evidence.png", name: "FG-1048 evidence" },
 ];
@@ -46,7 +47,7 @@ function launchOptions() {
 
 async function waitForDashboard(page) {
   await page.goto(baseUrl, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Two crews. One job." }).waitFor();
+  await page.getByRole("heading", { name: "Who sets the AI’s limits?" }).waitFor();
 
 }
 
@@ -93,12 +94,17 @@ async function captureLive() {
   for (const { route, file, name } of tabs) {
     await page.goto(baseUrl.split("#")[0] + route);
     await page.getByRole("heading", { level: 1 }).waitFor();
-    if (file === "fg1048-briefing.png") {
-      await page.getByRole("button", { name: "Wait for review" }).click();
+    if (file === "fg1048-review.png") {
+      await page.getByRole("button", { name: "Hold both changes" }).click();
       await page.getByRole("button", { name: "Check FG-1048" }).click();
       await page.getByRole("combobox", { name: "Second reviewer" }).selectOption("current");
       await page.getByRole("checkbox", { name: /A separate record shows/ }).check();
       await page.getByText("Ask the security team to investigate").waitFor();
+      await page.getByRole("button", { name: "Separate the decisions" }).click();
+      await page.getByRole("button", { name: "Assign security" }).click();
+      await page.getByRole("region", { name: "Compare review methods" }).evaluate((area) => area.scrollIntoView({ block: "start" }));
+    }
+    if (file === "fg1048-briefing.png") {
       await page.getByRole("button", { name: "Brief the next dispatcher" }).click();
       await page.getByRole("button", { name: "Confirm crew A" }).click();
       await page.getByRole("button", { name: "They need the original time" }).click();

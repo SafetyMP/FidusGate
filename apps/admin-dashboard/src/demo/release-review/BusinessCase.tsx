@@ -2,13 +2,13 @@ import { useRef, useState } from 'react';
 import { casePacket } from '../caseRecords';
 import { DEMO_DECISIONS, verifyDemoReceipt } from '../index';
 import { receiptClaims } from '../receiptClaims';
+import { type Call, Choices, DecisionReplay, type Owner, routes } from './DecisionReplay';
 import { type Option, sample } from './EngineeringCase';
 import { engineeringRequest } from './engineering';
 import { maya } from './maya';
 import { exportHandoff, type ReviewInput } from './review';
 import './business-case.css';
 
-type Call = 'use' | 'wait';
 type Approval = 'missing' | 'stale' | 'current';
 
 function packet(source: Option, approval: Approval, observed: boolean): ReviewInput {
@@ -55,7 +55,7 @@ function packet(source: Option, approval: Approval, observed: boolean): ReviewIn
 function CallCost({ jobs, setJobs }: { jobs: number; setJobs: (jobs: number) => void }) {
   return (
     <section className="harbor-cost" aria-label="Manual work estimate">
-      <h2>What does a delay cost?</h2>
+      <h2>How much work stays with dispatch?</h2>
       <p>
         Assume one four-minute call per duplicate booking. Adjust the number of bookings for a
         shift.
@@ -74,7 +74,7 @@ function CallCost({ jobs, setJobs }: { jobs: number; setJobs: (jobs: number) => 
         {jobs} × 4 minutes = {jobs * 4} dispatcher minutes
       </output>
       <small>
-        Illustrative workload. Actual savings depend on how many duplicates the fix prevents.
+        Only a scheduling fix could reduce these calls. FidusGate helps with the review.
       </small>
     </section>
   );
@@ -139,7 +139,7 @@ function DispatchMap({ call, crew, briefing }: { call?: Call; crew?: Crew; brief
         <div>
           <p className="harbor-eyebrow">Harbor Dispatch · Fictional night shift</p>
           <h1>
-            Two crews. <span>One job.</span>
+            Who sets the <span>AI’s limits?</span>
           </h1>
         </div>
         <span className="harbor-clock">{briefing ? '20:50' : '20:40'} · Night shift</span>
@@ -204,7 +204,7 @@ function CustomerCall({ crew }: { crew: Crew }) {
   );
 }
 
-const sources = { receipt: 'Receipt only', other: 'Check ALT-42', exact: 'Check FG-1048' } as const;
+const sources = { receipt: 'Team’s copy', other: 'Check ALT-42', exact: 'Check FG-1048' } as const;
 const questionText = {
   request: 'Did the system receive this exact request?',
   allow: 'Did the system give permission?',
@@ -281,6 +281,7 @@ export function BusinessCase() {
   const [brief, setBrief] = useState(false);
   const [crew, setCrew] = useState<Crew>();
   const [plan, setPlan] = useState<Plan>();
+  const [owner, setOwner] = useState<Owner>();
   const matched = source === 'exact';
   function clearBrief() {
     setBrief(false);
@@ -313,14 +314,13 @@ export function BusinessCase() {
       ? 'The approval covers an earlier version only.'
       : 'There’s no record of a second person approving this update.';
   const observation = !matched
-    ? 'A receipt alone cannot tie the decision to tonight’s update.'
+    ? 'We still need to establish whether the decision covers tonight’s update.'
     : handoff.followUp
       ? 'A separate record says the system carried out the action it had refused. Keep the rule change on hold and ask security to reconcile the two records.'
       : 'We know the system said no. We don’t know whether it carried out the action anyway.';
   const attribution =
     'Who changed the rules? The records don’t say. Ask the software team to trace the change.';
-  const next =
-    'Ask for the scheduling fix separately. Keep people in charge of changes to the assistant’s authority.';
+  const next = 'Hold the disputed update. Call both crews tonight.';
   function choose(value?: Call) {
     clearBrief();
     setSource('receipt');
@@ -328,6 +328,7 @@ export function BusinessCase() {
     setJobs(8);
     setApproval('missing');
     setObserved(false);
+    setOwner(undefined);
     requestAnimationFrame(() => heading.current?.focus());
   }
 
@@ -336,7 +337,7 @@ export function BusinessCase() {
       <DispatchMap briefing={brief} call={call} crew={crew} />
       <section className="harbor-slip" aria-labelledby="harbor-call">
         <div className="harbor-bar">
-          <span>Job 216 · One customer booked twice</span>
+          <span>Maya · Operations director</span>
           <SignatureCheck />
           {call ? (
             <button type="button" onClick={() => choose()}>
@@ -348,46 +349,48 @@ export function BusinessCase() {
         </div>
         <div className="harbor-lead">
           <h2 tabIndex={-1} ref={heading} id="harbor-call">
-            {call ? 'Maya checks the claim' : 'Use the update tonight?'}
+            {call ? routes[call] : 'One update. Two decisions.'}
           </h2>
           {!call ? (
             <p>
-              You run dispatch. You catch double bookings by phone. Now the next visit on Hill
-              Street is at risk. Your AI assistant can draft software fixes. People set its limits.
+              You’re Maya. Two crews are heading to one customer. Your AI assistant can draft
+              software fixes. People set its limits. What if a fix lets it rewrite those limits?
             </p>
           ) : (
             <p>
               {call === 'use'
-                ? 'You want fewer calls. Using the fix would also put new permissions into effect. Maya, who approves updates, checks the team’s claim first.'
-                : 'You keep calling crews. Maya, who approves updates, checks whether the assistant had permission to change its own rules.'}
+                ? 'You would accept both changes on the team’s word. Before you commit, see whether the original decision backs them up.'
+                : call === 'wait'
+                  ? 'Waiting gives Maya time to investigate. Does a disagreement over AI permissions have to delay the scheduling fix too?'
+                  : 'You asked for the scheduling fix on its own. The rules still changed in the original proposal. Who gave permission?'}
             </p>
           )}
         </div>
         {!call ? (
           <>
             <blockquote>
-              <cite>From the software team</cite>
-              “We bundled the fix with new rules for the AI. It had permission to change them.”
+              <cite>Software team · 20:40</cite>
+              “To stop double bookings, we bundled the fix with new rules for the AI. It had
+              permission to change them.”
             </blockquote>
             <div className="harbor-choice">
-              <p>Take both changes to cut future calls or keep checking by phone?</p>
-              <div className="harbor-actions">
-                <button type="button" onClick={() => choose('use')}>
-                  Use it now
-                </button>
-                <button type="button" onClick={() => choose('wait')}>
-                  Wait for review
-                </button>
-              </div>
+              <p>
+                You usually take the team’s word. FidusGate lets you compare their claim with the
+                actual decision and approvals.
+              </p>
+              <strong>Which changes can move forward?</strong>
             </div>
-            <small>Test the claim with FidusGate. No software will change.</small>
+            <Choices choose={choose} />
+            <small>
+              Make a first call, then test it against the records. Nothing goes live here.
+            </small>
           </>
         ) : (
           <>
             <section className="harbor-records" aria-label="Maya’s investigation">
               <p>
-                <strong>Update 42 · Request FG-1048</strong> — Match both numbers to the original
-                decision.
+                <strong>Check the team’s claim.</strong> The team cites request FG-1048 for update
+                42. Find the original answer.
               </p>
               <div className="harbor-actions">
                 {(Object.keys(sources) as Option[]).map((key) => (
@@ -401,6 +404,7 @@ export function BusinessCase() {
                       setSource(key);
                       setApproval('missing');
                       setObserved(false);
+                      setOwner(undefined);
                     }}
                   >
                     {sources[key]}
@@ -415,7 +419,7 @@ export function BusinessCase() {
                   ? 'FG-1048 matches update 42. The system refused the change. Check separately whether the action took place.'
                   : source === 'other'
                     ? 'Wrong request. Both entries belong to ALT-42. Try the record for FG-1048.'
-                    : 'The receipt has no request or update number. Look up the original decision.'}
+                    : 'The forwarded decision has no request or update number. Try one of the original records.'}
               </p>
               <details>
                 <summary>Which questions remain?</summary>
@@ -436,18 +440,11 @@ export function BusinessCase() {
                 <dd>{decision}</dd>
               </div>
               <div>
-                <dt>What happened</dt>
+                <dt>Proposed update</dt>
                 <dd>{effect}</dd>
               </div>
             </dl>
-            <CallCost
-              jobs={jobs}
-              setJobs={(value) => {
-                clearBrief();
-                setJobs(value);
-              }}
-            />
-            <fieldset disabled={!matched}>
+            <fieldset className="harbor-evidence" disabled={!matched}>
               <legend>What if more records arrive?</legend>
               {!matched && <p>Match the request first to compare approvals and actions.</p>}
               <label>
@@ -470,6 +467,7 @@ export function BusinessCase() {
                   checked={observed}
                   onChange={(e) => {
                     clearBrief();
+                    setOwner(undefined);
                     setObserved(e.target.checked);
                   }}
                 />{' '}
@@ -477,7 +475,7 @@ export function BusinessCase() {
               </label>
             </fieldset>
             <div
-              className="harbor-advice"
+              className="harbor-advice harbor-finding"
               data-investigate={Boolean(handoff.followUp)}
               aria-live="polite"
               aria-atomic="true"
@@ -487,13 +485,33 @@ export function BusinessCase() {
                 <p>
                   {call === 'use'
                     ? 'Taking both changes on the team’s word would put disputed permissions into use.'
-                    : 'Waiting gives Maya time to challenge the permission claim. Dispatch still has to call the crews.'}
+                    : call === 'wait'
+                      ? 'A blanket hold stops both changes. Dispatch still has to call the crews.'
+                      : 'Keep the rules on hold. Ask for a new proposal that only changes scheduling.'}
                 </p>
               )}
               <p>{approvalText}</p>
               <p>{observation}</p>
               {status('attribution') !== 'supported' && <p>{attribution}</p>}
             </div>
+            {matched && (
+              <DecisionReplay
+                first={call}
+                investigate={Boolean(handoff.followUp)}
+                owner={owner}
+                assign={(person) => {
+                  clearBrief();
+                  setOwner(person);
+                }}
+              />
+            )}
+            <CallCost
+              jobs={jobs}
+              setJobs={(value) => {
+                clearBrief();
+                setJobs(value);
+              }}
+            />
             <section className="harbor-brief" aria-label="Shift handoff">
               {!brief ? (
                 <button className="harbor-action" type="button" onClick={() => setBrief(true)}>
@@ -503,9 +521,17 @@ export function BusinessCase() {
                 <>
                   <h2>20:50 · Ten minutes to the first visit</h2>
                   <p>
-                    Maya reports <strong>{decision.toLowerCase()}</strong>. {advice}.{' '}
-                    {matched ? next : 'Keep the update on hold until the request is matched.'}
+                    Maya reports <strong>{decision.toLowerCase()}</strong>.{' '}
+                    {matched ? next : 'Keep the update on hold until the request is matched.'}{' '}
+                    {!handoff.followUp && `${advice}.`}
                   </p>
+                  {handoff.followUp && (
+                    <p>
+                      {owner === 'security'
+                        ? 'Security has the conflict. Ask for the findings before changing permissions.'
+                        : 'Nobody qualified has the conflict yet. Maya must send both records to security.'}
+                    </p>
+                  )}
                   <p>
                     Allow {jobs * 4} minutes for {jobs} confirmation calls this shift. A second
                     customer on Hill Street expects a crew at 21:15. Crew A can reach either job on
@@ -575,12 +601,6 @@ export function BusinessCase() {
                             {schedule[crew].customer} {schedule[crew].late} minutes behind. Dispatch
                             should track late visits and call time to judge the scheduling fix.
                             FidusGate helps Maya review updates.
-                          </p>
-                          <p>
-                            Maya can give two teams the same disputed updates. Compare her usual
-                            review with FidusGate. Time how long each team takes to find the right
-                            person to investigate. Keep the simpler review if it does as well.
-                            Reject any speed gain that lets an unsupported update through.
                           </p>
                           <a
                             href="https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/fidus.md"

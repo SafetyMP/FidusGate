@@ -1,8 +1,8 @@
 # FidusGate
 
-**Two crews are heading to one customer. Would you use tonight’s software update to stop double bookings?**
+**Can you let an AI assistant fix double bookings without letting it change the limits on its own work?**
 
-Dispatchers catch duplicate visits by phone. By the time they reach both crews, a second customer may have to wait. The software team wants to prevent repeat bookings, but it combined the fix with changes to the AI assistant’s permissions. People let the assistant draft software. Who can change the limits on its work?
+Dispatchers catch duplicate visits by phone. By the time they reach both crews, a second customer may have to wait. The software team wants to prevent repeat bookings, but it combined the fix with changes to the AI assistant’s permissions. Maya, the operations director, usually relies on the team’s word. FidusGate lets her check their claim against the decision for this exact request, the proposed changes and the approvals. A scheduling fix might reduce calls. Maya needs to know if she can consider it separately.
 
 [SafetyMP · How a disputed permission changed the design of FidusGate](https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/fidus.md)
 
@@ -12,7 +12,9 @@ Dispatchers catch duplicate visits by phone. By the time they reach both crews, 
 
 ## Try the business case
 
-Choose whether to wait, then help Maya check which decision belongs to this update. Try an unrelated request before matching the right one. Open **Technical · Inspect signatures** to compare the forwarded copy with the original, then return to the same decision.
+Trust the team, hold both changes or ask for separate decisions. Help Maya check which decision belongs to this update. Try an unrelated request before matching the right one. Open **Technical · Inspect signatures** to compare the forwarded copy with the original, then return to the same decision.
+
+Suppose a second proposal arrives at 08:00. Change the morning proposal from a separately approved fix to one that still alters the assistant’s rules. What does a blanket hold delay now? Add a record showing that an action ran after a refusal. Assign an investigator and see who owns the discrepancy in the briefing.
 
 Change the number of duplicate bookings, the approval and the account of what happened. **Brief the next dispatcher** carries the revised workload and open questions into the next shift. Choose who visits Pier Road, try a customer’s response to the delay, then decide whether to ask for the scheduling fix separately.
 

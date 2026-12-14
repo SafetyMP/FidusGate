@@ -8,7 +8,7 @@ FidusGate is an Apache-2.0 reference implementation, not a production-hardened s
 
 - [Release review](https://safetymp.github.io/FidusGate/#/release-review): work through a synthetic example or import local evidence without a gateway
 - [Repository overview](https://github.com/SafetyMP/FidusGate/blob/main/README.md): purpose, audiences, demo, capabilities, and limits
-- [FG-1048 business case](https://safetymp.github.io/FidusGate/#/case): decide whether to ship, estimate manual checks and test how evidence changes the briefing
+- [FG-1048 business case](https://safetymp.github.io/FidusGate/#/case): compare trusting the team, holding an update and reviewing a fix separately, then assign an investigator and brief dispatch
 - [Technical evidence](https://safetymp.github.io/FidusGate/#/technical?packet=received&fixture=FG-1048&stage=signature): compare the selected case copy with a signed archive fixture and inspect provenance
 - [Documentation index](https://github.com/SafetyMP/FidusGate/blob/main/docs/README.md): current guides and historical records
 - [Getting started](https://github.com/SafetyMP/FidusGate/blob/main/docs/guides/getting-started.md): toolchain, local setup, and verification

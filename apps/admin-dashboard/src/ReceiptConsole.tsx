@@ -113,7 +113,7 @@ export default function ReceiptConsole() {
       <header className="study-header">
         <span className="study-brand">FidusGate</span>
         {dispatch ? (
-          <span>Dispatch simulation</span>
+          <span>AI permissions review</span>
         ) : (
           <nav aria-label="Technical workspaces">
             <a href="#/case">Return to dispatch</a>
