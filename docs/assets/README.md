@@ -2,7 +2,7 @@
 
 ## Current FG-1048 case
 
-[Case opening](fg1048-case.png) and [technical comparison](fg1048-evidence.png) show the static demo using synthetic data. The comparison pairs the received ticket copy with the archived denied request. The case opening supplies the Pages social image. [Capture instructions](../community/github-presentation.md)
+[Case opening](fg1048-case.png), [shift briefing](fg1048-briefing.png) and [technical comparison](fg1048-evidence.png) show the static demo using synthetic data. The comparison pairs the received ticket copy with the archived denied request. The case opening supplies the Pages social image. [Capture instructions](../community/github-presentation.md)
 
 ## Historical screenshots
 

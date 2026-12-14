@@ -97,6 +97,7 @@ export default function ReceiptConsole() {
     });
   }
   const technicalHref = href({ ...route, page: 'technical' });
+  const dispatch = route.page === 'case' && !route.section;
   return (
     <>
       <a
@@ -110,30 +111,25 @@ export default function ReceiptConsole() {
         Skip to content
       </a>
       <header className="study-header">
-        <a className="study-brand" href="#/case">
-          FidusGate
-        </a>
-        <nav aria-label="FidusGate navigation">
-          <a href="#/case" aria-current={route.page === 'case' ? 'page' : undefined}>
-            Business case
-          </a>
-          <a href="#/release-review" aria-current={route.page === 'release-review' ? 'page' : undefined}>
-            Release review
-          </a>
-          <a href={technicalHref} aria-current={route.page === 'technical' ? 'page' : undefined}>
-            Technical guide
-          </a>
-        </nav>
+        <span className="study-brand">FidusGate</span>
+        {dispatch ? (
+          <span>Dispatch simulation</span>
+        ) : (
+          <nav aria-label="Technical workspaces">
+            <a href="#/case">Return to dispatch</a>
+            <a href="#/release-review" aria-current={route.page === 'release-review' && !route.section ? 'page' : undefined}>
+              Release review
+            </a>
+            <a href={technicalHref} aria-current={route.page === 'technical' ? 'page' : undefined}>
+              Technical guide
+            </a>
+          </nav>
+        )}
       </header>
       <main ref={main} id="content" tabIndex={-1} className="study-main">
         <div hidden={route.page !== 'case'}>
           <div hidden={Boolean(route.section)}>
-            <BusinessCase
-              investigationHref={href({
-                ...route, page: 'case', section: 'investigation', document: 'received',
-                packet: 'received', fixture: 'FG-1048', stage: 'signature',
-              })}
-            />
+            <BusinessCase />
           </div>
           <div hidden={route.section !== 'investigation'}>
             <EvidenceDesk
