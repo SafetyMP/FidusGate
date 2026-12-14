@@ -1,5 +1,9 @@
 import { useRef, useState } from 'react';
-import { handoffNote } from './handoffNote';
+import { casePacket } from '../caseRecords';
+import { DEMO_DECISIONS, verifyDemoReceipt } from '../index';
+import { receiptClaims } from '../receiptClaims';
+import { type Option, sample } from './EngineeringCase';
+import { engineeringRequest } from './engineering';
 import { maya } from './maya';
 import { exportHandoff, type ReviewInput } from './review';
 import './business-case.css';
@@ -7,7 +11,8 @@ import './business-case.css';
 type Call = 'use' | 'wait';
 type Approval = 'missing' | 'stale' | 'current';
 
-function packet(approval: Approval, observed: boolean): ReviewInput {
+function packet(source: Option, approval: Approval, observed: boolean): ReviewInput {
+  if (source !== 'exact') return sample(source);
   const reviewer = 'second-reviewer';
   const { github, journal, scope } = maya;
   return {
@@ -75,9 +80,9 @@ function CallCost({ jobs, setJobs }: { jobs: number; setJobs: (jobs: number) => 
   );
 }
 
-function DispatchMap({ call }: { call?: Call }) {
+function DispatchMap({ call, crew }: { call?: Call; crew?: Crew }) {
   return (
-    <section aria-label="Harbor Dispatch night shift" className="harbor-map">
+    <section aria-label="Harbor Dispatch night shift" className="harbor-map" data-crew={crew}>
       <svg viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <pattern
@@ -139,10 +144,10 @@ function DispatchMap({ call }: { call?: Call }) {
         </div>
         <span className="harbor-clock">20:40 · Night shift</span>
       </div>
-      <span className="harbor-crew crew-a">Crew A</span>
-      <span className="harbor-crew crew-b">Crew B</span>
+      <span className="harbor-crew crew-a">{crew === 'B' ? 'A stood down' : 'Crew A'}</span>
+      <span className="harbor-crew crew-b">{crew === 'A' ? 'B stood down' : 'Crew B'}</span>
       <div className="harbor-pin">
-        <span>{call ? 'Call both crews' : 'Double booking'}</span>
+        <span>{crew ? `Crew ${crew} confirmed` : call ? 'Call both crews' : 'Double booking'}</span>
         <strong>Pier Rd · 21:00</strong>
       </div>
       <span className="harbor-wharf">South harbor</span>
@@ -150,53 +155,128 @@ function DispatchMap({ call }: { call?: Call }) {
   );
 }
 
+type Crew = 'A' | 'B';
+type Plan = 'wait' | 'split';
+const sources = { receipt: 'Receipt only', other: 'Check ALT-42', exact: 'Check FG-1048' } as const;
+const questionText = {
+  request: 'Did the system receive this exact request?',
+  allow: 'Did the system give permission?',
+  execution: 'Did the system carry out the action?',
+  attribution: 'Can anyone link that action to the rule change?',
+  approval: 'Did a second person approve this version?',
+  change: 'Did the protected rules change?',
+};
+const archive = DEMO_DECISIONS.find((r) => r.id === maya.scope.request);
+function SignatureCheck() {
+  const [copy, setCopy] = useState<'received' | 'original'>('received');
+  const [result, setResult] = useState('');
+  const [pending, setPending] = useState(false);
+  const [show, setShow] = useState(false);
+  async function compare() {
+    if (!archive) return;
+    setPending(true);
+    try {
+      const checks = await Promise.all([
+        verifyDemoReceipt(casePacket(archive, copy)),
+        verifyDemoReceipt(casePacket(archive, 'original')),
+      ]);
+      const claims = receiptClaims(checks[0], checks[1]);
+      setResult(
+        claims.conflictingCopies
+          ? 'The forwarded copy fails. The original denial matches the demo key. Both carry the same signature.'
+          : copy === 'original' && claims.archivedDenial && checks[0].status === 'valid'
+            ? 'Both checks match. The original records a denial. This checks the same document twice.'
+            : 'The comparison is inconclusive. Ask security for an independently checked original.',
+      );
+    } catch {
+      setResult('Verification unavailable. Retry the check.');
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <div className="harbor-technical">
+      <button type="button" aria-expanded={show} onClick={() => setShow(!show)}>
+        {show ? 'Return to dispatch review' : 'Technical · Inspect signatures'}
+      </button>
+      {show && (
+        <section aria-label="Technical signature comparison">
+          <p>
+            Compare one signed decision against the archive using the public demo key. A signature
+            checks the contents. It cannot identify the update or who changed the rules.
+          </p>
+          <label>
+            Decision copy
+            <select
+              value={copy}
+              disabled={pending}
+              onChange={(e) => {
+                setResult('');
+                setCopy(e.target.value === 'original' ? 'original' : 'received');
+              }}
+            >
+              <option value="received">Forwarded copy · Allow</option>
+              <option value="original">Original copy · Deny</option>
+            </select>
+          </label>
+          <button type="button" disabled={pending} onClick={compare}>
+            {pending ? 'Checking…' : 'Compare signed copies'}
+          </button>
+          <p role="status">{result || 'Ready to compare the selected copy.'}</p>
+        </section>
+      )}
+    </div>
+  );
+}
+
 export function BusinessCase() {
+  const [source, setSource] = useState<Option>('receipt');
+  const [brief, setBrief] = useState(false);
+  const [crew, setCrew] = useState<Crew>();
+  const [plan, setPlan] = useState<Plan>();
+  const matched = source === 'exact';
+  function clearBrief() {
+    setBrief(false);
+    setCrew(undefined);
+    setPlan(undefined);
+  }
+
   const [call, setCall] = useState<Call>();
   const [jobs, setJobs] = useState(8);
   const [approval, setApproval] = useState<Approval>('missing');
   const [observed, setObserved] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const handoff = exportHandoff(packet(approval, observed), true);
+  const handoff = exportHandoff(packet(source, approval, observed), true);
   const status = (id: (typeof handoff.claims)[number]['id']) =>
     handoff.claims.find((c) => c.id === id)?.status;
   const approved = status('approval') === 'supported';
-  const decision = status('allow') === 'contradicted' ? 'Permission denied' : 'Check decision';
+  const decision = status('allow') === 'contradicted' ? 'Permission denied' : 'Permission unknown';
   const effect = status('change') === 'supported' ? 'The rules changed' : 'Check history';
-  const advice = handoff.followUp
-    ? 'Ask the security team to investigate'
-    : approved
-      ? 'A second person approved this update'
-      : 'Ask a second person to review this update';
+  const questions = engineeringRequest(handoff).outstanding;
+  const advice = !matched
+    ? 'Find the decision for FG-1048'
+    : handoff.followUp
+      ? 'Ask the security team to investigate'
+      : approved
+        ? 'A second person approved this update'
+        : 'Ask a second person to review this update';
   const approvalText = approved
     ? 'A second reviewer approved this version. That doesn’t explain who changed the rules.'
     : approval === 'stale'
       ? 'The approval covers an earlier version only.'
       : 'There’s no record of a second person approving this update.';
-  const observation = handoff.followUp
-    ? 'A separate record says the system carried out the action it had refused. Keep the rule change on hold and ask security to reconcile the two records.'
-    : 'We know the system said no. We don’t know whether it carried out the action anyway.';
+  const observation = !matched
+    ? 'A receipt alone cannot tie the decision to tonight’s update.'
+    : handoff.followUp
+      ? 'A separate record says the system carried out the action it had refused. Keep the rule change on hold and ask security to reconcile the two records.'
+      : 'We know the system said no. We don’t know whether it carried out the action anyway.';
   const attribution =
     'Who changed the rules? The records don’t say. Ask the software team to trace the change.';
   const next =
     'Ask for the scheduling fix separately. Keep people in charge of changes to the assistant’s authority.';
-  const note = [
-    'Harbor Dispatch · Fictional shift briefing',
-    'Keep calling crews to catch duplicate bookings until the scheduling fix is in use.',
-    `Example workload per shift — ${jobs} calls × 4 minutes = ${jobs * 4} dispatcher minutes. Actual savings remain unknown.`,
-    next,
-    '',
-    'The team lets an AI assistant draft software changes. People decide which actions it may take.',
-    `The assistant asked to change its own rules. ${decision}. ${effect}.`,
-    `${advice}.`,
-    approvalText,
-    observation,
-    ...(status('attribution') !== 'supported' ? [attribution] : []),
-    '',
-    'Technical records for the software team',
-    handoffNote(handoff),
-  ].join('\n');
-
   function choose(value?: Call) {
+    clearBrief();
+    setSource('receipt');
     setCall(value);
     setJobs(8);
     setApproval('missing');
@@ -206,25 +286,22 @@ export function BusinessCase() {
 
   return (
     <article className="harbor" data-case-opening="fidus">
-      <DispatchMap call={call} />
+      <DispatchMap call={call} crew={crew} />
       <section className="harbor-slip" aria-labelledby="harbor-call">
         <div className="harbor-bar">
           <span>Job 216 · One customer booked twice</span>
+          <SignatureCheck />
           {call ? (
             <button type="button" onClick={() => choose()}>
               Start over
             </button>
           ) : (
-            <span>You decide · Update #{maya.scope.pr}</span>
+            <span>Update #{maya.scope.pr}</span>
           )}
         </div>
         <div className="harbor-lead">
           <h2 tabIndex={-1} ref={heading} id="harbor-call">
-            {call
-              ? call === 'use'
-                ? 'The team was mistaken.'
-                : 'You caught a mistake.'
-              : 'Use the update tonight?'}
+            {call ? 'Maya checks the claim' : 'Use the update tonight?'}
           </h2>
           {!call ? (
             <p>
@@ -235,9 +312,8 @@ export function BusinessCase() {
           ) : (
             <p>
               {call === 'use'
-                ? 'You could prevent repeat visits, but you’d also accept a rule change based on a mistaken message.'
-                : 'Dispatchers must keep calling crews. You’ve bought time to check the rule change.'}{' '}
-              {next}
+                ? 'You chose to use the fix. First, ask Maya whether the assistant had permission to change its rules.'
+                : 'Dispatch keeps calling crews while Maya investigates the disputed permission.'}
             </p>
           )}
         </div>
@@ -265,6 +341,48 @@ export function BusinessCase() {
           </>
         ) : (
           <>
+            <section className="harbor-records" aria-label="Maya’s investigation">
+              <p>
+                <strong>Update 42 · Request FG-1048</strong> — Match both numbers to the original
+                decision.
+              </p>
+              <div className="harbor-actions">
+                {(Object.keys(sources) as Option[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={key === source}
+                    onClick={() => {
+                      if (source === key) return;
+                      clearBrief();
+                      setSource(key);
+                      setApproval('missing');
+                      setObserved(false);
+                    }}
+                  >
+                    {sources[key]}
+                  </button>
+                ))}
+              </div>
+              <p role="status">
+                <strong>
+                  {questions.length} open {questions.length === 1 ? 'question' : 'questions'}.
+                </strong>{' '}
+                {matched
+                  ? 'FG-1048 matches update 42. The system refused the change. Check separately whether the action took place.'
+                  : source === 'other'
+                    ? 'Wrong request. Both entries belong to ALT-42. Try the record for FG-1048.'
+                    : 'The receipt has no request or update number. Look up the original decision.'}
+              </p>
+              <details>
+                <summary>Which questions remain?</summary>
+                <ul>
+                  {questions.map((item) => (
+                    <li key={item.claim}>{questionText[item.claim]}</li>
+                  ))}
+                </ul>
+              </details>
+            </section>
             <dl>
               <div>
                 <dt>Team message</dt>
@@ -279,12 +397,25 @@ export function BusinessCase() {
                 <dd>{effect}</dd>
               </div>
             </dl>
-            <CallCost jobs={jobs} setJobs={setJobs} />
-            <fieldset>
+            <CallCost
+              jobs={jobs}
+              setJobs={(value) => {
+                clearBrief();
+                setJobs(value);
+              }}
+            />
+            <fieldset disabled={!matched}>
               <legend>What if more records arrive?</legend>
+              {!matched && <p>Match the request first to compare approvals and actions.</p>}
               <label>
                 Second reviewer
-                <select value={approval} onChange={(e) => setApproval(e.target.value as Approval)}>
+                <select
+                  value={approval}
+                  onChange={(e) => {
+                    clearBrief();
+                    setApproval(e.target.value as Approval);
+                  }}
+                >
                   <option value="missing">No approval on file</option>
                   <option value="stale">Earlier version approved</option>
                   <option value="current">This version approved</option>
@@ -294,7 +425,10 @@ export function BusinessCase() {
                 <input
                   type="checkbox"
                   checked={observed}
-                  onChange={(e) => setObserved(e.target.checked)}
+                  onChange={(e) => {
+                    clearBrief();
+                    setObserved(e.target.checked);
+                  }}
                 />{' '}
                 A separate record shows the system carried out the assistant’s request
               </label>
@@ -310,13 +444,97 @@ export function BusinessCase() {
               <p>{observation}</p>
               {status('attribution') !== 'supported' && <p>{attribution}</p>}
             </div>
-            <a
-              className="harbor-download"
-              href={`data:text/plain;charset=utf-8,${encodeURIComponent(note)}`}
-              download="fidusgate-fictional-release-note.txt"
-            >
-              Download shift briefing
-            </a>
+            <section className="harbor-brief" aria-label="Shift handoff">
+              {!brief ? (
+                <button className="harbor-action" type="button" onClick={() => setBrief(true)}>
+                  Brief the next dispatcher
+                </button>
+              ) : (
+                <>
+                  <h2>20:50 · Ten minutes to arrival</h2>
+                  <p>
+                    Maya reports <strong>{decision.toLowerCase()}</strong>. {advice}.{' '}
+                    {matched ? next : 'Keep the update on hold until the request is matched.'}
+                  </p>
+                  <p>
+                    Allow {jobs * 4} minutes for {jobs} confirmation calls this shift. Both crews
+                    answer the phone. Which one should keep the booking?
+                  </p>
+                  <div className="harbor-actions">
+                    {(['A', 'B'] as Crew[]).map((id) => (
+                      <button
+                        type="button"
+                        key={id}
+                        aria-pressed={crew === id}
+                        onClick={() => {
+                          setCrew(id);
+                          setPlan(undefined);
+                        }}
+                      >
+                        Confirm crew {id}
+                      </button>
+                    ))}
+                  </div>
+                  {crew && (
+                    <>
+                      <p role="status">
+                        Crew {crew} keeps the 21:00 visit. Crew {crew === 'A' ? 'B' : 'A'} stands
+                        down. The next booking may still be duplicated.
+                      </p>
+                      <p>What should the software team do next?</p>
+                      <div className="harbor-actions">
+                        <button
+                          type="button"
+                          aria-pressed={plan === 'wait'}
+                          onClick={() => setPlan('wait')}
+                        >
+                          Wait on both changes
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={plan === 'split'}
+                          onClick={() => setPlan('split')}
+                        >
+                          Request the fix alone
+                        </button>
+                      </div>
+                      {plan && (
+                        <div className="harbor-advice" role="status">
+                          <strong>
+                            {plan === 'split'
+                              ? 'Review the scheduling fix separately'
+                              : 'Continue manual checks'}
+                          </strong>
+                          <p>
+                            {plan === 'split'
+                              ? 'The team must prepare a new version. Get fresh approval before using it. Until then, keep calling crews.'
+                              : `Budget ${jobs * 4} minutes again next shift if the same number of duplicate bookings returns.`}
+                          </p>
+                          <p>
+                            {handoff.followUp
+                              ? 'Security still needs to explain why a refused action was observed.'
+                              : matched
+                                ? 'Keep the rule change on hold while the team traces the edit.'
+                                : 'Maya still needs the original decision for FG-1048.'}{' '}
+                            The records don’t identify who changed the rules.
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="harbor-return"
+                    onClick={() => {
+                      clearBrief();
+                      heading.current?.focus();
+                    }}
+                  >
+                    Revise Maya’s briefing
+                  </button>
+                </>
+              )}
+            </section>
             <small>
               You decide whether to use the update. FidusGate only reports what the records show.
             </small>

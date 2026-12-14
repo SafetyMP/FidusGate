@@ -10,7 +10,9 @@ A team can let an AI assistant draft software changes while keeping people in ch
 
 ## Try the business case
 
-Decide whether to wait and keep dispatchers on the phone for another shift. Estimate the work involved, then see how the decision changes when a second reviewer approves the update. What if a separate record says the system carried out an action it had refused? Download a briefing that separates the scheduling fix from the decision to change the assistant’s authority. A report that the system carried out a refused action goes to the security team for investigation.
+Choose whether to wait, then help Maya check which decision belongs to this update. Try an unrelated request before matching the right one. Open **Technical · Inspect signatures** to compare the forwarded copy with the original, then return to the same decision.
+
+Change the number of duplicate bookings, the approval and the account of what happened. **Brief the next dispatcher** carries the revised workload and open questions into the next shift. Confirm one crew, then decide whether to ask for the scheduling fix separately. Every step stays in the browser.
 
 The scenario is fictional. The workload estimate uses illustrative assumptions. No tools run, no policy is evaluated and no release is authorized.
 
@@ -18,7 +20,7 @@ The scenario is fictional. The workload estimate uses illustrative assumptions. 
 
 | If you need to… | Start here |
 | --- | --- |
-| Review a change without deploying a gateway | [Import a GitHub snapshot and a decision journal or scoped OPA batch](docs/guides/protected-change-review.md). Qualify sources yourself, then export findings. |
+| Review a change without deploying a gateway | [Import a GitHub snapshot and a decision journal or scoped OPA batch](docs/guides/protected-change-review.md). Qualify sources yourself, then review findings in place. |
 | Ask engineering for missing records | [Compare a receipt with two journals](https://safetymp.github.io/FidusGate/#/release-review?view=engineering). A receipt alone cannot establish which revision changed. |
 | Inspect signed decisions | [Check the ticket and archive signatures](https://safetymp.github.io/FidusGate/#/technical?packet=received&fixture=FG-1048&stage=signature) or [run the connected console](docs/guides/getting-started.md). |
 | Evaluate the implementation | [Architecture and trust boundaries](docs/reference/architecture.md) · [Lean rules](lean/ReleaseReview.lean) · [Review tests](apps/admin-dashboard/src/demo/release-review/review.test.ts) |

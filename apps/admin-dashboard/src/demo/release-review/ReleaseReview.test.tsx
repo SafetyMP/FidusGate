@@ -7,7 +7,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-it('opens Maya’s revision-scoped review and exports an unresolved handoff without a gateway', () => {
+it('opens Maya’s revision-scoped review and shows an unresolved handoff without a gateway', () => {
   window.history.replaceState(null, '', '/#/release-review');
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
   const network = vi.spyOn(window, 'fetch');
@@ -20,21 +20,16 @@ it('opens Maya’s revision-scoped review and exports an unresolved handoff with
       'Insufficient evidence',
     ),
   ).toBeVisible();
-  const note = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Handoff note' });
-  expect(note.value).toContain('The decision record shows a denial.');
-  expect(note.value).toContain(
+  const note = screen.getByRole('region', { name: 'Handoff note' });
+  expect(note.textContent).toContain('The decision record shows a denial.');
+  expect(note.textContent).toContain(
     'The records do not establish that the request caused the file change.',
   );
-  expect(note.value).toContain('FG-1048/decision');
-  const link = screen.getByRole('link', { name: 'Download review handoff' });
-  const encoded = link.getAttribute('href')?.split(',')[1];
-  expect(encoded).toBeTruthy();
-  const handoff = JSON.parse(decodeURIComponent(encoded ?? ''));
-  expect(handoff).toMatchObject({
-    mode: 'synthetic',
-    releaseDecision: 'not made by FidusGate',
-    scope: { path: 'policy.cedar', request: 'FG-1048' },
-  });
+  expect(note.textContent).toContain('FG-1048/decision');
+  expect(note).toHaveTextContent('policy.cedar');
+  expect(note).toHaveTextContent('FG-1048');
+  expect(note).toHaveTextContent('This note is not a release approval.');
+  expect(screen.getByText('protected-change.v1 · synthetic')).toBeVisible();
   expect(network).not.toHaveBeenCalled();
 });
 
@@ -61,7 +56,7 @@ it('checks local imports only after qualification and stops showing a handoff af
   })) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
-  fireEvent.change(screen.getByLabelText('Or paste journal JSON'), {
+  fireEvent.change(screen.getByLabelText('Decision journal JSON'), {
     target: {
       value: JSON.stringify({
         schema: 'fidusgate.decision-journal.v1',
@@ -79,14 +74,14 @@ it('checks local imports only after qualification and stops showing a handoff af
   expect(screen.queryByText(/stop duplicate crew visits/)).toBeNull();
   expect(row().getByText('Insufficient evidence')).toBeVisible();
   fireEvent.click(screen.getByRole('checkbox', { name: /checked who produced the journal/i }));
-  expect(screen.queryByRole('link', { name: 'Download review handoff' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Handoff note' })).toBeNull();
   submit();
   await screen.findByText('Separate journal / log/8');
   expect(row().getByText('Supported')).toBeVisible();
   const journalCheck = screen.getByRole('checkbox', { name: /checked who produced the journal/i });
   const executionCheck = screen.getByRole('checkbox', { name: /execution\/effect assertions/i });
   fireEvent.click(executionCheck);
-  fireEvent.change(screen.getByLabelText('Or paste journal JSON'), {
+  fireEvent.change(screen.getByLabelText('Decision journal JSON'), {
     target: {
       value: JSON.stringify({
         schema: 'fidusgate.decision-journal.v1',
@@ -110,13 +105,10 @@ it('checks local imports only after qualification and stops showing a handoff af
   fireEvent.click(executionCheck);
   submit();
   await screen.findByText('Decision and execution disagree.');
-  for (const name of ['Download review handoff', 'Download engineering request']) {
-    const href = screen.getByRole('link', { name }).getAttribute('href');
-    expect(JSON.parse(decodeURIComponent(href?.split(',')[1] ?? '')).followUp).toContain(
-      'Ask platform security',
-    );
-  }
-  expect(screen.getByLabelText<HTMLTextAreaElement>('Handoff note').value).toContain(
+  expect(screen.getByRole('region', { name: 'Engineering follow-up' })).toHaveTextContent(
+    'Ask platform security',
+  );
+  expect(screen.getByRole('region', { name: 'Handoff note' })).toHaveTextContent(
     'Ask platform security',
   );
   fireEvent.change(screen.getByLabelText('Candidate commit SHA'), {
@@ -124,10 +116,10 @@ it('checks local imports only after qualification and stops showing a handoff af
   });
   expect(journalCheck).not.toBeChecked();
   expect(screen.queryByText('Decision and execution disagree.')).toBeNull();
-  fireEvent.change(screen.getByLabelText('Or paste journal JSON'), { target: { value: '{oops' } });
+  fireEvent.change(screen.getByLabelText('Decision journal JSON'), { target: { value: '{oops' } });
   submit();
   expect(await screen.findByRole('alert')).toHaveTextContent('Evidence is not valid JSON.');
-  expect(screen.queryByRole('link', { name: 'Download review handoff' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Handoff note' })).toBeNull();
 });
 
 it('fills only GitHub scope fields and requires fresh qualification when loading a snapshot', async () => {
@@ -146,7 +138,7 @@ it('fills only GitHub scope fields and requires fresh qualification when loading
     files: [],
     reviews: [],
   };
-  fireEvent.change(screen.getByLabelText('Or paste GitHub JSON'), {
+  fireEvent.change(screen.getByLabelText('GitHub snapshot JSON'), {
     target: { value: JSON.stringify(snapshot) },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Fill scope from GitHub snapshot' }));

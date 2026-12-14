@@ -1,5 +1,5 @@
 import { type FormEvent, useRef, useState } from 'react';
-import { RequestDownload } from './EngineeringCase';
+import { EngineeringFollowup } from './EngineeringCase';
 import { engineeringRequest, receiptFingerprint } from './engineering';
 import { handoffNote } from './handoffNote';
 import { maya } from './maya';
@@ -16,14 +16,12 @@ const formText = (form: FormData, key: string) => String(form.get(key) ?? '').tr
 type Source = 'github' | 'journal';
 const revisionFields = ['repo', 'pr', 'base', 'head'] as const;
 const scopeFields = [...revisionFields, 'path', 'request', 'reviewer'];
-type Stamp = { scope: string; file: File | null; text: string };
+type Stamp = { scope: string; text: string };
 type Check = 'githubReviewed' | 'journalReviewed' | 'executionReviewed';
 
-function stamp(form: HTMLFormElement, data: FormData, source: Source): Stamp {
-  const fileInput = form.elements.namedItem(`${source}-file`);
+function stamp(data: FormData, source: Source): Stamp {
   return {
     scope: JSON.stringify(scopeFields.map((key) => formText(data, key))),
-    file: fileInput instanceof HTMLInputElement ? (fileInput.files?.item(0) ?? null) : null,
     text: formText(data, source),
   };
 }
@@ -31,18 +29,10 @@ function stamp(form: HTMLFormElement, data: FormData, source: Source): Stamp {
 function matches(checked: Stamp | undefined, current: Stamp) {
   return (
     !!checked &&
-    (current.file !== null || current.text !== '') &&
+    current.text !== '' &&
     checked.scope === current.scope &&
-    checked.file === current.file &&
     checked.text === current.text
   );
-}
-
-async function evidenceText({ text, file }: Stamp, kind: Source) {
-  if (!file) return text;
-  if (text) throw new Error(`For ${kind}, choose a file or paste JSON, not both.`);
-  if (file.size > 1_000_000) throw new Error('Evidence exceeds the 1 MB local file limit.');
-  return file.text();
 }
 
 export function ReleaseReview({
@@ -64,8 +54,6 @@ export function ReleaseReview({
   const [busy, setBusy] = useState(false);
   const [qualification, setQualification] = useState<Partial<Record<Check, Stamp>>>({});
   const [message, setMessage] = useState('');
-  const [copyStatus, setCopyStatus] = useState('');
-  const noteField = useRef<HTMLTextAreaElement>(null);
   const findings = useRef<HTMLHeadingElement>(null);
   const report = result && review(result.input);
   const handoff = result && exportHandoff(result.input, result.synthetic);
@@ -75,7 +63,6 @@ export function ReleaseReview({
     if (result && !result.synthetic) setResult(null);
     setError('');
     setMessage('');
-    setCopyStatus('');
   }
 
   function edited(event: FormEvent<HTMLFormElement>) {
@@ -88,20 +75,19 @@ export function ReleaseReview({
       (name === 'githubReviewed' || name === 'journalReviewed' || name === 'executionReviewed')
     ) {
       const current = stamp(
-        event.currentTarget,
         new FormData(event.currentTarget),
         name === 'githubReviewed' ? 'github' : 'journal',
       );
       setQualification((previous) => ({
         ...previous,
         ...(name === 'journalReviewed' && !control.checked ? { executionReviewed: undefined } : {}),
-        [name]: control.checked && (current.file || current.text) ? current : undefined,
+        [name]: control.checked && current.text ? current : undefined,
       }));
     } else if (scopeFields.some((key) => key === name)) {
       setQualification({});
-    } else if (name === 'github' || name === 'github-file') {
+    } else if (name === 'github') {
       setQualification((previous) => ({ ...previous, githubReviewed: undefined }));
-    } else if (name === 'journal' || name === 'journal-file') {
+    } else if (name === 'journal') {
       setQualification((previous) => ({
         ...previous,
         journalReviewed: undefined,
@@ -116,8 +102,8 @@ export function ReleaseReview({
     setBusy(true);
     try {
       const data = new FormData(form);
-      const raw = await evidenceText(stamp(form, data, 'github'), 'github');
-      if (!raw) throw new Error('Choose or paste a GitHub snapshot first.');
+      const raw = stamp(data, 'github').text;
+      if (!raw) throw new Error('Enter a GitHub snapshot first.');
       const { scope } = parseEvidence(raw, 'github');
       for (const name of revisionFields) {
         const field = form.elements.namedItem(name);
@@ -138,37 +124,25 @@ export function ReleaseReview({
     }
   }
 
-  async function copyNote() {
-    try {
-      await navigator.clipboard.writeText(note);
-      setCopyStatus('Handoff copied.');
-    } catch {
-      noteField.current?.focus();
-      noteField.current?.select();
-      setCopyStatus('Clipboard unavailable. Copy the selected handoff text.');
-    }
-  }
-
   async function run(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const element = event.currentTarget;
     const form = new FormData(element);
-    const githubStamp = stamp(element, form, 'github');
-    const journalStamp = stamp(element, form, 'journal');
+    const githubStamp = stamp(form, 'github');
+    const journalStamp = stamp(form, 'journal');
     const journalQualified = matches(qualification.journalReviewed, journalStamp);
-    setCopyStatus('');
+
     setMessage('');
     setBusy(true);
     setError('');
     setResult(null);
     try {
-      const receiptInput = element.elements.namedItem('receipt-file');
-      const receipt = receiptInput instanceof HTMLInputElement ? receiptInput.files?.item(0) : null;
-      const [github, journal, receiptSha256] = await Promise.all([
-        evidenceText(githubStamp, 'github'),
-        evidenceText(journalStamp, 'journal'),
-        receipt ? receiptFingerprint(receipt) : undefined,
-      ]);
+      const receipt = String(form.get('receipt') ?? '');
+      const github = githubStamp.text;
+      const journal = journalStamp.text;
+      const receiptSha256 = receipt.trim()
+        ? await receiptFingerprint(new TextEncoder().encode(receipt))
+        : undefined;
       if (!github && !journal && !receiptSha256)
         throw new Error('Supply at least one evidence source.');
       const input: ReviewInput = {
@@ -236,19 +210,16 @@ export function ReleaseReview({
       <details className="review-import">
         <summary>Review your own change</summary>
         <p>
-          Load a GitHub snapshot, receipt, scoped OPA log or conventional decision journal. Files
+          Load a GitHub snapshot, receipt, scoped OPA log or conventional decision journal. Entries
           stay in this tab. The browser does not authenticate the imports. Only qualify sources you
           verified independently.
         </p>
         <form onSubmit={run} onChange={edited}>
           <fieldset disabled={busy}>
             <legend>Exact change scope</legend>
+
             <label>
-              GitHub JSON file
-              <input type="file" name="github-file" accept=".json,application/json" />
-            </label>
-            <label>
-              Or paste GitHub JSON
+              GitHub snapshot JSON
               <textarea name="github" rows={3} />
             </label>
             <button
@@ -302,20 +273,16 @@ export function ReleaseReview({
               applicable.
             </label>
             <label>
-              Gateway receipt JSON file (optional)
-              <input type="file" name="receipt-file" accept=".json,application/json" />
+              Gateway receipt JSON (optional)
+              <textarea name="receipt" rows={3} />
             </label>
             <p>
-              A receipt gives engineering a file to locate. Only its SHA-256 goes into the
-              engineering request. No signature or issuer is checked here. A receipt alone leaves
-              all six claims unresolved.
+              Engineering can compare the SHA-256 of the entered text with their copy. No signature
+              or issuer is checked here. A receipt alone leaves all six claims unresolved.
             </p>
+
             <label>
-              Journal JSON file
-              <input type="file" name="journal-file" accept=".json,application/json" />
-            </label>
-            <label>
-              Or paste journal JSON
+              Decision journal JSON
               <textarea name="journal" rows={3} />
             </label>
             <label className="review-check">
@@ -355,7 +322,6 @@ export function ReleaseReview({
           onClick={() => {
             setError('');
             setResult({ input: maya, synthetic: true });
-            setCopyStatus('');
           }}
         >
           Load Maya’s example
@@ -374,13 +340,9 @@ export function ReleaseReview({
                 Evidence for this revision
               </h2>
             </div>
-            <a
-              className="secondary-button"
-              download="fidusgate-release-handoff.json"
-              href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(handoff, null, 2))}`}
-            >
-              Download review handoff
-            </a>
+            <p>
+              {handoff.rules} · {handoff.mode}
+            </p>
           </div>
           {result.synthetic && (
             <p>
@@ -399,27 +361,24 @@ export function ReleaseReview({
               )}
               {result.receiptSha256 && (
                 <p>
-                  Unverified receipt · File SHA-256 <code>{result.receiptSha256}</code>. Ask the
+                  Unverified receipt · Text SHA-256 <code>{result.receiptSha256}</code>. Ask the
                   issuer to establish a link to this request. The receipt contributed no evidence to
                   the findings.
                 </p>
               )}
-              <p>
-                The download includes the requested scope and unresolved questions. Keep it private.
-              </p>
-              <RequestDownload request={engineeringRequest(handoff, result.receiptSha256)} />
+              <EngineeringFollowup request={engineeringRequest(handoff, result.receiptSha256)} />
             </section>
           )}
           <section aria-labelledby="review-note-title">
             <h3 id="review-note-title">Handoff for the release team</h3>
-            <label className="review-note-field">
-              Handoff note
-              <textarea ref={noteField} rows={8} readOnly value={note} />
-            </label>
-            <button type="button" className="primary-button" onClick={() => void copyNote()}>
-              Copy handoff note
-            </button>
-            {copyStatus && <p role="status">{copyStatus}</p>}
+            <section aria-label="Handoff note">
+              {note
+                .split('\n')
+                .filter(Boolean)
+                .map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+            </section>
           </section>
           <dl className="review-scope">
             <div>

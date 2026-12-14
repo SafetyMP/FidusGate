@@ -95,9 +95,14 @@ async function captureLive() {
     await page.getByRole("heading", { level: 1 }).waitFor();
     if (file === "fg1048-briefing.png") {
       await page.getByRole("button", { name: "Wait for review" }).click();
+      await page.getByRole("button", { name: "Check FG-1048" }).click();
+      await page.getByRole("combobox", { name: "Second reviewer" }).selectOption("current");
       await page.getByRole("checkbox", { name: /A separate record shows/ }).check();
       await page.getByText("Ask the security team to investigate").waitFor();
-      await page.getByRole("heading", { name: "You caught a mistake." }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+      await page.getByRole("button", { name: "Brief the next dispatcher" }).click();
+      await page.getByRole("button", { name: "Confirm crew A" }).click();
+      await page.getByRole("button", { name: "Request the fix alone" }).click();
+      await page.getByRole("heading", { name: /Ten minutes to arrival/ }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
     }
     if (route.startsWith("#/technical")) {
       await page.getByRole("button", { name: "Check both signatures" }).click();

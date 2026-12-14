@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DEMO_DECISIONS, receiptJson } from '../index';
+import { DEMO_DECISIONS } from '../index';
 import { engineeringRequest } from './engineering';
 import { maya } from './maya';
 import { exportHandoff, type ReviewInput } from './review';
@@ -10,9 +10,9 @@ const options = {
   other: 'Different request',
   exact: 'Matching journal',
 } as const;
-type Option = keyof typeof options;
+export type Option = keyof typeof options;
 
-function sample(option: Option): ReviewInput {
+export function sample(option: Option): ReviewInput {
   if (option === 'exact') return maya;
   if (option === 'receipt' || !maya.journal) {
     return { ...maya, journal: undefined, journalReviewed: false };
@@ -29,15 +29,38 @@ function sample(option: Option): ReviewInput {
   };
 }
 
-export function RequestDownload({ request }: { request: ReturnType<typeof engineeringRequest> }) {
+export function EngineeringFollowup({
+  request,
+}: {
+  request: ReturnType<typeof engineeringRequest>;
+}) {
+  const [claim, setClaim] = useState('');
+  const task = request.outstanding.find((row) => row.claim === claim);
   return (
-    <a
-      className="primary-button"
-      download="fidusgate-evidence-request.json"
-      href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(request, null, 2))}`}
-    >
-      Download engineering request
-    </a>
+    <section aria-label="Engineering follow-up">
+      <h3>{request.outstanding.length} open questions</h3>
+      <p>
+        {request.mode === 'synthetic' ? 'Fictional example' : 'Local review'} ·{' '}
+        {request.journalRowsOutsideScope} journal rows excluded · {request.requestedScope.request}
+      </p>
+      {request.followUp && <p>{request.followUp}</p>}
+      {request.outstanding.length > 0 && (
+        <label>
+          Choose a follow-up
+          <select value={task?.claim ?? ''} onChange={(e) => setClaim(e.currentTarget.value)}>
+            <option value="">Select an open question</option>
+            {request.outstanding.map((item) => (
+              <option key={item.claim} value={item.claim}>
+                {item.claim}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p role="status">
+        {task ? task.action : 'Select an unresolved question to find the responsible team.'}
+      </p>
+    </section>
   );
 }
 
@@ -93,14 +116,7 @@ export function EngineeringCase() {
         In all three cases the file changed. Only an independent observation could show whether the
         tool ran and whether that run caused this change.
       </p>
-      <details>
-        <summary>What should engineering collect? ({request.outstanding.length})</summary>
-        <ul>
-          {request.outstanding.map((item) => (
-            <li key={item.claim}>{item.action}</li>
-          ))}
-        </ul>
-      </details>
+      <EngineeringFollowup key={option} request={request} />
       {demoReceipt && (
         <details>
           <summary>Inspect the receipt fields</summary>
@@ -108,17 +124,18 @@ export function EngineeringCase() {
             The example receipt records a tool and decision. Its signature covers the payload. The
             request number comes from the surrounding case.
           </p>
-          <pre>{JSON.stringify(demoReceipt.receipt.payload, null, 2)}</pre>
-          <a
-            href={`data:application/json;charset=utf-8,${encodeURIComponent(receiptJson(demoReceipt))}`}
-            download="demo-decision-receipt.json"
-          >
-            Download fictional receipt
-          </a>
+          <p>
+            {demoReceipt.receipt.payload.tool_name} ·{' '}
+            {String(demoReceipt.receipt.payload.args?.path)} ·{' '}
+            {demoReceipt.receipt.payload.decision}
+          </p>
+          <p>
+            Signature algorithm · {demoReceipt.receipt.signature.alg} · Key{' '}
+            {demoReceipt.receipt.signature.kid}
+          </p>
         </details>
       )}
       <div className="review-actions">
-        <RequestDownload request={request} />
         <a href="#/release-review">Review your own records</a>
         <a href="#/technical?packet=original&fixture=FG-1048&stage=signature">
           Inspect the original demo receipt

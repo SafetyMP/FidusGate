@@ -1,6 +1,6 @@
 # Product direction: review the change, not just the receipt
 
-The protected-change pilot helps a release owner answer: **What do the records support about this exact candidate revision, and what does someone still need to verify?** Start with a protected path and a specific PR revision. Treat the request, decision, approval, execution, and repository effect as separate claims. Export a handoff that a second reviewer can check.
+The protected-change pilot helps a release owner answer: **What do the records support about this exact candidate revision, and what does someone still need to verify?** Start with a protected path and a specific PR revision. Treat the request, decision, approval, execution, and repository effect as separate claims. Prepare an on-screen handoff that a second reviewer can check.
 
 **Maya’s business case** is the demo entry point. Visitors make a first call, estimate the burden of a delay, and test how later approval or independent execution evidence changes the briefing. The detailed Release review uses the same evidence and supports local GitHub and decision imports. The technical guide is there for readers who want to inspect the original receipt and verify the copy. Both detailed routes are available directly.
 
@@ -45,7 +45,7 @@ Choose [ToolHive](https://github.com/stacklok/toolhive) for an MCP gateway with 
 
 ## Success criteria
 
-An operations or product stakeholder can explain why the fix is on hold, what the available records establish, and who must answer the remaining question without reading a payload or knowing what MCP is. A reviewer can bring their own scoped records and export an evidence-backed handoff without a gateway. The proposed reviewer pilot compares those handoffs with a GitHub checklist; technical tests do not establish that reviewers make better decisions.
+An operations or product stakeholder can explain why the fix is on hold, what the available records establish, and who must answer the remaining question without reading a payload or knowing what MCP is. A reviewer can bring their own scoped records and inspect an evidence-backed handoff without a gateway. The proposed reviewer pilot compares those handoffs with a GitHub checklist; technical tests do not establish that reviewers make better decisions.
 
 These are design and acceptance goals, not measured adoption or usability outcomes. See the [roadmap](roadmap.md), [redesign rationale](../history/console-redesign.md), and [connected-console behavior](../reference/connected-console.md).
 

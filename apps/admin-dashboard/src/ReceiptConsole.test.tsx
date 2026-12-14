@@ -27,13 +27,13 @@ describe('ReceiptConsole operator journeys', () => {
     expect(screen.getByText(/AI assistant that drafts software changes/)).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Review a protected change' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Wait for review' }));
+    fireEvent.click(screen.getByRole('button', {name:'Check FG-1048'}));
     expect(screen.getByText('Permission denied')).toBeVisible();
     expect(screen.getByText('The rules changed')).toBeVisible();
     expect(screen.getByText(/Who changed the rules/)).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Download shift briefing' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Brief the next dispatcher' })).toBeVisible();
     expect(screen.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual([
       'Skip to content',
-      'Download shift briefing',
       'Technical documentation ↗',
     ]);
   });
@@ -48,6 +48,7 @@ describe('ReceiptConsole operator journeys', () => {
     expect(docs).toHaveAttribute('href', 'https://github.com/SafetyMP/FidusGate/blob/main/docs/guides/protected-change-review.md');
     expect(docs).toHaveAttribute('target', '_blank');
     fireEvent.click(screen.getByRole('button', { name: 'Use it now' }));
+    fireEvent.click(screen.getByRole('button',{name:'Check FG-1048'}));
     fireEvent.click(screen.getByRole('checkbox', { name: /A separate record/ }));
     const summary = screen.getByText('How does FidusGate check the team’s claim?');
     fireEvent.click(summary);
@@ -91,31 +92,23 @@ describe('ReceiptConsole operator journeys', () => {
       vi.mocked(verifyDemoReceipt).mock.calls.map(([raw]) => JSON.parse(raw).payload.decision),
     ).toEqual(['allow', 'deny']);
     act('Send the decision record');
-    const handoff = () =>
-      JSON.parse(
-        decodeURIComponent(
-          screen
-            .getByRole('link', { name: 'Download the release handoff' })
-            .getAttribute('href')!
-            .split(',')[1],
-        ),
-      );
-    expect(handoff().evidence).toHaveLength(2);
-    expect(handoff().openRequests.join(' ')).toContain('file history');
+    const handoff = () => screen.getByRole('region',{name:'Review briefing'});
+    expect(handoff()).toHaveTextContent('2 records in this briefing');
+    expect(handoff()).toHaveTextContent('file history');
     act('Also check the file history');
     expect(screen.getByText('The repository owner’s reply')).toBeVisible();
-    expect(handoff().evidence).toHaveLength(3);
-    expect(handoff().openRequests.join(' ')).toContain('writer');
+    expect(handoff()).toHaveTextContent('3 records in this briefing');
+    expect(handoff()).toHaveTextContent('writer');
     fireEvent.click(screen.getByText('Inspect the source records'));
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'neighbor' } });
     act('Check and include adjacent request');
     await screen.findByRole('button', { name: 'Remove adjacent request from handoff' });
-    expect(handoff().evidence).toHaveLength(4);
-    expect(handoff().findings.join(' ')).toContain('separate documentation read');
+    expect(handoff()).toHaveTextContent('4 records in this briefing');
+    expect(handoff()).toHaveTextContent('separate documentation read');
     act('Remove adjacent request from handoff');
-    expect(handoff().evidence).toHaveLength(3);
+    expect(handoff()).toHaveTextContent('3 records in this briefing');
     act('Try another path');
-    expect(screen.queryByRole('link', { name: 'Download the release handoff' })).toBeNull();
+    expect(screen.queryByRole('region',{name:'Review briefing'})).toBeNull();
     expect(screen.getByRole('button', { name: 'Use the forwarded copy' })).toBeEnabled();
   });
 
@@ -137,15 +130,12 @@ describe('ReceiptConsole operator journeys', () => {
     expect(await screen.findByRole('cell', { name: 'invalid' })).toBeVisible();
     fireEvent.click(screen.getByRole('link', { name: 'File history' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: /Attach repository snapshots/ }));
-    const url = screen
-      .getByRole('link', { name: /Download selected evidence/ })
-      .getAttribute('href')!;
-    const bundle = JSON.parse(decodeURIComponent(url.split(',')[1]));
-    expect(bundle.caseRecord.check.status).toBe('invalid');
-    expect(bundle.comparison.check.status).toBe('valid');
-    expect(bundle.repositoryEvidence.snapshots).toHaveLength(2);
+    const panel=screen.getByRole('region',{name:'Technical handoff'});
+    expect(panel).toHaveTextContent('signature invalid');
+    expect(panel).toHaveTextContent('comparison valid');
+    expect(panel).toHaveTextContent('2 snapshots in briefing');
     fireEvent.click(screen.getByRole('link', { name: /Return to this ticket/ }));
-    expect(await screen.findByRole('link', { name: 'Download the release handoff' })).toBeVisible();
+    expect(await screen.findByRole('region',{name:'Review briefing'})).toBeVisible();
   });
 
   it('keeps the decision open when signature checking is unavailable', async () => {
@@ -181,10 +171,7 @@ describe('ReceiptConsole operator journeys', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry signature checks' }));
     await screen.findByText(/Platform security has already answered/);
     expect(window.location.hash).toContain('doc=history');
-    const encoded = screen
-      .getByRole('link', { name: 'Download the release handoff' })
-      .getAttribute('href')!;
-    expect(JSON.parse(decodeURIComponent(encoded.split(',')[1])).evidence).toHaveLength(3);
+    expect(screen.getByRole('region',{name:'Review briefing'})).toHaveTextContent('3 records in this briefing');
   });
 
   it('leaves the reader in the guide when an earlier comparison finishes', async () => {

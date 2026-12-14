@@ -34,9 +34,8 @@ function localFile(body: string) {
   return file;
 }
 
-function download() {
-  const link = screen.getByRole('link', { name: 'Download engineering request' });
-  return JSON.parse(decodeURIComponent(link.getAttribute('href')?.split(',')[1] ?? ''));
+function panel() {
+  return screen.getByRole('region', { name: 'Engineering follow-up' });
 }
 
 function openReview(url: string) {
@@ -49,20 +48,23 @@ function openReview(url: string) {
 it('uses only matching journal rows in the platform exercise', () => {
   const network = vi.spyOn(window, 'fetch');
   openReview('/#/release-review?view=engineering');
-  expect(download().outstanding).toHaveLength(5);
-  expect(download().mode).toBe('synthetic');
+  expect(panel()).toHaveTextContent('5 open questions');
+  expect(panel()).toHaveTextContent('Fictional example');
   fireEvent.click(screen.getByRole('radio', { name: 'Different request' }));
-  expect(download().journalRowsOutsideScope).toBe(2);
-  expect(download().outstanding).toHaveLength(5);
+  expect(panel()).toHaveTextContent('2 journal rows excluded');
+  expect(panel()).toHaveTextContent('5 open questions');
   fireEvent.click(screen.getByRole('radio', { name: 'Matching journal' }));
   expect(screen.getByRole('heading', { name: 'A denial matches this request' })).toBeVisible();
-  expect(download().outstanding.map((r: { claim: string }) => r.claim)).toEqual([
-    'approval',
-    'execution',
-    'attribution',
-  ]);
+  expect(panel()).toHaveTextContent('3 open questions');
+  expect(
+    Array.from(panel().querySelectorAll('option'))
+      .slice(1)
+      .map((o) => o.value),
+  ).toEqual(['approval', 'execution', 'attribution']);
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'execution' } });
+  expect(panel()).toHaveTextContent('Execution observer');
   fireEvent.click(screen.getByRole('radio', { name: 'Receipt alone' }));
-  expect(download().outstanding).toHaveLength(5);
+  expect(panel()).toHaveTextContent('5 open questions');
   expect(network).not.toHaveBeenCalled();
 });
 
@@ -88,7 +90,7 @@ it('hashes exact bytes and excludes private fields without accepting the receipt
   await expect(receiptFingerprint(localFile(body))).rejects.toThrow(/HTTPS/);
 });
 
-it('leaves all six claims unresolved with a receipt alone and clears the export when the file changes', async () => {
+it('leaves all six claims unresolved with a receipt alone and clears the briefing when the text changes', async () => {
   openReview('/#/release-review');
   fireEvent.click(screen.getByText('Review your own change'));
   for (const [name, value] of Object.entries(maya.scope)) {
@@ -96,22 +98,19 @@ it('leaves all six claims unresolved with a receipt alone and clears the export 
     if (!input) throw new Error(name);
     fireEvent.change(input, { target: { value } });
   }
-  const input = screen.getByLabelText(/Gateway receipt JSON file/);
-  const changeFile = (body: string) => {
-    const f = localFile(body);
-    fireEvent.change(input, { target: { files: { 0: f, length: 1, item: () => f } } });
-  };
+  const input = screen.getByLabelText(/Gateway receipt JSON/);
+  const changeFile = (body: string) => fireEvent.change(input, { target: { value: body } });
   changeFile(JSON.stringify(receipt));
   const submit = () =>
     fireEvent.click(screen.getByRole('button', { name: 'Assess local evidence' }));
   submit();
   await screen.findByText('Follow up with engineering');
-  expect(download().outstanding).toHaveLength(6);
-  expect(download().receiptFile.status).toMatch(/Unverified/);
-  expect(download().mode).toBe('local-import');
+  expect(panel()).toHaveTextContent('6 open questions');
+  expect(screen.getByText(/Unverified receipt/)).toBeVisible();
+  expect(panel()).toHaveTextContent('Local review');
   changeFile('{}');
-  expect(screen.queryByText('Download engineering request')).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Engineering follow-up' })).toBeNull();
   submit();
   expect(await screen.findByRole('alert')).toHaveTextContent(/gateway tool receipt/);
-  expect(screen.queryByText('Download engineering request')).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Engineering follow-up' })).toBeNull();
 });
