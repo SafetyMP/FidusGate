@@ -7,7 +7,7 @@ on:
       - apps/admin-dashboard/**
       - packages/core-types/**
       - llms.txt
-      - docs/assets/social-preview.png
+      - docs/assets/fg1048-case.png
       - package.json
       - package-lock.json
       - tsconfig.json

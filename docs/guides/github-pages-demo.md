@@ -1,8 +1,15 @@
 # GitHub Pages demo
 
-Harbor Dispatch is a fictional scheduling software company. Dispatchers are checking duplicate appointments by hand while the release lead investigates a request to edit the assistant’s permissions. The opening shows the release decision first. Reveal Maya’s findings, then follow the detailed review link to inspect the evidence, import local records, or copy the handoff. The technical guide explains how a signed decision is checked.
+[Take the release lead’s seat](https://safetymp.github.io/FidusGate/#/case). Harbor Dispatch is fictional. Two crews are booked for one job. The scheduling fix also changes the rules for an AI assistant that drafts software changes.
 
-In FG-1048, try forwarding the claim or comparing it with the archived decision. The comparison performs both signature checks in the browser. Send the decision record or check the file history to see how the next owner and open question change. The handoff includes the records used on that path. “Inspect the source records” offers all four documents and an optional adjacent request. The pilot worksheet compares ordinary logs, a standard export and signed receipts using illustrative costs.
+1. Choose **Use it now** or **Wait for review**. Compare the team’s message with the system’s answer and see what actually changed.
+2. Estimate the burden of holding the release. The slider assumes one four-minute call for each duplicate booking per shift. Treat this as a planning exercise. There is no measured benefit.
+3. Compare approval of an earlier version with approval of this version. Add a separate record showing that the system carried out the action it had refused. An approval cannot explain that discrepancy or establish who changed the rules.
+4. **Download shift briefing** for the current scenario and workload estimate. **Start over** resets the case. **Open the detailed release review** starts with the original packet, independent of the what-if controls.
+
+## Follow the evidence
+
+Select **Check the original message**. In FG-1048, try forwarding the claim or comparing it with the archived decision. The comparison performs both signature checks in the browser. Send the decision record or check the file history to see how the next owner and open question change. The handoff includes the records used on that path. “Inspect the source records” offers all four documents and an optional adjacent request. The pilot worksheet compares ordinary logs, a standard export and signed receipts using illustrative costs.
 
 The compact technical guide follows the selected evidence through the request, decision, signature and file history. Check both envelopes in Signature, then attach snapshots and download the comparison in File history. Stage and fixture links are shareable. The case handoff and economics choices persist while navigating the demo. A reload restores the addressed document and clears local checks and attachments back to the starting state.
 
@@ -21,7 +28,7 @@ npx --yes npm@10.9.2 ci
 npm run build --workspace packages/core-types
 npm test --workspace apps/admin-dashboard
 VITE_FIDUSGATE_DEMO=true npm run build --workspace apps/admin-dashboard -- --base=/FidusGate/
-npm run preview --workspace apps/admin-dashboard -- --host 127.0.0.1
+npm run preview --workspace apps/admin-dashboard -- --host 127.0.0.1 --base=/FidusGate/
 ```
 
 Open the preview server's URL with `/FidusGate/` appended. Vite's base option makes bundled asset URLs work under the repository's Pages path. `VITE_FIDUSGATE_DEMO=true` selects the browser-only demo at build time. Do not publish a normal gateway-connected build to Pages.
@@ -30,7 +37,7 @@ The case uses synthetic records, a mismatched ticket copy and two authored repos
 
 ## Publication
 
-The [Pages workflow](../.github/workflows/pages.yml) builds and deploys from `main`. Relevant source pushes to `main` trigger publication. To redeploy manually, run `workflow_dispatch` with `main` selected. The build job rejects other refs, including manual runs from feature branches. Only the static demo artifact is published by this workflow.
+The [Pages workflow](../../.github/workflows/pages.yml) builds and deploys from `main`. Relevant source pushes to `main` trigger publication. To redeploy manually, run `workflow_dispatch` with `main` selected. The build job rejects other refs, including manual runs from feature branches. Only the static demo artifact is published by this workflow.
 
 The repository's **Settings → Pages → Build and deployment → Source** must be **GitHub Actions**. The `github-pages` environment must allow deployments from `main`; preserve any required reviewer policy. Remove the former `codex/fidusgate-redesign` deployment-branch allowance after the first successful main deployment so the historical branch workflow cannot replace the main build. The workflow does not automatically enable Pages or alter environment protection rules.
 
@@ -41,6 +48,7 @@ Only `apps/admin-dashboard/dist` is uploaded. There are no gateway credentials, 
 ## Acceptance checks
 
 - Open `/FidusGate/` directly and refresh it; JavaScript and stylesheet assets must load under that path.
+- Exercise each release choice, approval variant and observer toggle. Check the downloaded briefing for the current candidate, open questions and escalation.
 - Inspect a denied call and follow the reason and receipt without logging in.
 - Expand “Inspect the source records” and select the ticket copy. Open its trace, compare it with each fixture and run the checks. Export the selected evidence with snapshots, refresh its direct link and return to the original case.
 - Check narrow and wide layouts and keyboard navigation.
@@ -55,4 +63,4 @@ The workflow follows GitHub's [custom Pages workflow documentation](https://docs
 
 ## Search and agent discovery
 
-Only the public demo build includes its canonical URL, social preview, structured project metadata, static explanatory HTML, `sitemap.xml`, and a copy of the root `llms.txt`. The connected build is marked `noindex, nofollow` and does not include these public-demo assets. These are discoverability hints, not access controls or evidence of indexing. See [presentation and discovery](community/github-presentation.md) for origin-level robots.txt limits and upkeep.
+Only the public demo build includes its canonical URL, social preview, structured project metadata, static explanatory HTML, `sitemap.xml`, and a copy of the root `llms.txt`. The connected build is marked `noindex, nofollow` and does not include these public-demo assets. These are discoverability hints, not access controls or evidence of indexing. See [presentation and discovery](../community/github-presentation.md) for origin-level robots.txt limits and upkeep.

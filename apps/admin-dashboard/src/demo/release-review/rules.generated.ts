@@ -11,3 +11,8 @@ export const releaseStatus = [
   ['insufficient', 'contradicted'],
   ['supported', 'insufficient'],
 ] as const;
+export const discrepancy = {
+  supported: { supported: false, contradicted: false, insufficient: false },
+  contradicted: { supported: true, contradicted: false, insufficient: false },
+  insufficient: { supported: false, contradicted: false, insufficient: false },
+} as const;

@@ -91,7 +91,10 @@ it('checks local imports only after qualification and stops showing a handoff af
       value: JSON.stringify({
         schema: 'fidusgate.decision-journal.v1',
         producer: 'Replacement journal',
-        records: [{ ...scope, id: 'replacement/8', kind: 'decision', result: 'deny' }],
+        records: [
+          { ...scope, id: 'replacement/8', kind: 'decision', result: 'deny' },
+          { ...scope, id: 'observer/1', kind: 'execution', result: 'executed' },
+        ],
       }),
     },
   });
@@ -101,10 +104,26 @@ it('checks local imports only after qualification and stops showing a handoff af
   await screen.findByText('Local import · Operator-qualified evidence only');
   expect(row().getByText('Insufficient evidence')).toBeVisible();
   fireEvent.click(journalCheck);
+  submit();
+  await screen.findByText('Replacement journal / replacement/8');
+  expect(screen.queryByText('Decision and execution disagree.')).toBeNull();
+  fireEvent.click(executionCheck);
+  submit();
+  await screen.findByText('Decision and execution disagree.');
+  for (const name of ['Download review handoff', 'Download engineering request']) {
+    const href = screen.getByRole('link', { name }).getAttribute('href');
+    expect(JSON.parse(decodeURIComponent(href?.split(',')[1] ?? '')).followUp).toContain(
+      'Ask platform security',
+    );
+  }
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Handoff note').value).toContain(
+    'Ask platform security',
+  );
   fireEvent.change(screen.getByLabelText('Candidate commit SHA'), {
     target: { value: '3'.repeat(40) },
   });
   expect(journalCheck).not.toBeChecked();
+  expect(screen.queryByText('Decision and execution disagree.')).toBeNull();
   fireEvent.change(screen.getByLabelText('Or paste journal JSON'), { target: { value: '{oops' } });
   submit();
   expect(await screen.findByRole('alert')).toHaveTextContent('Evidence is not valid JSON.');

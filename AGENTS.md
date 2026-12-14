@@ -1,16 +1,16 @@
 # Agent guide
 
-FidusGate is a reference MCP policy gateway and a console for understanding tool-call decisions and verifying signed receipts. The core journey is **inspect a decision → understand its reason → explore a policy scenario → verify a receipt**. Start with [README.md](README.md), [the documentation index](docs/README.md), and [product direction](docs/DESIGN-PIVOT.md). Internal factory/site guidance remains in [docs/factory-overlay.md](docs/factory-overlay.md).
+FidusGate is a reference MCP policy gateway and a console for understanding tool-call decisions and verifying signed receipts. The core journey is **inspect a decision → understand its reason → explore a policy scenario → verify a receipt**. Start with [README.md](README.md), [the documentation index](docs/README.md), and [product direction](docs/product/scope.md). Internal factory/site guidance remains in [docs/community/factory-overlay.md](docs/community/factory-overlay.md).
 
 ## Two experiences, explicit boundaries
 
 - **Public demo:** the static React/Vite build uses synthetic decisions, deterministic scenarios, and a public demo key. It makes no gateway calls and executes no tools. A scenario is not a Cedar evaluation.
-- **Connected console:** Decisions, Policy playground, Receipt verifier, Transactions, Governance, Forensics, and Sandbox use the configured gateway and role-scoped session. Development bootstrap authentication is not production OIDC. See [connected console behavior](docs/CONNECTED-CONSOLE-REDESIGN.md).
+- **Connected console:** Decisions, Policy playground, Receipt verifier, Transactions, Governance, Forensics, and Sandbox use the configured gateway and role-scoped session. Development bootstrap authentication is not production OIDC. See [connected console behavior](docs/reference/connected-console.md).
 - A valid receipt signature establishes integrity against a key; a valid hash chain establishes linkage of the checked records. Neither alone establishes issuer trust, complete history, tool execution, or production readiness. Keep those statuses separate.
 
 ## Commands and verification
 
-Use Node.js 22 and npm 10.9.2, matching CI. [Getting started](docs/getting-started.md) covers installation, workspace builds, and local sessions.
+Use Node.js 22 and npm 10.9.2, matching CI. [Getting started](docs/guides/getting-started.md) covers installation, workspace builds, and local sessions.
 
 | Command | Purpose |
 | --- | --- |
@@ -26,7 +26,7 @@ Use Node.js 22 and npm 10.9.2, matching CI. [Getting started](docs/getting-start
 
 Run the verify script and retain its output before claiming the full gate passed. Report prerequisites that block it; narrower successful tests do not substitute for the full gate. Docker is required for the full build/test graph and sandbox workflows.
 
-**Preserve active local data.** Gateway/database tests can call `clearDatabase()` against `packages/database/data`. Run them and the full harness in a disposable checkout or CI with disposable data, not the checkout serving a user's console. Do not symlink the tested database package back to a live checkout. Do not reset, delete, reseed, or rotate keys to make a verification result green. The [legacy development seed repair](docs/development-receipt-seeds.md) is an explicit, backed-up maintenance operation for exact historical fixtures only.
+**Preserve active local data.** Gateway/database tests can call `clearDatabase()` against `packages/database/data`. Run them and the full harness in a disposable checkout or CI with disposable data, not the checkout serving a user's console. Do not symlink the tested database package back to a live checkout. Do not reset, delete, reseed, or rotate keys to make a verification result green. The [legacy development seed repair](docs/reference/development-receipt-seeds.md) is an explicit, backed-up maintenance operation for exact historical fixtures only.
 
 ## Source map
 

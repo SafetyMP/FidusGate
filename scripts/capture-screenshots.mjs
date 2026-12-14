@@ -2,7 +2,7 @@
  * Capture README screenshots and demo GIF from the browser-only FidusGate demo.
  *
  * Usage:
- *   Build and preview the static demo: docs/github-pages-demo.md
+ *   Build and preview the static demo: docs/guides/github-pages-demo.md
  *   SCREENSHOT_BASE_URL=http://127.0.0.1:4173/FidusGate/ npm run screenshots
  *
  * Rebuild GIF only from existing PNGs (no browser):
@@ -45,7 +45,7 @@ function launchOptions() {
 
 async function waitForDashboard(page) {
   await page.goto(baseUrl, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Can the customer fix ship today?" }).waitFor();
+  await page.getByRole("heading", { name: "Two crews. One job." }).waitFor();
 
 }
 

@@ -32,6 +32,7 @@ export function engineeringRequest(handoff: Handoff, receiptSha256?: string) {
     schema: 'fidusgate.evidence-request.v1',
     mode,
     requestedScope: scope,
+    ...(handoff.followUp ? { followUp: handoff.followUp } : {}),
     receiptFile: receiptSha256
       ? {
           sha256: receiptSha256,

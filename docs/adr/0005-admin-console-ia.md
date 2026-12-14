@@ -1,6 +1,6 @@
 # ADR 0005: Admin Console Information Architecture and Honest Production UX
 
-**Status:** Historical proposal; console information architecture superseded by the [redesign](../REDESIGN.md) and [connected console](../CONNECTED-CONSOLE-REDESIGN.md). Addressable routes described below are not implemented by the current tab-based console.
+**Status:** Historical proposal; console information architecture superseded by the [redesign](../history/console-redesign.md) and [connected console](../reference/connected-console.md). Addressable routes described below are not implemented by the current tab-based console.
 **Date:** 2026-07-19
 **Product:** FidusGate
 

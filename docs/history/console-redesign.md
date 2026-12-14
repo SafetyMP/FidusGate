@@ -4,7 +4,7 @@
 
 The original project targets signed MCP tool-call receipts and an operator console. The working hypothesis is that a focused inspect → simulate → verify loop makes that purpose clearer than the previous payment-led dashboard. This is a design hypothesis supported by source inspection, not measured customer research or evidence of improved engagement.
 
-Source evidence: `docs/DESIGN-PIVOT.md` defines the receipt-focused product, while `src/tabs/LedgerTab.tsx` in the admin dashboard opens with money-transfer inputs. The old `App.tsx` mounts broad operational controls and an automatic tour, and `ForensicsTab.tsx` separates receipt verification from decision inspection. Existing health and verification labels are not suitable for a static demonstration.
+Source evidence: `docs/product/scope.md` defines the receipt-focused product, while `src/tabs/LedgerTab.tsx` in the admin dashboard opens with money-transfer inputs. The old `App.tsx` mounts broad operational controls and an automatic tour, and `ForensicsTab.tsx` separates receipt verification from decision inspection. Existing health and verification labels are not suitable for a static demonstration.
 
 ## Delivered scope
 
@@ -30,4 +30,4 @@ Acceptance covers first-load clarity; search/filter/empty recovery; selected dec
 - Repository-wide `scripts/harness/verify.sh`: attempted; blocked at Cedar Docker build because Docker is unavailable locally. This is not a green full-repository gate. Full output retained locally at `/private/tmp/fidusgate-verification/verify.log`.
 - Threat-model YAML gate: passed. Cedar CLI is absent; the existing validation script reported a skip. Backend integration and live enforcement were not validated by the frontend checks.
 
-Publication and live-page checks are recorded in `docs/github-pages-demo.md`. Neither a deployment nor these checks establish customer adoption or production security readiness.
+Publication and live-page checks are recorded in `docs/guides/github-pages-demo.md`. Neither a deployment nor these checks establish customer adoption or production security readiness.

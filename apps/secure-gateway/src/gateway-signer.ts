@@ -33,7 +33,7 @@ function validateSigner(value: unknown): KeyPair {
   }
   const publicBytes = Buffer.from(publicKeyHex, 'hex');
   if (createHash('sha256').update(publicBytes).digest('hex') === RETIRED_FINGERPRINT) {
-    throw new Error('The published development signer is retired. Preserve the store and follow docs/development-receipt-seeds.md.');
+    throw new Error('The published development signer is retired. Preserve the store and follow docs/reference/development-receipt-seeds.md.');
   }
   const privateKey = createPrivateKey({ key: Buffer.from(privateKeyHex, 'hex'), format: 'der', type: 'pkcs8' });
   const derived = createPublicKey(privateKey).export({ format: 'der', type: 'spki' });
@@ -50,7 +50,7 @@ export function readGatewaySigner(env: EnvLike = process.env, file = gatewaySign
   }
   if (isProductionRuntime(env)) throw new Error('Production cannot use a development signing key.');
   if (file === gatewaySignerPath() && lstatSync(LEGACY_CACHE, { throwIfNoEntry: false })) {
-    throw new Error('A workspace-local signer needs review. See docs/development-receipt-seeds.md.');
+    throw new Error('A workspace-local signer needs review. See docs/reference/development-receipt-seeds.md.');
   }
   // Never fall back to a separate link check before opening the cache.
   if (!constants.O_NOFOLLOW || !constants.O_NONBLOCK) {

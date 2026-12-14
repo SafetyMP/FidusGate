@@ -1,6 +1,6 @@
 # Local verification and GitHub Actions emulation
 
-The authoritative job definitions are in [ci.yml](../.github/workflows/ci.yml). Local checks help diagnose changes; only the exact commit's GitHub Actions results establish remote CI status.
+The authoritative job definitions are in [ci.yml](../../.github/workflows/ci.yml). Local checks help diagnose changes; only the exact commit's GitHub Actions results establish remote CI status.
 
 ## Protect the local console's data
 
@@ -24,7 +24,7 @@ CI also runs these distinct jobs:
 | `cedar-validate` | `./scripts/install-cedar-cli.sh`, then `REQUIRE_CEDAR_CLI=true ./scripts/cedar-validate.sh` |
 | `integration` | After `verify`, run `./scripts/integration-smoke.sh` and `bash ./scripts/adversarial.sh` in CI |
 
-Integration/adversarial checks must follow the repository's main-root/CI restrictions; do not bypass their worktree guards. Read [the false-green checklist](harness/false-green-checklist.md) before claiming integration success. Preserve logs and distinguish completed checks, failures, skipped checks, and environment blockers.
+Integration/adversarial checks must follow the repository's main-root/CI restrictions; do not bypass their worktree guards. Read [the false-green checklist](../harness/false-green-checklist.md) before claiming integration success. Preserve logs and distinguish completed checks, failures, skipped checks, and environment blockers.
 
 ## Optional `act` emulation
 
@@ -42,4 +42,4 @@ The existing `npm run ci -- <arguments>` wrapper calls `scripts/ci-verify.sh`. W
 
 Emulation may download runner images, actions, toolchains, and npm packages. GitHub-hosted permissions, OIDC, environment protection, and deployment behavior are not reproduced by a local success. Static workflow checks and successful emulation do not establish immunity to prompt injection or comprehensive security assurance.
 
-For the browser-only demo's narrower test/build path, see [GitHub Pages demo](github-pages-demo.md). For contributor workflow and PR evidence, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+For the browser-only demo's narrower test/build path, see [GitHub Pages demo](../guides/github-pages-demo.md). For contributor workflow and PR evidence, see [CONTRIBUTING.md](../../.github/CONTRIBUTING.md).

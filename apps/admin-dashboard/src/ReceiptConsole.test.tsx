@@ -21,27 +21,26 @@ afterEach(() => {
 });
 
 describe('ReceiptConsole operator journeys', () => {
-  it('opens on Maya’s business decision and lets a visitor reveal what the records support', async () => {
+  it('asks for a release decision before comparing the records', () => {
     render(<ReceiptConsole />);
-    expect(screen.getByRole('heading', { name: 'Can we ship the scheduling fix?' })).toBeVisible();
-    expect(screen.getByText(/dispatchers are still calling crews/)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
+    expect(screen.getByText(/AI assistant that drafts software changes/)).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Review a protected change' })).toBeNull();
-    const disclosure = screen.getByText('See what Maya can report');
-    fireEvent.click(disclosure);
-    expect(screen.getByText('The original decision says no.')).toBeVisible();
-    expect(screen.getByText('The permissions file changed.')).toBeVisible();
-    expect(screen.getByText('We don’t know who made the change.')).toBeVisible();
-    expect(await screen.findByRole('heading', { name: 'Maya’s release note' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Wait for review' }));
+    expect(screen.getByText('Permission denied')).toBeVisible();
+    expect(screen.getByText('The rules changed')).toBeVisible();
+    expect(screen.getByText(/Who changed the rules/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Download shift briefing' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Open the detailed release review' })).toHaveAttribute('href', '#/release-review');
   });
 
   it('preserves the business case and its evidence journey on the explicit case route', async () => {
     window.history.replaceState(null, '', '/#/case');
     render(<ReceiptConsole />);
-    expect(screen.getByRole('heading', { name: 'Can we ship the scheduling fix?' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Check signature' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
-    fireEvent.click(screen.getByRole('link', { name: 'Open the change ticket and source records' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Check the original message' }));
     expect(
       await screen.findByRole('heading', { name: 'Can Maya rely on the ticket?' }),
     ).toBeVisible();

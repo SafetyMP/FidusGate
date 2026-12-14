@@ -2,7 +2,7 @@
 
 FidusGate is a reference MCP policy gateway and a receipt-first console: Decisions, Policy playground, and Receipt verifier are the primary journey. Transactions, Governance, Forensics, and Sandbox remain available in the connected console. It is not a production-hardened security product.
 
-Read [`AGENTS.md`](../AGENTS.md) and [`docs/DESIGN-PIVOT.md`](../docs/DESIGN-PIVOT.md) before changing behavior. Factory/site overlay: [`docs/factory-overlay.md`](../docs/factory-overlay.md).
+Read [`AGENTS.md`](../AGENTS.md) and [`docs/product/scope.md`](../docs/product/scope.md) before changing behavior. Factory/site overlay: [`docs/community/factory-overlay.md`](../docs/community/factory-overlay.md).
 
 ## Do
 
@@ -13,7 +13,7 @@ Read [`AGENTS.md`](../AGENTS.md) and [`docs/DESIGN-PIVOT.md`](../docs/DESIGN-PIV
 - Keep the static synthetic demo separate from the gateway-connected build. A demo scenario is not Cedar evaluation or execution.
 - Distinguish signature integrity, hash-chain linkage, issuer trust, and tool execution.
 - Run gateway/database tests and the full harness in a disposable checkout with disposable data. They can reset `packages/database/data`; never test against a running user console or symlink the database package to it.
-- Consult [current docs](../docs/README.md) and [development seed custody](../docs/development-receipt-seeds.md); do not reseed arbitrary logs to clear failures.
+- Consult [current docs](../docs/README.md) and [development seed custody](../docs/reference/development-receipt-seeds.md); do not reseed arbitrary logs to clear failures.
 
 ## Do not
 

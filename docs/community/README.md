@@ -4,7 +4,7 @@ Keep public descriptions, documentation, screenshots, and agent navigation align
 
 - [Presentation and discovery](github-presentation.md): About panel, demo, search metadata, agent index, social card, and screenshots.
 - [Branch protection and security](github-branch-protection.md): observed settings and how to verify them.
-- [Contributing](../../CONTRIBUTING.md): setup, review, and checks.
+- [Contributing](../../.github/CONTRIBUTING.md): setup, review, and checks.
 - [Security reporting](../../SECURITY.md): private vulnerability reports.
 
 These documents describe maintenance practices; they do not grant permission to change access, weaken checks, or publish a release.

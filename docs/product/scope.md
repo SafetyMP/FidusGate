@@ -2,7 +2,7 @@
 
 The protected-change pilot helps a release owner answer: **What do the records support about this exact candidate revision, and what does someone still need to verify?** Start with a protected path and a specific PR revision. Treat the request, decision, approval, execution, and repository effect as separate claims. Export a handoff that a second reviewer can check.
 
-**Maya’s business case** is the demo entry point. Visitors learn why the release is held and can reveal what Maya can tell her team. The detailed Release review uses the same evidence and supports local GitHub and decision imports. The technical guide is there for readers who want to inspect the original receipt and verify the copy. Both detailed routes are available directly.
+**Maya’s business case** is the demo entry point. Visitors make a first call, estimate the burden of a delay, and test how later approval or independent execution evidence changes the briefing. The detailed Release review uses the same evidence and supports local GitHub and decision imports. The technical guide is there for readers who want to inspect the original receipt and verify the copy. Both detailed routes are available directly.
 
 The reference MCP policy gateway and its connected console remain available. They illustrate Cedar authorization and signed decision evidence, but the review does not rely on them. A reviewer must qualify imported sources independently; the read-only demo does not authenticate imports or make a release decision.
 
@@ -29,9 +29,9 @@ The reference MCP policy gateway and its connected console remain available. The
 | Mode | Promise |
 | --- | --- |
 | [Public demo](https://safetymp.github.io/FidusGate/) | Start with the fictional release decision, or open a read-only review with synthetic or local imported records. Receipt verification is available in the technical guide; no live enforcement or tool execution. |
-| [Connected console](getting-started.md) | Inspect records from a local gateway and use its protected workflows through a development session. |
+| [Connected console](../guides/getting-started.md) | Inspect records from a local gateway and use its protected workflows through a development session. |
 
-Both modes share the same visual language. They do not share a claim of production readiness.
+The fictional dispatch case and the connected workspaces are separate experiences. Neither establishes production readiness.
 
 ## Scope and non-goals
 
@@ -39,11 +39,15 @@ FidusGate is not a generic autonomous-agent governance platform, a universal too
 
 Cedar and Ed25519 are established technologies. The project’s focus is how people understand and verify the resulting records, not a claim of novel authorization or cryptography. Adapted skill material retains its source attribution.
 
+## Where this fits
+
+Choose [ToolHive](https://github.com/stacklok/toolhive) for an MCP gateway with centralized policy and audit logging, [Open Policy Agent](https://github.com/open-policy-agent/opa) to evaluate policies, or [Gitsign](https://github.com/sigstore/gitsign) for Git signing. These projects address adjacent work. FidusGate’s pilot serves the release owner who needs to reconcile a particular GitHub revision, decision record, reviewer and independent execution report without assuming one proves the others. For example, a review can be valid while the record of a denied request running still requires escalation.
+
 ## Success criteria
 
 An operations or product stakeholder can explain why the fix is on hold, what the available records establish, and who must answer the remaining question without reading a payload or knowing what MCP is. A reviewer can bring their own scoped records and export an evidence-backed handoff without a gateway. The proposed reviewer pilot compares those handoffs with a GitHub checklist; technical tests do not establish that reviewers make better decisions.
 
-These are design and acceptance goals, not measured adoption or usability outcomes. See the [roadmap](ROADMAP.md), [redesign rationale](REDESIGN.md), and [connected-console behavior](CONNECTED-CONSOLE-REDESIGN.md).
+These are design and acceptance goals, not measured adoption or usability outcomes. See the [roadmap](roadmap.md), [redesign rationale](../history/console-redesign.md), and [connected-console behavior](../reference/connected-console.md).
 
 ## History
 

@@ -46,6 +46,16 @@ theorem conflict_is_insufficient : result true true = .insufficient := by decide
 example : assess (fun _ => false) .allow = .insufficient := by decide
 example : assess (fun f => f == .diff || f == .unopposedExecution || f == .linkedEffect) .attribution = .supported := by decide
 
+-- Cross-record review trigger, independent of approval and attribution.
+def discrepancy (decision execution : Status) : Bool :=
+  decision == .contradicted && execution == .supported
+
+theorem discrepancy_iff (e : Fact → Bool) :
+    discrepancy (assess e .allow) (assess e .execution) = true ↔
+    e .allowed = false ∧ e .denied = true ∧ e .executed = true ∧ e .notExecuted = false := by
+  cases ha : e .allowed <;> cases hd : e .denied <;> cases hx : e .executed <;> cases hn : e .notExecuted <;>
+    simp [assess, positive, negative, result, ha, hd, hx, hn, discrepancy]
+
 def statusName : Status → String
   | .supported => "supported" | .contradicted => "contradicted" | .insufficient => "insufficient"
 
@@ -67,6 +77,13 @@ def main : IO Unit := do
   for p in [false, true] do
     IO.println s!"  ['{statusName (result p false)}', '{statusName (result p true)}'],"
   IO.println "] as const;"
+
+  IO.println "export const discrepancy = {"
+  for d in [Status.supported, .contradicted, .insufficient] do
+    let row := String.intercalate ", " ([Status.supported, .contradicted, .insufficient].map fun x =>
+       statusName x ++ ": " ++ toString (discrepancy d x))
+    IO.println ("  " ++ statusName d ++ ": { " ++ row ++ " },")
+  IO.println "} as const;"
 
 end ReleaseReview
 

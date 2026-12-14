@@ -31,7 +31,7 @@ These targeted builds prepare the connected console’s backend dependencies wit
 
 ## Start the gateway
 
-These steps assume a fresh checkout and a dedicated local shell with `DATABASE_URL`, `MASTER_PRIVATE_KEY_HEX` and `MASTER_PUBLIC_KEY_HEX` unset. If you have existing data, follow [the backup and signer checks](development-receipt-seeds.md#before-restarting-an-existing-checkout) first. Preserve your original configuration.
+These steps assume a fresh checkout and a dedicated local shell with `DATABASE_URL`, `MASTER_PRIVATE_KEY_HEX` and `MASTER_PUBLIC_KEY_HEX` unset. If you have existing data, follow [the backup and signer checks](../reference/development-receipt-seeds.md#before-restarting-an-existing-checkout) first. Preserve your original configuration.
 
 In the first terminal, generate a development bootstrap key and launch from the repository root:
 
@@ -84,15 +84,15 @@ The connected policy simulator includes a TypeScript permit/forbid subset. It is
 
 ## Local Vault isolation
 
-The optional Compose development service uses the signed Vault executable by default. Connect from the host through `http://127.0.0.1:8200`. Vault uses a separate project network from PostgreSQL. This removes direct access from the database network and still permits outbound connections. The same limits of two CPUs and 2 GiB of memory apply to the [unsigned local override](../docker/vault-local/README.md).
+The optional Compose development service uses the signed Vault executable by default. Connect from the host through `http://127.0.0.1:8200`. Vault uses a separate project network from PostgreSQL. This removes direct access from the database network and still permits outbound connections. The same limits of two CPUs and 2 GiB of memory apply to the [unsigned local override](../../docker/vault-local/README.md).
 
 These limits bound resource use on the host. They cannot fix affected dependencies or keep the in-memory service available after memory exhaustion. Use disposable data only. Applying a Compose change can recreate Vault and invalidate existing signing keys. Preserve any needed evidence first. Confirm that signatures verify against the intended Transit key, since local development can fall back to a local signer on transport failure.
 
 ## Production startup
 
-**The gateway refuses production startup.** Either `NODE_ENV=production` or `FIDUSGATE_RUNTIME=production` selects this profile. The [production authentication guard](../apps/secure-gateway/src/production-auth.ts) refuses startup even with OIDC settings because the OIDC BFF/JWKS verifier is unavailable. Keep the guard in place.
+**The gateway refuses production startup.** Either `NODE_ENV=production` or `FIDUSGATE_RUNTIME=production` selects this profile. The [production authentication guard](../../apps/secure-gateway/src/production-auth.ts) refuses startup even with OIDC settings because the OIDC BFF/JWKS verifier is unavailable. Keep the guard in place.
 
-The [production prerequisites](../apps/secure-gateway/src/production-profile.ts) include PostgreSQL, OIDC configuration, KMS configuration and a separate matching Ed25519 session signer supplied through `MASTER_PRIVATE_KEY_HEX` and `MASTER_PUBLIC_KEY_HEX`. The production gateway requires a nonblank `CEDAR_DAEMON_TOKEN` even for the default localhost endpoint. Production never uses the local signer cache. Meeting these prerequisites cannot enable production authentication.
+The [production prerequisites](../../apps/secure-gateway/src/production-profile.ts) include PostgreSQL, OIDC configuration, KMS configuration and a separate matching Ed25519 session signer supplied through `MASTER_PRIVATE_KEY_HEX` and `MASTER_PUBLIC_KEY_HEX`. The production gateway requires a nonblank `CEDAR_DAEMON_TOKEN` even for the default localhost endpoint. Production never uses the local signer cache. Meeting these prerequisites cannot enable production authentication.
 
 For Vault Transit, configure `VAULT_ADDR`, `VAULT_TOKEN` and `KMS_KEY_ID` together. The crypto library no longer supplies a token or assumes a local Vault address. Missing settings stop Vault signing and verification before a request is sent. For an offline development session, leave all provider variables unset. Development transport failures can use local keys and will log a warning. Production rejects these failures.
 
@@ -104,16 +104,16 @@ For Vault Transit, configure `VAULT_ADDR`, `VAULT_TOKEN` and `KMS_KEY_ID` togeth
 | Sign-in returns 403 | Enter the same bootstrap key used by that gateway. |
 | Gateway unavailable | Confirm port 3001 is free and the gateway is running; inspect its terminal output. |
 | Authorization denies while the console loads | Start the Cedar daemon and inspect the decision reason. Unavailability must remain a denial. |
-| Startup reports a retired or workspace-local signer | Preserve the existing store and follow [signer recovery](development-receipt-seeds.md#retired-development-key). The gateway never replaces a rejected key. |
-| Chain check fails on an old checkout | Read [development receipt seed repair](development-receipt-seeds.md). Repair only recognizes the exact historical placeholder set and preserves a backup; do not reset unknown evidence. |
+| Startup reports a retired or workspace-local signer | Preserve the existing store and follow [signer recovery](../reference/development-receipt-seeds.md#retired-development-key). The gateway never replaces a rejected key. |
+| Chain check fails on an old checkout | Read [development receipt seed repair](../reference/development-receipt-seeds.md). Repair only recognizes the exact historical placeholder set and preserves a backup; do not reset unknown evidence. |
 | Build fails at Cedar Docker task | Use the targeted builds above for console exploration, or install/start Docker for the full harness. |
 | Production startup refuses | See [production startup](#production-startup) for the authentication guard and configuration requirements. |
 
-The Vite proxy can target nondefault local ports with `FIDUSGATE_API_TARGET` and `FIDUSGATE_METRICS_TARGET`. See [connected-console controls](CONNECTED-CONSOLE-REDESIGN.md) for session behavior and polling.
+The Vite proxy can target nondefault local ports with `FIDUSGATE_API_TARGET` and `FIDUSGATE_METRICS_TARGET`. See [connected-console controls](../reference/connected-console.md) for session behavior and polling.
 
 ## Next steps
 
-- [Architecture](ARCHITECTURE.md): source map, receipt semantics, and enforcement boundaries.
+- [Architecture](../reference/architecture.md): source map, receipt semantics, and enforcement boundaries.
 - [Static demo build](github-pages-demo.md): build and preview the browser-only experience.
-- [Contributing](../CONTRIBUTING.md): appropriate checks and pull request expectations.
-- [Security policy](../SECURITY.md): private vulnerability reports.
+- [Contributing](../../.github/CONTRIBUTING.md): appropriate checks and pull request expectations.
+- [Security policy](../../SECURITY.md): private vulnerability reports.

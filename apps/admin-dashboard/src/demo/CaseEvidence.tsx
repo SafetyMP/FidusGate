@@ -374,7 +374,7 @@ export function CaseEvidence({
       </section>
       <p>
         <a href={caseHref}>Return to this ticket investigation</a> ·{' '}
-        <a href={source + 'docs/getting-started.md'}>Run the gateway-connected console</a>
+        <a href={source + 'docs/guides/getting-started.md'}>Run the gateway-connected console</a>
       </p>
     </section>
   );

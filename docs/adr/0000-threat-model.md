@@ -57,4 +57,4 @@ See `specs/threat-model.yaml` and `scripts/adversarial.sh`.
 
 - `specs/threat-model.yaml`, `scripts/adversarial.sh`, `scripts/check-mcp-protocol.sh`
 - OWASP MCP mapping: [0001-owasp-mcp-top-10.md](./0001-owasp-mcp-top-10.md)
-- Operator note: [../mcp-2026-07-28-migration.md](../mcp-2026-07-28-migration.md)
+- Operator note: [../mcp-2026-07-28-migration.md](../reference/mcp-2026-07-28-migration.md)

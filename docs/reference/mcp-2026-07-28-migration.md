@@ -39,5 +39,5 @@ No change required for local `--mcp` stdio wiring. Continue to use `initialize` 
 
 ## Related
 
-- ADR: [docs/adr/0001-owasp-mcp-top-10.md](./adr/0001-owasp-mcp-top-10.md)
+- ADR: [docs/adr/0001-owasp-mcp-top-10.md](../adr/0001-owasp-mcp-top-10.md)
 - Probe: `./scripts/check-mcp-protocol.sh`
