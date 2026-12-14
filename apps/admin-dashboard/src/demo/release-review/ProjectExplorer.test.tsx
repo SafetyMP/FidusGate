@@ -27,7 +27,10 @@ it('only offers the project explorer inside Technical and preserves the selected
   const summary = screen.getByText(/Explore the full project/);
   fireEvent.click(summary);
   pick('Subsystem', 2);
-  pick('Feature', 3);
+  pick(
+    'Feature',
+    areas[2].features.findIndex((item) => item.name === 'Sandbox & change review'),
+  );
   expect(screen.getByText(/simulated events/)).toBeVisible();
   fireEvent.click(summary);
   expect(screen.getByRole('combobox', { name: 'Decision copy' })).toHaveValue('original');

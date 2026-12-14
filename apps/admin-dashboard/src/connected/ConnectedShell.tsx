@@ -1,7 +1,14 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 
 export type ConnectedView =
-  'decisions' | 'policy' | 'verify' | 'ledger' | 'compliance' | 'forensics' | 'sandbox';
+  | 'readiness'
+  | 'decisions'
+  | 'policy'
+  | 'verify'
+  | 'ledger'
+  | 'compliance'
+  | 'forensics'
+  | 'sandbox';
 
 interface ConnectedShellProps {
   view: ConnectedView;
@@ -18,6 +25,12 @@ interface ConnectedShellProps {
 }
 
 const sections: Record<ConnectedView, { label: string; title: string; description: string }> = {
+  readiness: {
+    label: 'Agent readiness',
+    title: 'What still needs review?',
+    description:
+      'Inspect current gateway checks and find the workspace or API that owns each decision.',
+  },
   decisions: {
     label: 'Decisions',
     title: 'Every decision. A clear reason.',
@@ -56,10 +69,17 @@ const sections: Record<ConnectedView, { label: string; title: string; descriptio
 };
 
 const primaryViews: ConnectedView[] = ['decisions', 'policy', 'verify'];
-const secondaryViews: ConnectedView[] = ['ledger', 'compliance', 'forensics', 'sandbox'];
+const secondaryViews: ConnectedView[] = [
+  'readiness',
+  'ledger',
+  'compliance',
+  'forensics',
+  'sandbox',
+];
 
 function SectionIcon({ view }: { view: ConnectedView }) {
   const paths: Record<ConnectedView, ReactNode> = {
+    readiness: <path d="M3 6l2 2 4-4M12 6h9M3 13l2 2 4-4M12 13h9M3 20h18" />,
     decisions: (
       <>
         <path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5" />

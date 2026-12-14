@@ -49,7 +49,7 @@ The demo uses synthetic decisions, deterministic scenario rules, and a public de
 
 ### Gateway-connected console
 
-The normal build uses the configured gateway. Its primary workspaces are **Decisions**, **Policy playground**, and **Receipt verifier**. **Transactions**, **Governance**, **Forensics**, and **Sandbox** retain their operational workflows.
+The normal build uses the configured gateway. Its primary workspaces are **Decisions**, **Policy playground**, and **Receipt verifier**. **Agent readiness** reads tracker facts and offers administrators an opt-in quarantine history. **Transactions**, **Governance**, **Forensics**, and **Sandbox** retain their operational workflows.
 
 During local development, Vite proxies `/api` and `/health` to port 3001 and `/metrics` to port 3002. `FIDUSGATE_API_TARGET` and `FIDUSGATE_METRICS_TARGET` override those targets. The gateway metrics listener defaults to loopback; the gateway HTTP listener currently does not. The container proxy exposes health, not the private metrics listener.
 

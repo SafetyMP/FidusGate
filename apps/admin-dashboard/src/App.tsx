@@ -8,6 +8,7 @@ import { SandboxTab } from './tabs/SandboxTab';
 import { Transaction, AuditReceipt, SecurityFinding } from '@fidusgate/core-types';
 import { API_BASE, assertSafeResourceId } from './lib/api';
 import { useTransactionAction } from './hooks/useTransactionAction';
+import { AgentReadiness } from './connected/AgentReadiness';
 import { ConnectedShell, type ConnectedView } from './connected/ConnectedShell';
 import { ConnectedDecisions, type ReceiptLoadStatus } from './connected/ConnectedDecisions';
 import { ConnectedVerifier, type ConnectedVerificationResult } from './connected/ConnectedVerifier';
@@ -135,6 +136,7 @@ function ConnectedApp({ onDisconnect }: { onDisconnect: () => void }) {
   const consoleEndRef = useRef<HTMLDivElement | null>(null);
   const [showArchPanel, setShowArchPanel] = useState(false);
   const [selectedArchComp, setSelectedArchComp] = useState<string | null>('gateway');
+  const [readinessRefresh, setReadinessRefresh] = useState(0);
   const [activeTab, setActiveTab] = useState<ConnectedView>('decisions');
   const [forensicSearch, setForensicSearch] = useState('');
   const [forensicStatusFilter, setForensicStatusFilter] = useState<'all' | 'success' | 'failed' | 'denied'>('all');
@@ -1637,7 +1639,10 @@ function ConnectedApp({ onDisconnect }: { onDisconnect: () => void }) {
   return (
     <ConnectedShell view={activeTab} onNavigate={setActiveTab} connection={connection}
       authRole={authRole} authEmail={authEmail} gatewayNotice={gatewayNotice}
-      onRefresh={() => void fetchData()} onTour={() => { setTourStep(0); setTourActive(true); }}
+      onRefresh={() => {
+        if (activeTab === 'readiness') setReadinessRefresh(value => value + 1);
+        void fetchData();
+      }} onTour={() => { setTourStep(0); setTourActive(true); }}
       onReset={handleResetDatabase}
       session={<div id="oidc-widget">
         <div className="oidc-title"><h3>Development gateway session</h3>
@@ -1651,6 +1656,10 @@ function ConnectedApp({ onDisconnect }: { onDisconnect: () => void }) {
       </div>}>
       {/* Tab Panels */}
       <div className="tab-content-panel">
+        {activeTab === 'readiness' && (
+          <AgentReadiness role={authRole} token={authToken} onExpired={onDisconnect}
+            onNavigate={setActiveTab} refresh={readinessRefresh} />
+        )}
         {activeTab === 'decisions' && <ConnectedDecisions receipts={receipts} status={receiptStatus} isChainValid={isChainValid} onRetry={() => void fetchData()} onVerify={receipt => { updateReceiptInput(JSON.stringify(receipt, null, 2)); setActiveTab('verify'); }} />}
         {activeTab === 'verify' && <ConnectedVerifier input={receiptInput} onInputChange={updateReceiptInput} onVerify={handleVerifyReceipt} result={verificationResult} busy={verificationBusy} />}
         {activeTab === 'ledger' && (

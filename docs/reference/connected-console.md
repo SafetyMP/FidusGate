@@ -6,6 +6,7 @@ Inspect gateway decisions and verify receipts with a role-scoped development ses
 
 | Workspace | Operations |
 | --- | --- |
+| Agent readiness | Inspect live delivery, requirements and planning checks. Open the relevant workspace or, as an administrator, review quarantine history. |
 | Decisions | Search/filter actual gateway receipts, inspect reasons and arguments, download the original JSON, hand a receipt to verification; show chain health separately |
 | Policy playground | Active/draft simulation, editable request context, non-executing presets, co-pilot chat/history, load draft, confirmed admin policy application |
 | Receipt verifier | Submit exact JSON to `/api/receipts/verify`; clear stale results on edits; distinguish failed signatures, malformed JSON, and unavailable verification |
@@ -15,6 +16,14 @@ Inspect gateway decisions and verify receipts with a role-scoped development ses
 | Sandbox | Existing playbooks and allowlisted commands, throttle/consensus feedback, syscalls and autofix controls |
 
 Role restrictions, policy-application confirmation, database-reset confirmation, resource-ID validation, and gateway enforcement remain in place. No gateway, Cedar, principal-signature, KMS, production-profile, or WebSocket authentication code is changed. Local snapshot exports contain actual records and no token fragments or fabricated signatures; they are explicitly unsigned.
+
+## Reading agent readiness
+
+Open **Agent readiness** in Operations. Signed-in developers, administrators and auditors see the gateway’s `GET /api/status/agent-readiness` facts. Compare the active requirement, evidence of tests, API drift, feedback, pipeline, security audit, synthesis and remaining tokens. Check the sandbox circuit breaker separately. A passing tracker status grants no authority to run a tool or release a change. Incomplete reports leave overall status unknown when no explicit failure is present.
+
+Select **Open Governance** to investigate approvals, findings and budgets or choose any other workspace without changing roles. **API and integration boundaries** distinguishes working interfaces, optional providers and experimental aggregation. Administrators can explicitly select **Review quarantine records** to read `GET /api/quarantine`. Closing the list stops that poll. Dossier, interview and quarantine mutations stay in the admin API.
+
+The [readiness workspace](../../apps/admin-dashboard/src/connected/AgentReadiness.tsx) refreshes reads only while visible, cancels requests on unmount and clears prior results on failed refresh. A 401 ends the session. [Session tests](../../apps/admin-dashboard/src/connected/ConnectedApp.test.tsx) exercise role boundaries, expiry and navigation.
 
 ## Running the connected console
 
@@ -26,7 +35,7 @@ The Vite development proxy also reads the gateway's local health and metrics lis
 
 ## Acceptance and verification
 
-- Component and App integration tests cover receipt search/download/handoff, verification scope and stale responses, presets without side effects, all seven workspaces, role restrictions, bootstrap headers, session cleanup, and queued-playbook cancellation.
+- Component and App integration tests cover receipt search/download/handoff, verification scope and stale responses, presets without side effects, all eight workspaces, role restrictions, bootstrap headers, session cleanup, and queued-playbook cancellation.
 - Existing static demo tests remain part of the dashboard suite; both connected and Pages builds are checked.
 - Gateway regression tests cover receipt signatures, consensus, production authentication/profile, principal signatures, and circuit-breaker behavior.
 - A localhost-only isolated gateway smoke verifies bootstrap requirements, protected reads, developer/auditor restrictions, and genuine signed versus tampered test receipts. Temporary data and keys stay outside the repository; no sandbox commands or external-provider integrations are invoked.

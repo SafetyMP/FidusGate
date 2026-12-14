@@ -55,7 +55,7 @@ export const areas: { name: string; features: Feature[] }[] = [
         inspect:
           'Compare discovery and tools/list in the protocol tests. Trace a write through the policy check to a decision receipt when signing is available.',
         limit:
-          'A receipt can accompany a denial. The gateway sees only calls routed through its supported interfaces.',
+          'A receipt can accompany a denial. Planning synthesis is separate from the six-tool Cedar and receipt path. Only requests routed through the gateway encounter its checks.',
         code: {
           'HTTP transport': gateway + 'mcp-http.ts',
           'Tool dispatch': gateway + 'mcp-server.ts',
@@ -235,6 +235,22 @@ export const areas: { name: string; features: Feature[] }[] = [
           'Timeline filters': tab + 'ConnectedWorkflows.test.tsx',
           'Workspace tests': connected + 'ConnectedApp.test.tsx',
         },
+      },
+      {
+        name: 'Agent readiness',
+        runtime: 'Connected console · authenticated reads',
+        behavior:
+          'Agent readiness reports requirements, tests, drift, feedback, delivery checks and planning capacity. Admins can open read-only quarantine history.',
+        inspect:
+          'In the connected console, select Agent readiness. Compare the security audit with the sandbox breaker. Open Governance to review findings and budgets.',
+        limit:
+          'These are tracker reports. Passing checks cannot grant authorization. Missing facts can leave prerequisites unknown.',
+        code: {
+          'Readiness workspace': connected + 'AgentReadiness.tsx',
+          Navigation: connected + 'ConnectedShell.tsx',
+          'Gateway status': api,
+        },
+        checks: { 'Roles and session expiry': connected + 'ConnectedApp.test.tsx' },
       },
       {
         name: 'Governance & service health',

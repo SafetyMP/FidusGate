@@ -47,14 +47,14 @@ For a local read-only example after building the gateway, run `npm run policy:dr
 
 ## Feature map
 
-The links pair implementation paths with representative checks. Each test covers its own boundary. For example, a passing role-control test in React cannot establish server authorization.
+In the connected console, start with **Agent readiness** for live tracker state, role-specific evidence and links to each operational workspace. The links below pair implementation paths with representative checks. Each test covers its own boundary. For example, a passing role-control test in React cannot establish server authorization.
 
 ### Gateway and policy
 
 | Responsibility | Implementation | Inspect or test |
 | --- | --- | --- |
 | MCP discovery, initialization and transport | [HTTP headers and principal binding](apps/secure-gateway/src/mcp-http.ts) · [Express, WebSockets and metrics](apps/secure-gateway/src/index.ts) | [Protocol tests](apps/secure-gateway/src/mcp-protocol.test.ts) · [Transport versions](docs/reference/mcp-2026-07-28-migration.md) |
-| Seven tools | [Dispatch](apps/secure-gateway/src/mcp-server.ts) handles read, list, search, write, patch, command execution and planning synthesis. [Tool receipts](apps/secure-gateway/src/tool-call-receipt.ts) can report a denial alongside the response. | [Response shape](apps/secure-gateway/src/tool-call-receipt.test.ts) · [Tool controls](apps/secure-gateway/src/subagent.test.ts) |
+| Seven tools | [Dispatch](apps/secure-gateway/src/mcp-server.ts) handles read, list, search, write, patch, command execution and planning synthesis. Synthesis is a separate operation outside the six-tool Cedar and receipt path. [Tool receipts](apps/secure-gateway/src/tool-call-receipt.ts) can report a denial alongside the response. | [Response shape](apps/secure-gateway/src/tool-call-receipt.test.ts) · [Tool controls](apps/secure-gateway/src/subagent.test.ts) |
 | Role sessions, signed principals and startup | [Principal checks](apps/secure-gateway/src/principal-signature.ts) · [Authentication](apps/secure-gateway/src/production-auth.ts) · [Runtime prerequisites](apps/secure-gateway/src/production-profile.ts) | [Principal tests](apps/secure-gateway/src/principal-signature.test.ts) · [Bearer tests](apps/secure-gateway/src/production-auth.test.ts) · [Profile tests](apps/secure-gateway/src/production-profile.test.ts) |
 | Policy evaluation | [Rust service](packages/cedar-daemon/src/main.rs) evaluates requests. The [remote client](apps/secure-gateway/src/cedar-remote.ts) requires an explicit allow with zero evaluation errors. A missing service denies by default. | [Reply tests](apps/secure-gateway/src/cedar-remote.test.ts) · [Lean contract](lean/CedarReply.lean) |
 | Workspace and outbound boundaries | [File paths](apps/secure-gateway/src/security-sanitize.ts) · [Command checks](apps/secure-gateway/src/command-auditor.ts) · [Outbound middleware](apps/secure-gateway/src/proxy-verifier.ts) only sees routed requests. | [Path tests](apps/secure-gateway/src/security-sanitize.test.ts) · [Command tests](apps/secure-gateway/src/cedar.test.ts) |
@@ -69,12 +69,13 @@ The links pair implementation paths with representative checks. Each test covers
 | Verify PostgreSQL history | [Prisma](packages/database/prisma/schema.prisma) · [Chain segments](packages/database/src/receipt-segment.ts). Legacy rows leave complete coverage unverifiable even when the new segment passes. | [Migration and concurrent appends](packages/database/test/postgres-receipts.cjs) · [Lean contract](lean/ReceiptCoverage.lean) |
 
 <details>
-<summary><strong>Connected console and operational controls</strong> · seven workspaces and companion APIs</summary>
+<summary><strong>Connected console and operational controls</strong> · eight workspaces and companion APIs</summary>
 
 The [React console](apps/admin-dashboard/src/App.tsx) uses [authenticated requests](apps/admin-dashboard/src/lib/api.ts) and polling. Disconnect clears session state while already submitted work may continue. [Session tests](apps/admin-dashboard/src/connected/ConnectedApp.test.tsx) · [API tests](apps/admin-dashboard/src/lib/api.test.ts) · [Operator guide](docs/reference/connected-console.md)
 
 | Workflow | Source | Representative checks |
 | --- | --- | --- |
+| Inspect requirement, pipeline, security, drift and budget checks. Administrators can opt into read-only quarantine history. | [Agent readiness](apps/admin-dashboard/src/connected/AgentReadiness.tsx) · [Gateway status](apps/secure-gateway/src/index.ts) | [Role, expiry and navigation tests](apps/admin-dashboard/src/connected/ConnectedApp.test.tsx) |
 | Search decisions and verify the original JSON separately from chain health | [Decisions](apps/admin-dashboard/src/connected/ConnectedDecisions.tsx) · [Receipt verifier](apps/admin-dashboard/src/connected/ConnectedVerifier.tsx) | [Handoff](apps/admin-dashboard/src/connected/ConnectedDecisions.test.tsx) · [Stale results](apps/admin-dashboard/src/connected/ConnectedVerifier.test.tsx) |
 | Compare policy drafts and confirm application as an admin. Chat uses optional Gemini or a rule-based fallback. | [Playground](apps/admin-dashboard/src/tabs/PolicyTab.tsx) · [Prompt checks](apps/secure-gateway/src/ai-firewall.ts) · [Simulator](apps/secure-gateway/src/cedar-evaluator.ts) | [Draft controls](apps/admin-dashboard/src/tabs/ConnectedWorkflows.test.tsx) · [Local policy CLI](scripts/dry-run-policy.js) |
 | Record transactions with heuristic masking, filter command history and review role-gated evidence exports | [Transactions API](apps/secure-gateway/src/routes/transactions.ts) · [Ledger](apps/admin-dashboard/src/tabs/LedgerTab.tsx) · [Forensics](apps/admin-dashboard/src/tabs/ForensicsTab.tsx) | [Timeline and export controls](apps/admin-dashboard/src/tabs/ConnectedWorkflows.test.tsx) |
