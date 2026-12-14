@@ -31,20 +31,46 @@ describe('ReceiptConsole operator journeys', () => {
     expect(screen.getByText('The rules changed')).toBeVisible();
     expect(screen.getByText(/Who changed the rules/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Download shift briefing' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Open the detailed release review' })).toHaveAttribute('href', '#/release-review');
+    expect(screen.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual([
+      'Skip to content',
+      'Download shift briefing',
+      'Technical documentation ↗',
+    ]);
   });
 
-  it('preserves the business case and its evidence journey on the explicit case route', async () => {
+  it('keeps explanation and briefing on the dispatch map, with optional documentation in a new tab', async () => {
     window.history.replaceState(null, '', '/#/case');
     render(<ReceiptConsole />);
     expect(screen.getByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Check signature' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
-    fireEvent.click(screen.getByRole('link', { name: 'Check the original message' }));
-    expect(
-      await screen.findByRole('heading', { name: 'Can Maya rely on the ticket?' }),
-    ).toBeVisible();
-    expect(document.activeElement?.id).toBe('case-investigation');
+    const docs = screen.getByRole('link', { name: 'Technical documentation' });
+    expect(docs).toHaveAttribute('href', 'https://github.com/SafetyMP/FidusGate/blob/main/docs/guides/protected-change-review.md');
+    expect(docs).toHaveAttribute('target', '_blank');
+    fireEvent.click(screen.getByRole('button', { name: 'Use it now' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /A separate record/ }));
+    const summary = screen.getByText('How does FidusGate check the team’s claim?');
+    fireEvent.click(summary);
+    expect(screen.getByText(/All records in this/)).toBeVisible();
+    fireEvent.click(summary);
+    expect(screen.getByText('Ask the security team to investigate')).toBeVisible();
+    expect(window.location.hash).toBe('#/case');
+  });
+
+  it.each([
+    '#/release-review', '#/release-review?view=engineering', '#/technical',
+    '#/case?section=investigation', '#/case?section=economics', '#/verify', '#/pilot',
+  ])('keeps %s bookmarked and provides a direct way back to dispatch', async (hash) => {
+    window.history.replaceState(null, '', '/' + hash);
+    render(<ReceiptConsole />);
+    if (hash === '#/case?section=investigation') {
+      expect(screen.getByRole('heading', { name: 'Can Maya rely on the ticket?' })).toBeVisible();
+      expect(document.activeElement?.id).toBe('case-investigation');
+    }
+    fireEvent.click(screen.getByRole('link', { name: 'Return to dispatch' }));
+    expect(await screen.findByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
+    expect(window.location.hash).toBe('#/case');
+    expect(screen.getByRole('button', { name: 'Use it now' })).toBeVisible();
   });
 
   it('lets Maya try the unchecked copy, then resolves the permission question with two real inputs', async () => {

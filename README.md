@@ -2,7 +2,7 @@
 
 **Two crews are heading to one customer. Would you use tonight’s software update to stop double bookings?**
 
-The update also changes the rules for an AI assistant that drafts software changes. A teammate says the assistant had permission to change those rules. FidusGate compares that message with the original decision and what actually changed. It tells you which questions are still open and who can answer them.
+A team can let an AI assistant draft software changes while keeping people in charge of what it may do. Tonight’s update also changes those rules. A teammate says the assistant had permission to change those rules. FidusGate compares that message with the original decision and what actually changed. It tells you which questions are still open and who can answer them.
 
 [**Try the decision**](https://safetymp.github.io/FidusGate/#/case) · [Review local records](docs/guides/protected-change-review.md) · [Run the gateway](docs/guides/getting-started.md) · [Documentation](docs/README.md)
 
@@ -10,7 +10,7 @@ The update also changes the rules for an AI assistant that drafts software chang
 
 ## Try the business case
 
-Decide whether to wait and keep dispatchers on the phone for another shift. Estimate the work involved, then see how the decision changes when a second reviewer approves the update. What if a separate record says the system carried out an action it had refused? Download a briefing for the next shift with the questions to take to the software team.
+Decide whether to wait and keep dispatchers on the phone for another shift. Estimate the work involved, then see how the decision changes when a second reviewer approves the update. What if a separate record says the system carried out an action it had refused? Download a briefing that separates the scheduling fix from the decision to change the assistant’s authority. A report that the system carried out a refused action goes to the security team for investigation.
 
 The scenario is fictional. The workload estimate uses illustrative assumptions. No tools run, no policy is evaluated and no release is authorized.
 

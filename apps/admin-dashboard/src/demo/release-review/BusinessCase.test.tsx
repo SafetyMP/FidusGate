@@ -5,11 +5,13 @@ import { BusinessCase } from './BusinessCase';
 
 afterEach(cleanup);
 it('lets the release lead test independent review and execution separately and export a scoped briefing', () => {
-  render(<BusinessCase investigationHref="#/case?section=investigation" />);
+  render(<BusinessCase />);
   const note = () => screen.getByRole('link', { name: 'Download shift briefing' });
   const body = () => decodeURIComponent(note().getAttribute('href')?.split(',')[1] ?? '');
   expect(screen.queryByRole('link', { name: 'Download shift briefing' })).toBeNull();
+  expect(screen.getByText(/People decide what it may do/)).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Use it now' }));
+  expect(screen.getByText(/Ask for the scheduling fix separately/)).toBeVisible();
   expect(screen.getByText(/based on a mistaken message/)).toBeVisible();
   expect(screen.getByText(/32 dispatcher minutes/)).toBeVisible();
   fireEvent.change(screen.getByRole('slider'), { target: { value: '15' } });

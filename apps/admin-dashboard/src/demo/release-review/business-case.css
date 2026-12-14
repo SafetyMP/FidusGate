@@ -343,10 +343,26 @@
   padding: 1.5rem 0.4rem 2rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.8rem 2rem;
+  gap: 1.1rem 2rem;
+  align-items: baseline;
+  justify-content: space-between;
   font-size: 1.02rem;
   font-weight: 600;
   text-underline-offset: 0.22em;
+}
+.harbor summary {
+  cursor: pointer;
+}
+.harbor details p {
+  max-width: 65ch;
+  font-weight: 400;
+  margin-top: 0.8rem;
+}
+.harbor footer a {
+  color: #e3c9e5;
+}
+.study-header nav {
+  flex-wrap: wrap;
 }
 .harbor :focus-visible {
   outline: 3px solid #ffdc9d;

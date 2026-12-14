@@ -28,10 +28,11 @@ const baseUrl = process.env.SCREENSHOT_BASE_URL ?? "http://127.0.0.1:4173/FidusG
 
 const tabs = [
   { route: "#/case", file: "fg1048-case.png", name: "FG-1048 business case" },
+  { route: "#/case", file: "fg1048-briefing.png", name: "FG-1048 dispatch briefing" },
   { route: "#/technical?packet=received&fixture=FG-1048&stage=signature", file: "fg1048-evidence.png", name: "FG-1048 evidence" },
 ];
 
-const gifFrameFiles = tabs.map(({ file }) => file);
+const gifFrameFiles = tabs.filter(({ route }) => route === '#/case').map(({ file }) => file);
 
 /** Frame duration in milliseconds (gifenc stores delay/10 as GIF centiseconds). */
 const GIF_FRAME_DELAY_MS = 2_000;
@@ -92,6 +93,12 @@ async function captureLive() {
   for (const { route, file, name } of tabs) {
     await page.goto(baseUrl.split("#")[0] + route);
     await page.getByRole("heading", { level: 1 }).waitFor();
+    if (file === "fg1048-briefing.png") {
+      await page.getByRole("button", { name: "Wait for review" }).click();
+      await page.getByRole("checkbox", { name: /A separate record shows/ }).check();
+      await page.getByText("Ask the security team to investigate").waitFor();
+      await page.getByRole("heading", { name: "You caught a mistake." }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+    }
     if (route.startsWith("#/technical")) {
       await page.getByRole("button", { name: "Check both signatures" }).click();
       await page.getByRole("cell", { name: "invalid", exact: true }).waitFor();

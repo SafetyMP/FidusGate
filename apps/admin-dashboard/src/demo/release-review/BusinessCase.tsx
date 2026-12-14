@@ -150,7 +150,7 @@ function DispatchMap({ call }: { call?: Call }) {
   );
 }
 
-export function BusinessCase({ investigationHref }: { investigationHref: string }) {
+export function BusinessCase() {
   const [call, setCall] = useState<Call>();
   const [jobs, setJobs] = useState(8);
   const [approval, setApproval] = useState<Approval>('missing');
@@ -173,19 +173,19 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
       ? 'The approval covers an earlier version only.'
       : 'There’s no record of a second person approving this update.';
   const observation = handoff.followUp
-    ? 'A separate record says the system carried out the action it had refused. Check why the records disagree.'
+    ? 'A separate record says the system carried out the action it had refused. Keep the rule change on hold and ask security to reconcile the two records.'
     : 'We know the system said no. We don’t know whether it carried out the action anyway.';
   const attribution =
-    'Who changed the rules? Ask the software team to trace the change before blaming the assistant.';
+    'Who changed the rules? The records don’t say. Ask the software team to trace the change.';
   const next =
-    'Ask the software team if they can fix duplicate bookings separately while someone checks the rule change.';
+    'Ask for the scheduling fix separately. Keep people in charge of changes to the assistant’s authority.';
   const note = [
     'Harbor Dispatch · Fictional shift briefing',
     'Keep calling crews to catch duplicate bookings until the scheduling fix is in use.',
     `Example workload per shift — ${jobs} calls × 4 minutes = ${jobs * 4} dispatcher minutes. Actual savings remain unknown.`,
     next,
     '',
-    'The update also changes the rules for an AI assistant that drafts software changes.',
+    'The team lets an AI assistant draft software changes. People decide which actions it may take.',
     `The assistant asked to change its own rules. ${decision}. ${effect}.`,
     `${advice}.`,
     approvalText,
@@ -228,8 +228,9 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
           </h2>
           {!call ? (
             <p>
-              Tonight’s update could stop double bookings. It also changes the rules for an AI
-              assistant that drafts software changes.
+              You run dispatch. Your team uses an AI assistant that drafts software changes. People
+              decide what it may do. Tonight’s fix for double bookings also changes the assistant’s
+              rules.
             </p>
           ) : (
             <p>
@@ -248,8 +249,8 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
             </blockquote>
             <div className="harbor-choice">
               <p>
-                If you wait, dispatchers must call crews to prevent repeat visits. Make a choice,
-                then check the team’s claim with FidusGate.
+                Waiting means calling crews to prevent repeat visits. Choose, then let FidusGate
+                check the team’s claim.
               </p>
               <div className="harbor-actions">
                 <button type="button" onClick={() => choose('use')}>
@@ -323,9 +324,26 @@ export function BusinessCase({ investigationHref }: { investigationHref: string 
         )}
       </section>
       <footer>
-        <a href={investigationHref}>Check the original message</a>
-        <a href="#/release-review?view=engineering">Find the missing records</a>
-        <a href="#/release-review">Open the detailed release review</a>
+        <details>
+          <summary>How does FidusGate check the team’s claim?</summary>
+          <p>
+            FidusGate compares the team’s message with the original permission decision for the same
+            update. It checks what changed and whether a second person approved that exact version.
+            Even when those records agree, they can’t tell us who made the change.
+          </p>
+          <p>
+            Try adding a separate account of what happened. If the system carried out an action it
+            refused, the briefing asks the security team to investigate. All records in this
+            exercise are fictional.
+          </p>
+        </details>
+        <a
+          href="https://github.com/SafetyMP/FidusGate/blob/main/docs/guides/protected-change-review.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Technical documentation <span aria-hidden="true">↗</span>
+        </a>
       </footer>
     </article>
   );

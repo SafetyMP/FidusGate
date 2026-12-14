@@ -63,12 +63,12 @@ export function discoveryContent(isDemo: boolean): { metadata: string; overview:
     <script type="application/ld+json">${JSON.stringify(structuredData)}</script>`,
     overview: `<main>
       <h1>Two crews. One job.</h1>
-      <p>Dispatchers are still checking appointments by hand. Before the fix ships, Maya needs to understand a disputed change to the file that controls what a coding assistant can do.</p>
-      <p><a href="${DEMO_URL}#/case">Start with Maya’s business case</a></p>
+      <p>Two crews are heading to one customer. Tonight’s update could prevent double bookings. It also changes the rules for an AI assistant that drafts software changes.</p>
+      <p><a href="${DEMO_URL}#/case">Try the dispatch simulation</a></p>
       <h2>Review what the records support</h2>
       <p>Separate the recorded request and policy decision from human approval, independent execution evidence, and the observed repository change. Prepare a handoff that names unresolved questions. Use the same workflow for the exact candidate revision with local GitHub and decision records. This read-only pilot requires JavaScript, not a gateway.</p>
       <p>The browser-only demo does not connect an agent, evaluate Cedar, or execute tools. Imported evidence stays in your browser; the review does not authenticate its sources or decide whether to release. A valid signature does not establish issuer trust or prove execution.</p>
-      <p><a href="${DEMO_URL}#/release-review">Open the detailed release review</a> · <a href="${DEMO_URL}#/technical?packet=received&amp;fixture=FG-1048&amp;stage=signature">Technical evidence and signature guide</a></p>
+      <p><a href="${REPOSITORY_URL}/blob/main/docs/guides/protected-change-review.md">Technical documentation</a></p>
       <h2>Run the gateway-connected console</h2>
       <p>The connected console uses gateway records and role-scoped development sessions. It includes Decisions, Policy playground, Receipt verifier, Transactions, Governance, Forensics, and Sandbox workspaces.</p>
       <ul>
