@@ -53,6 +53,13 @@ function FixtureChoice({ fixtureId, onFixture }: Pick<Props, 'fixtureId' | 'onFi
   );
 }
 
+function EnvelopeFields({receipt}: {receipt: DemoDecision['receipt']}) {
+  return <dl>{Object.entries({...receipt.payload, ...receipt.signature}).map(([key,value])=>
+    <div key={key} style={{overflowWrap:'anywhere'}}><dt>{key.replace(/_/g,' ')}</dt>
+      <dd>{typeof value==='object' && value!==null ? Object.entries(value).map(([field,item])=><div key={field}>{field} · {String(item)}</div>) : String(value)}</dd>
+    </div>)}</dl>;
+}
+
 export function CaseEvidence({
   record,
   document,
@@ -124,7 +131,7 @@ export function CaseEvidence({
       ...(checks?.some((item) => item.status === 'invalid')
         ? ['Reconcile the mismatched copy against the independently retrieved gateway original.']
         : []),
-      historyVisible
+      history
         ? 'Seek a writer-to-revision correlation record.'
         : 'Request repository history for the disputed file.',
       'Establish operational issuer trust independently.',
@@ -308,9 +315,9 @@ export function CaseEvidence({
                 <code>JSON.stringify(payload)</code>.
               </p>
               <h3>{record.id} reference packet</h3>
-              <pre>{leftJson}</pre>
+              <EnvelopeFields receipt={left} />
               <h3>Comparison fixture</h3>
-              <pre>{rightJson}</pre>
+              <EnvelopeFields receipt={right} />
             </details>
             <p>
               Both checks use the public demo key. For a live release, the team must also confirm
@@ -346,7 +353,7 @@ export function CaseEvidence({
                   ))}
                 </ul>
                 <p>
-                  The two revisions contain different file contents. The export has no writer or
+                  The two revisions contain different file contents. The history has no writer or
                   request link. Ask for the change record tied to revision {snapshots[1].revision}{' '}
                   before naming an actor.
                 </p>
@@ -356,19 +363,13 @@ export function CaseEvidence({
               Handoff · {checks ? 'Signature check results included' : 'Signatures unchecked'} ·{' '}
               {history ? 'Two snapshots attached' : 'No file history attached'}.
             </p>
-            <a
-              download="FG-1048-technical-evidence.json"
-              href={
-                'data:application/json;charset=utf-8,' +
-                encodeURIComponent(JSON.stringify(evidence, null, 2))
-              }
-            >
-              Download selected evidence and check results
-            </a>
-            <p>
-              The download gives the next reviewer both decision records, their check results and
-              the questions still open. <a href={snapshotSource}>Synthetic snapshot source</a>
-            </p>
+            <section aria-label="Technical handoff">
+              <h3>Next reviewer’s evidence</h3>
+              <p>{evidence.selectedSource.label} · {evidence.caseRecord.id} signature {evidence.caseRecord.check.status} · {evidence.comparison.id} comparison {evidence.comparison.check.status}</p>
+              <p>{evidence.repositoryEvidence?.snapshots.length??0} snapshots in briefing</p>
+              <ul>{evidence.outstanding.map(text=><li key={text}>{text}</li>)}</ul>
+              <a href={snapshotSource}>Synthetic snapshot source</a>
+            </section>
           </>
         )}
       </section>

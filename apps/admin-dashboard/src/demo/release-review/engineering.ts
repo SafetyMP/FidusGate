@@ -4,9 +4,12 @@ import type { exportHandoff } from './review';
 type Handoff = ReturnType<typeof exportHandoff>;
 
 // This identifier lets the custodian locate an exact file. No receipt data enters review().
-export async function receiptFingerprint(file: File): Promise<string> {
-  if (file.size > 262_144) throw new Error('Use a receipt of 256 KiB or less.');
-  const bytes = await file.arrayBuffer();
+export async function receiptFingerprint(file: File | Uint8Array<ArrayBuffer>): Promise<string> {
+  if ((ArrayBuffer.isView(file) ? file.byteLength : file.size) > 262_144)
+    throw new Error('Use a receipt of 256 KiB or less.');
+  const bytes = ArrayBuffer.isView(file)
+    ? file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)
+    : await file.arrayBuffer();
   const envelope: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   if (
     !isRecord(envelope) ||

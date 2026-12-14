@@ -2,16 +2,20 @@
 
 [Take the release lead’s seat](https://safetymp.github.io/FidusGate/#/case). Harbor Dispatch is fictional. Two crews are booked for one job. The scheduling fix also changes the rules for an AI assistant that drafts software changes.
 
-1. Choose **Use it now** or **Wait for review**. Compare the team’s message with the system’s answer and see what actually changed.
-2. Estimate the burden of holding the release. The slider assumes one four-minute call for each duplicate booking per shift. Treat this as a planning exercise. There is no measured benefit.
-3. Compare approval of an earlier version with approval of this version. Add a separate record showing that the system carried out the action it had refused. An approval cannot explain that discrepancy or establish who changed the rules.
-4. **Download shift briefing** for the current scenario and workload estimate. **Start over** resets the case. Expand **How does FidusGate check the team’s claim?** to see the reasoning without leaving dispatch. **Technical documentation** opens a separate tab.
+1. Choose **Use it now** or **Wait for review**. With only a receipt, five questions remain. Try **Check ALT-42**, then **Check FG-1048**. Only the matching record establishes the denial for this update.
+2. Open **Technical · Inspect signatures**. Compare the forwarded copy, change **Decision copy** to the original, and run the check again. **Return to dispatch review** preserves the business choices.
+3. Adjust the workload estimate. Assume one four-minute call per duplicate booking. Change the approval version and add a separate record showing the system carried out the refused action. A second approval cannot explain that discrepancy or establish who changed the rules.
+4. Select **Brief the next dispatcher**. Compare both routes. Crew A can reach Pier Road or Hill Street on time. If A goes to Pier Road, dispatch must call Hill Street about a 15-minute delay. If B goes to Pier Road, that customer waits eight minutes. Try both customer replies and switch crews if a delay is unacceptable. Compare waiting on both changes with requesting the scheduling fix alone. Changing evidence or workload clears the previous briefing. **Start over** resets the dispatch choices.
+
+## How to judge the result
+
+Dispatch can measure time spent calling crews and minutes customers wait. Use those measures for the scheduling fix. For FidusGate, give both review teams the same disputed updates. Compare the time to find the right investigator and count any conflicts each team misses. Keep the usual review if it works as well. [SafetyMP explains how a denied request changed the design](https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/fidus.md).
 
 ## Separate technical workspaces
 
 Open the [ticket investigation](https://safetymp.github.io/FidusGate/#/case?section=investigation) directly. The [local review](protected-change-review.md) and the investigation use the original records independently of the dispatch choices. Each workspace has a **Return to dispatch** link. In FG-1048, try forwarding the claim or comparing it with the archived decision. The comparison performs both signature checks in the browser. Send the decision record or check the file history to see how the next owner and open question change. The handoff includes the records used on that path. “Inspect the source records” offers all four documents and an optional adjacent request. The pilot worksheet compares ordinary logs, a standard export and signed receipts using illustrative costs.
 
-The compact technical guide follows the selected evidence through the request, decision, signature and file history. Check both envelopes in Signature, then attach snapshots and download the comparison in File history. Stage and fixture links are shareable. The case handoff and economics choices persist while navigating the demo. A reload restores the addressed document and clears local checks and attachments back to the starting state.
+The compact technical guide follows the selected evidence through the request, decision, signature and file history. Check both envelopes in Signature, then attach snapshots and review the comparison in File history. Stage and fixture links are shareable. The case handoff and economics choices persist while navigating the demo. A reload restores the addressed document and clears local checks and attachments back to the starting state.
 
 [Business case](https://safetymp.github.io/FidusGate/#/case) · [FG-1048 ticket copy against the archived denial](https://safetymp.github.io/FidusGate/#/technical?packet=received&fixture=FG-1048&stage=signature) · [Pilot worksheet](https://safetymp.github.io/FidusGate/#/case?section=economics)
 
@@ -33,7 +37,7 @@ npm run preview --workspace apps/admin-dashboard -- --host 127.0.0.1 --base=/Fid
 
 Open the preview server's URL with `/FidusGate/` appended. Vite's base option makes bundled asset URLs work under the repository's Pages path. `VITE_FIDUSGATE_DEMO=true` selects the browser-only demo at build time. Do not publish a normal gateway-connected build to Pages.
 
-The case uses synthetic records, a mismatched ticket copy and two authored repository snapshots. The decision archive is drawn from the committed signed fixtures. Receipt signature verification is a cryptographic check against the public demo key; it does not establish production issuer identity or prove execution. Keep these distinctions visible when presenting the demo. The evidence comparison stays in the browser until exported.
+The case uses synthetic records, a mismatched ticket copy and two authored repository snapshots. The decision archive is drawn from the committed signed fixtures. Receipt signature verification is a cryptographic check against the public demo key; it does not establish production issuer identity or prove execution. Keep these distinctions visible when presenting the demo. The evidence comparison stays in the browser throughout the exercise.
 
 ## Publication
 
@@ -48,9 +52,9 @@ Only `apps/admin-dashboard/dist` is uploaded. There are no gateway credentials, 
 ## Acceptance checks
 
 - Open `/FidusGate/` directly and refresh it; JavaScript and stylesheet assets must load under that path.
-- Exercise each release choice, approval variant and observer toggle. Check the downloaded briefing for the current candidate, open questions and escalation.
+- Exercise each release choice, approval variant and observer toggle. Check the on-screen briefing for the current candidate, open questions and escalation.
 - Inspect a denied call and follow the reason and receipt without logging in.
-- Expand “Inspect the source records” and select the ticket copy. Open its trace, compare it with each fixture and run the checks. Export the selected evidence with snapshots, refresh its direct link and return to the original case.
+- Expand “Inspect the source records” and select the ticket copy. Open its trace, compare it with each fixture and run the checks. Review the selected evidence with snapshots, refresh its direct link and return to the original case.
 - Check narrow and wide layouts and keyboard navigation.
 - Confirm the static demo makes no `/api` requests and sends no receipt input to a server.
 - Check the exact published commit's Actions run and the live URL. A local build does not establish deployment success or user adoption.

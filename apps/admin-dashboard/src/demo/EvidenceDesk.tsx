@@ -47,7 +47,7 @@ function assess(attached: CaseDocument[], checks: Checks) {
     findings.push('FG-1047 verifies, but covers a separate documentation read.');
   if (has('history'))
     findings.push(
-      'The file contents changed between revisions 807 and 808. The export leaves the writer unidentified.',
+      'The file contents changed between revisions 807 and 808. The history leaves the writer unidentified.',
     );
   for (const doc of documents) {
     if (doc.id === 'history') continue;
@@ -338,17 +338,13 @@ export function EvidenceDesk({
         </p>
       </details>
       {complete && (
-        <p className="case-actions">
-          <a
-            download="FG-1048-handoff.json"
-            href={
-              'data:application/json;charset=utf-8,' +
-              encodeURIComponent(JSON.stringify(handoff, null, 2))
-            }
-          >
-            Download the release handoff
-          </a>
-        </p>
+        <section aria-label="Review briefing" className="handoff-card">
+          <h2>{handoff.evidence.length} records in this briefing</h2>
+          <ul>{handoff.evidence.map(doc=><li key={doc.id}>{doc.title} · {doc.owner} · {'verification' in doc ? doc.verification : 'Two snapshots'}</li>)}</ul>
+          {handoff.findings.map(text=><p key={text}>{text}</p>)}
+          <h3>What the next reviewer needs</h3>
+          <ul>{handoff.openRequests.map(text=><li key={text}>{text}</li>)}</ul>
+        </section>
       )}
       {step !== 'ticket' && (
         <button className="secondary-button replay-case" onClick={restart}>

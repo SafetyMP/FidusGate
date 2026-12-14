@@ -227,7 +227,7 @@
   margin-top: 1rem;
 }
 .harbor-actions button,
-.harbor-download {
+.harbor-action {
   flex: 1;
   font-weight: 700;
   font-size: 1.12rem;
@@ -244,7 +244,7 @@
   color: #ff9896;
 }
 .harbor-actions button:hover,
-.harbor-download:hover {
+.harbor-action:hover {
   background: #21142e;
   color: white;
 }
@@ -358,6 +358,7 @@
   font-weight: 400;
   margin-top: 0.8rem;
 }
+.harbor-advice a,
 .harbor footer a {
   color: #e3c9e5;
 }
@@ -435,4 +436,149 @@
     justify-content: space-between;
     padding: 0.6rem 0.75rem;
   }
+}
+.harbor-records,
+.harbor-brief {
+  grid-column: 1 / -1;
+  border-top: 1px solid #86546e;
+  padding-top: 1rem;
+}
+.harbor-records p,
+.harbor-brief p {
+  margin: 0.65rem 0;
+}
+.harbor-actions {
+  flex-wrap: wrap;
+}
+.harbor-actions button {
+  min-width: 8rem;
+}
+.harbor-actions button[aria-pressed="false"] {
+  background: #21142e;
+  color: #ffbab6;
+  border: 1px solid #906789;
+}
+.harbor-actions button[aria-pressed="true"] {
+  background: #ff9991;
+  color: #201125;
+  border: 2px solid #ffe2d9;
+}
+.harbor button:disabled {
+  cursor: wait;
+}
+.harbor-return {
+  background: transparent;
+  color: #ffc89d;
+  border: 0;
+  text-decoration: underline;
+  padding: 0.8rem 0;
+}
+.harbor-action {
+  padding: 1rem 1.3rem;
+}
+.harbor-brief .harbor-advice {
+  margin-top: 1.2rem;
+}
+.harbor-map[data-crew="A"] .crew-b,
+.harbor-map[data-crew="B"] .crew-a {
+  background: #bba6c8;
+}
+.harbor-map[data-crew="A"] path[stroke="#ffd496"],
+.harbor-map[data-crew="B"] path[stroke="#ff6669"] {
+  opacity: 0.15;
+}
+.harbor-technical {
+  order: 3;
+  color: #fceefa;
+  font:
+    1.05rem / 1.45 system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.harbor-technical:has(section) {
+  flex-basis: 100%;
+}
+.harbor-technical button {
+  font-weight: 700;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #ac8bba;
+  background: #32213a;
+  border-radius: 5px;
+  color: #ffd49e;
+  text-decoration: none;
+}
+.harbor-technical section {
+  padding: 1.1rem;
+  background: #190f25;
+  margin-top: 0.65rem;
+}
+.harbor-technical label {
+  justify-content: start;
+  margin-bottom: 0.6rem;
+}
+.harbor-technical p[role="status"] {
+  margin-top: 0.75rem;
+}
+@media (max-width: 520px) {
+  .harbor-technical button {
+    font-size: 0.94rem;
+  }
+  .harbor-technical {
+    min-width: 0;
+  }
+  .harbor-crew {
+    width: max-content;
+    max-width: 25vw;
+    text-align: center;
+    line-height: 1.2;
+  }
+}
+
+.harbor .harbor-itinerary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 1rem 0;
+}
+.harbor-itinerary button {
+  display: grid;
+  text-align: left;
+  gap: 0.25rem;
+  background: #1c1026;
+  border: 1px solid #956b93;
+  border-radius: 6px;
+  color: #f6e6f5;
+  padding: 0.9rem 0.4rem;
+  font-size: clamp(0.92rem, 3.5vw, 1.12rem);
+  font-variant-numeric: tabular-nums;
+}
+.harbor-itinerary strong {
+  color: #ffaaa1;
+}
+.harbor-itinerary button[aria-pressed="true"] {
+  background: #47283b;
+  border-color: #ff9492;
+  box-shadow: inset 0 0 0 1px #ff9492;
+}
+.harbor-itinerary button:hover {
+  border-color: #fff7e9;
+}
+.harbor-customer {
+  margin: 1rem 0 1.6rem;
+  padding: 0.7rem 1rem;
+  border-left: 4px solid #ffd496;
+  background: #38243d;
+}
+.harbor-customer .harbor-actions {
+  margin: 0.7rem 0;
+}
+.harbor-customer button {
+  padding: 0.55rem;
+  font-size: 1rem;
+}
+
+.harbor-itinerary legend {
+  font-size: 1.1rem;
+  margin-bottom: 0.6rem;
 }
