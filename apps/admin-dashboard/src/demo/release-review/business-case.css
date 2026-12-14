@@ -358,6 +358,7 @@
   font-weight: 400;
   margin-top: 0.8rem;
 }
+.harbor-advice a,
 .harbor footer a {
   color: #e3c9e5;
 }
@@ -527,6 +528,7 @@
     min-width: 0;
   }
   .harbor-crew {
+    width: max-content;
     max-width: 25vw;
     text-align: center;
     line-height: 1.2;

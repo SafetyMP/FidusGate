@@ -2,7 +2,9 @@
 
 **Two crews are heading to one customer. Would you use tonight’s software update to stop double bookings?**
 
-A team can let an AI assistant draft software changes while keeping people in charge of what it may do. Tonight’s update also changes those rules. A teammate says the assistant had permission to change those rules. FidusGate compares that message with the original decision and what actually changed. It tells you which questions are still open and who can answer them.
+Dispatchers catch duplicate visits by phone. By the time they reach both crews, a second customer may have to wait. The software team wants to prevent repeat bookings, but it combined the fix with changes to the AI assistant’s permissions. People let the assistant draft software. Who can change the limits on its work?
+
+[SafetyMP · How a disputed permission changed the design of FidusGate](https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/fidus.md)
 
 [**Try the decision**](https://safetymp.github.io/FidusGate/#/case) · [Review local records](docs/guides/protected-change-review.md) · [Run the gateway](docs/guides/getting-started.md) · [Documentation](docs/README.md)
 
@@ -12,7 +14,9 @@ A team can let an AI assistant draft software changes while keeping people in ch
 
 Choose whether to wait, then help Maya check which decision belongs to this update. Try an unrelated request before matching the right one. Open **Technical · Inspect signatures** to compare the forwarded copy with the original, then return to the same decision.
 
-Change the number of duplicate bookings, the approval and the account of what happened. **Brief the next dispatcher** carries the revised workload and open questions into the next shift. Confirm one crew, then decide whether to ask for the scheduling fix separately. Every step stays in the browser.
+Change the number of duplicate bookings, the approval and the account of what happened. **Brief the next dispatcher** carries the revised workload and open questions into the next shift. Choose who visits Pier Road, try a customer’s response to the delay, then decide whether to ask for the scheduling fix separately.
+
+**What to measure.** Dispatch can compare late visits and call time before and after a scheduling fix. Evaluate FidusGate separately. Give reviewers the same disputes with their normal records and with FidusGate. Time how long it takes to reach the right investigator and count missed conflicts. Keep the simpler process if it works as well.
 
 The scenario is fictional. The workload estimate uses illustrative assumptions. No tools run, no policy is evaluated and no release is authorized.
 

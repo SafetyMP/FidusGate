@@ -9,7 +9,8 @@ it('reconciles the records, routes work and retires the handoff on changed facts
   const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
   const count = (n: number) =>
     expect(screen.getByText(`${n} open ${n === 1 ? 'question' : 'questions'}.`)).toBeVisible();
-  expect(screen.getByText(/People decide what it may do/)).toBeVisible();
+  expect(screen.getByText(/People set its limits/)).toBeVisible();
+  expect(screen.getByText(/bundled the fix with new rules/)).toBeVisible();
   press('Use it now');
   count(5);
   press('Check ALT-42');
@@ -19,6 +20,7 @@ it('reconciles the records, routes work and retires the handoff on changed facts
   press('Check FG-1048');
   count(3);
   expect(screen.getByText('Permission denied')).toBeVisible();
+  expect(screen.getByText(/disputed permissions into use/)).toBeVisible();
   fireEvent.change(screen.getByRole('slider'), { target: { value: '15' } });
   expect(screen.getByText(/60 dispatcher minutes/)).toBeVisible();
   const approval = screen.getByRole('combobox', { name: 'Second reviewer' });
@@ -38,6 +40,7 @@ it('reconciles the records, routes work and retires the handoff on changed facts
   expect(screen.getByText(/Switch to crew B/)).toBeVisible();
   press('Wait on both changes');
   expect(screen.getByText(/Budget 60 minutes/)).toBeVisible();
+  expect(screen.getByText(/Hill Street 15 minutes behind/)).toBeVisible();
   press('Confirm crew B');
   expect(screen.queryByText(/Switch to crew B/)).toBeNull();
   expect(screen.getByText('Dispatch must call Pier Road.')).toBeVisible();
@@ -47,6 +50,14 @@ it('reconciles the records, routes work and retires the handoff on changed facts
   expect(screen.queryByText(/Budget 60 minutes/)).toBeNull();
   press('Request the fix alone');
   expect(screen.getByText(/Get fresh approval/)).toBeVisible();
+  expect(screen.getByText(/Pier Road 8 minutes behind/)).toBeVisible();
+  const lesson = screen.getByRole('link', { name: /SafetyMP/ });
+  expect(lesson).toHaveAttribute(
+    'href',
+    'https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/fidus.md',
+  );
+  expect(lesson).toHaveAttribute('target', '_blank');
+  expect(lesson).toHaveAttribute('rel', 'noopener noreferrer');
   expect(screen.getByText(/records don’t identify who changed/)).toBeVisible();
   fireEvent.change(approval, { target: { value: 'stale' } });
   expect(screen.queryByText(/Get fresh approval/)).toBeNull();

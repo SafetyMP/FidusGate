@@ -352,15 +352,14 @@ export function BusinessCase() {
           </h2>
           {!call ? (
             <p>
-              You run dispatch. Your team uses an AI assistant that drafts software changes. People
-              decide what it may do. Tonight’s fix for double bookings also changes the assistant’s
-              rules.
+              You run dispatch. You catch double bookings by phone. Now the next visit on Hill
+              Street is at risk. Your AI assistant can draft software fixes. People set its limits.
             </p>
           ) : (
             <p>
               {call === 'use'
-                ? 'You chose to use the fix. First, ask Maya whether the assistant had permission to change its rules.'
-                : 'Dispatch keeps calling crews while Maya investigates the disputed permission.'}
+                ? 'You want fewer calls. Using the fix would also put new permissions into effect. Maya, who approves updates, checks the team’s claim first.'
+                : 'You keep calling crews. Maya, who approves updates, checks whether the assistant had permission to change its own rules.'}
             </p>
           )}
         </div>
@@ -368,13 +367,10 @@ export function BusinessCase() {
           <>
             <blockquote>
               <cite>From the software team</cite>
-              “The assistant had permission to change its own rules. We’re good to go.”
+              “We bundled the fix with new rules for the AI. It had permission to change them.”
             </blockquote>
             <div className="harbor-choice">
-              <p>
-                Waiting means calling crews to prevent repeat visits. Choose, then let FidusGate
-                check the team’s claim.
-              </p>
+              <p>Take both changes to cut future calls or keep checking by phone?</p>
               <div className="harbor-actions">
                 <button type="button" onClick={() => choose('use')}>
                   Use it now
@@ -384,7 +380,7 @@ export function BusinessCase() {
                 </button>
               </div>
             </div>
-            <small>Practice only. Your choice won’t change any software.</small>
+            <small>Test the claim with FidusGate. No software will change.</small>
           </>
         ) : (
           <>
@@ -487,6 +483,13 @@ export function BusinessCase() {
               aria-atomic="true"
             >
               <strong>{advice}</strong>
+              {matched && (
+                <p>
+                  {call === 'use'
+                    ? 'Taking both changes on the team’s word would put disputed permissions into use.'
+                    : 'Waiting gives Maya time to challenge the permission claim. Dispatch still has to call the crews.'}
+                </p>
+              )}
               <p>{approvalText}</p>
               <p>{observation}</p>
               {status('attribution') !== 'supported' && <p>{attribution}</p>}
@@ -567,6 +570,25 @@ export function BusinessCase() {
                                 : 'Maya still needs the original decision for FG-1048.'}{' '}
                             The records don’t identify who changed the rules.
                           </p>
+                          <p>
+                            <strong>Would FidusGate help next shift?</strong> This route leaves{' '}
+                            {schedule[crew].customer} {schedule[crew].late} minutes behind. Dispatch
+                            should track late visits and call time to judge the scheduling fix.
+                            FidusGate helps Maya review updates.
+                          </p>
+                          <p>
+                            Maya can give two teams the same disputed updates. Compare her usual
+                            review with FidusGate. Time how long each team takes to find the right
+                            person to investigate. Keep the simpler review if it does as well.
+                            Reject any speed gain that lets an unsupported update through.
+                          </p>
+                          <a
+                            href="https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/fidus.md"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            SafetyMP · Why a denied request can still need investigation
+                          </a>
                         </div>
                       )}
                     </>

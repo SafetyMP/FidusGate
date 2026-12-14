@@ -7,6 +7,10 @@
 3. Adjust the workload estimate. Assume one four-minute call per duplicate booking. Change the approval version and add a separate record showing the system carried out the refused action. A second approval cannot explain that discrepancy or establish who changed the rules.
 4. Select **Brief the next dispatcher**. Compare both routes. Crew A can reach Pier Road or Hill Street on time. If A goes to Pier Road, dispatch must call Hill Street about a 15-minute delay. If B goes to Pier Road, that customer waits eight minutes. Try both customer replies and switch crews if a delay is unacceptable. Compare waiting on both changes with requesting the scheduling fix alone. Changing evidence or workload clears the previous briefing. **Start over** resets the dispatch choices.
 
+## How to judge the result
+
+Dispatch can measure time spent calling crews and minutes customers wait. Use those measures for the scheduling fix. For FidusGate, give both review teams the same disputed updates. Compare the time to find the right investigator and count any conflicts each team misses. Keep the usual review if it works as well. [SafetyMP explains how a denied request changed the design](https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/fidus.md).
+
 ## Separate technical workspaces
 
 Open the [ticket investigation](https://safetymp.github.io/FidusGate/#/case?section=investigation) directly. The [local review](protected-change-review.md) and the investigation use the original records independently of the dispatch choices. Each workspace has a **Return to dispatch** link. In FG-1048, try forwarding the claim or comparing it with the archived decision. The comparison performs both signature checks in the browser. Send the decision record or check the file history to see how the next owner and open question change. The handoff includes the records used on that path. “Inspect the source records” offers all four documents and an optional adjacent request. The pilot worksheet compares ordinary logs, a standard export and signed receipts using illustrative costs.

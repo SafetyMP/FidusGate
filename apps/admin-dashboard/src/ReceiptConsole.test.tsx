@@ -24,7 +24,7 @@ describe('ReceiptConsole operator journeys', () => {
   it('asks for a release decision before comparing the records', () => {
     render(<ReceiptConsole />);
     expect(screen.getByRole('heading', { name: 'Two crews. One job.' })).toBeVisible();
-    expect(screen.getByText(/AI assistant that drafts software changes/)).toBeVisible();
+    expect(screen.getByText(/AI assistant can draft software fixes/)).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Review a protected change' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Wait for review' }));
     fireEvent.click(screen.getByRole('button', {name:'Check FG-1048'}));
