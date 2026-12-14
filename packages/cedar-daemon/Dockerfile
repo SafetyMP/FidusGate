@@ -1,5 +1,5 @@
 # Multi-stage Docker build for high-performance Rust-native Cedar Daemon
-FROM rust:slim@sha256:34fb2f168c432d421a09883c663b275b33cbb30f6b18642fbd09a684c6546d0e AS builder
+FROM rust:slim@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS builder
 WORKDIR /usr/src/cedar-daemon
 
 # Copy cargo manifest and sources from workspace context
