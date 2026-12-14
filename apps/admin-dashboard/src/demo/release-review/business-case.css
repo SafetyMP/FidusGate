@@ -496,7 +496,7 @@
   letter-spacing: normal;
   text-transform: none;
 }
-.harbor-technical:has(section) {
+.harbor-technical:has(> section:not([hidden])) {
   flex-basis: 100%;
 }
 .harbor-technical button {

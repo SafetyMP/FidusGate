@@ -1,4 +1,4 @@
-details.fg-explorer {
+.fg-explorer {
   margin: 0 0 1rem;
   border: 1px solid #8d6d98;
   border-radius: 7px;
@@ -11,6 +11,9 @@ details.fg-explorer {
   text-transform: none;
   letter-spacing: normal;
   overflow-wrap: anywhere;
+}
+div.fg-explorer .fg-body {
+  padding-top: 1rem;
 }
 details.fg-explorer summary {
   padding: 0.8rem 1rem;

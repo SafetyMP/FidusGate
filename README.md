@@ -7,11 +7,11 @@ FidusGate is a TypeScript reference gateway for the Model Context Protocol (MCP)
 > **[Try the business demo · Should Maya approve the scheduling fix?](https://safetymp.github.io/FidusGate/#/case)**
 > A fictional team bundles a fix with a change to its AI assistant’s permissions. Compare the cost of holding up dispatch with the risk of giving the assistant more authority. Your decision stays in the simulation.
 
-[Build and test](#build-and-test) · [Start the console](#start-the-connected-console) · [Choose a role](#choose-a-role) · [Export a PR snapshot](#export-a-release-review-snapshot) · [Feature map](#feature-map) · [Verification and delivery](#verification-and-delivery) · [Architecture diagram](docs/reference/architecture.md#runtime-map)
+[Try the workflows](#try-the-workflows) · [Build and test](#build-and-test) · [Start the console](#start-the-connected-console) · [Choose a role](#choose-a-role) · [Connect a client](#connect-an-mcp-client) · [Export a PR snapshot](#export-a-release-review-snapshot) · [Feature map](#feature-map) · [Verification and delivery](#verification-and-delivery) · [Architecture diagram](docs/reference/architecture.md#runtime-map)
 
 ## Follow a tool call
 
-The [dashboard entry point](apps/admin-dashboard/src/main.tsx) selects a build mode. The default console connects to the gateway. The static exercise verifies synthetic signatures locally with Web Crypto and uses three generated rule tables. It never calls the gateway, evaluates Cedar or deploys a change. Open **Technical · Inspect signatures → Explore the full project** to inspect the rules and trace the implementation.
+The [dashboard entry point](apps/admin-dashboard/src/main.tsx) selects a build mode. The default console connects to the gateway. The static exercise verifies synthetic signatures locally with Web Crypto and uses three generated rule tables. It never calls the gateway, evaluates Cedar or deploys a change. The [readiness interpreter](apps/admin-dashboard/src/lib/readiness.ts) is shared. One build supplies authenticated API data and the other supplies fictional examples.
 
 | Step | Implementation |
 | --- | --- |
@@ -22,6 +22,19 @@ The [dashboard entry point](apps/admin-dashboard/src/main.tsx) selects a build m
 ### Policy files
 
 Keep [the policy](policy.cedar), [its schema](policy.cedarschema) and [gateway configuration](protect-mcp.config.json) together. The [validator](scripts/cedar-validate.sh) reads the policy and schema from the root. With the Cedar CLI installed, run `REQUIRE_CEDAR_CLI=true ./scripts/cedar-validate.sh` to require validation.
+
+## Try the workflows
+
+In the browser demo above, **Technical · Explore FidusGate** opens four paths. All four use fictional evidence and leave the dispatch decision intact.
+
+| Start here | What to try | Expected result |
+| --- | --- | --- |
+| **Agent readiness** | Select the schema and security results. Choose **Detailed · 900 tokens** and request 300 more. Inspect the request as Auditor, then switch to Admin and approve it. | The tracker now passes at exactly 1,300 tokens used. The sandbox stays paused. Only the admin example can reveal masked history. **Reset practice** lets you compare the brief report without changing dispatch. |
+| **Inspect signatures** | Compare the forwarded copy with the archive. Select the original and rerun. | The changed copy fails the browser signature check. The two original copies match. Neither result identifies who changed the file. |
+| **Explore 22 features** | In **Receipts & storage**, compare Enforce and Observe with a signed allow and a current denial. Next add a legacy row to a valid PostgreSQL segment. | The rule changes from reject to record-only. The separate chain example reports unverifiable history. No receipt is stored. |
+| **Practice reviews** | Select **Compare journals**, then **Matching journal**. Compare a request mismatch, investigate the ticket, trace file history or test pilot costs. | The matching journal establishes the denial. Execution, approval and attribution still need their own evidence. **Return to dispatch** resumes the same case. |
+
+The [practice case](apps/admin-dashboard/src/demo/release-review/ReadinessPractice.tsx) models roles and token costs locally. Its [tests](apps/admin-dashboard/src/demo/release-review/ReadinessPractice.test.tsx) cover evidence changes, budget decisions, role visibility and reset. No session or privileges are issued.
 
 ## Build and test
 
@@ -55,7 +68,7 @@ The [gateway](apps/secure-gateway/src/index.ts) defaults to port **3001** and se
 npm run dev --workspace apps/admin-dashboard -- --host 127.0.0.1
 ```
 
-Open [the console on port 3000](http://127.0.0.1:3000/). **Decisions** opens first. Enter a local email and the printed key under **Development gateway session**, then select **Sign in as auditor**. On a fresh local store, inspect a signed example and choose **Verify this receipt**. Compare its signature result with the separate **Gateway chain check**.
+Open [the console on port 3000](http://127.0.0.1:3000/). **Decisions** opens first. Enter a local email and the printed key under **Development gateway session**, then select **Sign in as auditor**. On a fresh local store, inspect a signed example and choose **Verify this receipt**, then **Verify signature**. The first action loads the original JSON. The second submits it to the configured gateway. Compare its signature result with the separate **Gateway chain check**.
 
 **Terminal 3 · optional Cedar service.** Browsing seeded receipts works without Cedar. To evaluate supported tool requests, start the [Rust service](docs/guides/getting-started.md#run-cedar-for-gateway-policy-decisions) on its default **127.0.0.1:50051** with Cargo installed.
 
@@ -64,7 +77,24 @@ cargo test --locked --manifest-path packages/cedar-daemon/Cargo.toml
 cargo run --locked --release --manifest-path packages/cedar-daemon/Cargo.toml
 ```
 
-For a local read-only example after building the gateway, run `npm run policy:dry-run -- --tool read_file --path README.md`. This uses the TypeScript subset. The [browser preview guide](docs/guides/github-pages-demo.md#build-and-preview) builds the separate static experience.
+For an offline comparison, run both dry runs after the gateway build. With the supplied policy and default principal, the documentation read returns `ALLOW` and the protected policy write returns `DENY`. Neither command performs the operation. The [CLI](scripts/dry-run-policy.js) uses the TypeScript subset with local tracker state or example defaults.
+
+```sh
+npm run policy:dry-run -- --tool read_file --path README.md
+npm run policy:dry-run -- --tool write_file --path policy.cedar
+```
+
+<details>
+<summary><strong>Run the static exercise locally</strong> · browser verification without a gateway</summary>
+
+After installing dependencies and building core types, use the commands below. Open the printed preview address under `/FidusGate/`. The build flag selects the [static entry](apps/admin-dashboard/src/ReceiptConsole.tsx). The default build expects a gateway. See [Pages deployment and acceptance checks](docs/guides/github-pages-demo.md#build-and-preview).
+
+```sh
+VITE_FIDUSGATE_DEMO=true npm run build --workspace apps/admin-dashboard -- --base=/FidusGate/
+npm run preview --workspace apps/admin-dashboard -- --host 127.0.0.1 --base=/FidusGate/
+```
+
+</details>
 
 ## Choose a role
 
@@ -77,6 +107,40 @@ From **Decisions**, select **Operations → Agent readiness** in the sidebar or 
 | Admin | Open **Agent readiness → Review quarantine records** for read-only history. Review budget requests and breaker controls in **Governance**. Applying a policy requires separate confirmation. |
 
 See [session and role tests](apps/admin-dashboard/src/connected/ConnectedApp.test.tsx) and [setup troubleshooting](docs/guides/getting-started.md#common-setup-problems). Production authentication remains unavailable.
+
+<details>
+<summary><strong>Operator walkthroughs</strong> · compare a policy, follow a budget request and inspect the audit trail</summary>
+
+- **Policy playground · auditor or admin.** Choose **Read documentation**, inspect the principal, arguments and evaluation context, then **Evaluate against active policy**. Loading an example alone runs nothing. Compare **Change a protected policy**, then enable the draft option and evaluate again. Saved results describe the last evaluation. The simulator uses a TypeScript subset. **Apply to active policy** is a separate confirmed admin write.
+- **Governance · developer to admin.** On a disposable gateway, enter a positive increase and reason under **Request Budget Extension**. Choose **Submit Extension Request**. Check the queue before and after a separate admin approves or rejects the request. Only approval increases capacity. Compare **Agent readiness** to see which other gates still need review.
+- **Transactions · developer or admin.** Use fictional parties, amount and currency. Submit once and inspect the returned transaction ID, masking feedback and ledger status. This writes a development record. It moves no funds.
+- **Forensics · auditor or admin.** Search the command timeline by actor or log ID. Compare denied calls with allowed calls that failed during execution. Verify the original receipt separately. The compliance export and the unsigned governance snapshot are different artifacts.
+- **Sandbox · isolated development runtime.** Inspect each playbook and its role requirements first. Connected operations can change data, issue commands or trigger configured alerts. Drift review, patch application, restoration and reset have separate consequences. Do not use a live datastore for experiments.
+
+</details>
+
+## Connect an MCP client
+
+| Transport | Start and inspect | Tool scope |
+| --- | --- | --- |
+| Local stdio | In a separate disposable checkout with the same build, launch `node apps/secure-gateway/dist/index.js --mcp` from the repository root. Send `initialize`, `notifications/initialized` and `tools/list` through the client. | All seven operations are listed. Only stdio accepts `write_file`, `patch_file` and `submit_ibp_synthesis`. Synthesis is outside the six-tool Cedar receipt path. |
+| Streamable HTTP | Use the gateway’s `POST /mcp` with a developer or admin bearer token. For `server/discover` and `tools/list`, supply `MCP-Protocol-Version: 2026-07-28` and a matching `Mcp-Method`. A named call also needs a matching `Mcp-Name`. | The HTTP tool set is `read_file`, `list_directory`, `search_code` and `execute_command`. The three stdio-only operations return HTTP 405. Discovery alone grants no permission. |
+
+[Transport reference](docs/reference/mcp-2026-07-28-migration.md) · [Request validation](apps/secure-gateway/src/mcp-http.ts) · [Protocol tests](apps/secure-gateway/src/mcp-protocol.test.ts)
+
+<details>
+<summary><strong>Gateway service paths and configuration</strong> · what each client observes</summary>
+
+| Interface | Expected behavior and limits |
+| --- | --- |
+| Health, roles and polling | `GET /health` reports service state. `POST /api/auth/token` uses the development bootstrap key to issue a role-specific bearer. A signed-in console polls protected records. A 401 ends its session. Disconnect clears browser state while previously submitted work can continue. WebSockets require authenticated clients. |
+| Agent status and planning | `GET /api/status/agent-readiness` reports tracker facts. `/api/plm` handles requirements, drift and feedback. `/api/ibp` tracks synthesis and extension requests. `POST /api/orchestration/route-model` returns a model recommendation based on remaining budget and task complexity. It makes no model call. |
+| Authorization and evidence | `POST /api/authorize` evaluates a request. `GET /api/receipts`, `POST /api/receipts/verify` and `GET /api/receipts/verify-chain` address different questions. Check the decision, signature and chain individually. An unknown issuer or absent execution record needs independent evidence. |
+| Investigations | Administrators can inspect `GET /api/quarantine` from Agent readiness. Dossiers, interviews and quarantine changes stay in the admin API. Optional interview and policy providers require separate configuration. |
+| Development ports | Set `PORT` and `METRICS_PORT` before starting the gateway. For nondefault endpoints, match the dashboard’s `FIDUSGATE_API_TARGET` and `FIDUSGATE_METRICS_TARGET`. The container proxy keeps metrics private. |
+| Cedar | Point `CEDAR_DAEMON_URL` at the final `/authorize` endpoint. If the daemon uses a token, configure matching `CEDAR_DAEMON_TOKEN` values in both processes. Use the default loopback binding. A missing daemon denies by default. |
+
+</details>
 
 ## Export a release review snapshot
 
@@ -141,6 +205,16 @@ The [React console](apps/admin-dashboard/src/App.tsx) uses [authenticated reques
 | Scan selected workflow expressions and check receipt signatures for up to five visible commits. Build the local action first. | [Action](packages/github-action/src/index.ts) · [Runner setup and limits](packages/github-action/README.md) · [Standalone scanner](scripts/workflow-scanner.js) | [Action tests](packages/github-action/src/index.test.ts) · [Separate optional Gemini review](.github/workflows/ci-agent-pipeline.yml) |
 
 Imported records require independent source qualification. No finding authorizes release. A signed receipt alone cannot tie a commit to execution.
+
+</details>
+
+<details>
+<summary><strong>Storage, signing and repository automation</strong> · choosing a test environment</summary>
+
+- **JSON and repair.** A fresh local store creates three signed examples without executing tools. An existing empty store stays empty. Stop writers and preserve a restricted backup before using `npm run seed:receipts:repair`. It accepts only the recognized old placeholder set with an existing signer. Follow [recovery instructions](docs/reference/development-receipt-seeds.md) for an unknown key or non-seed history.
+- **PostgreSQL.** A configured `DATABASE_URL` selects PostgreSQL. To check migration, concurrent appends and legacy evidence, build the database workspace and point `FIDUSGATE_TEST_POSTGRES_URL` at a disposable instance with schema creation privileges. Run `npm run test:postgres --workspace packages/database`. The [fixture](packages/database/test/postgres-receipts.cjs) checks that legacy rows cannot silently become verified.
+- **Signing.** Leave provider settings unset for local examples. Vault Transit needs `VAULT_ADDR`, `VAULT_TOKEN` and `KMS_KEY_ID` together. Verify the intended key independently because development transport failures can use local keys. Configuring Vault or Google Cloud KMS does not enable production authentication.
+- **GitHub Action.** Build with `npm run build --workspace packages/github-action` after core types and crypto utilities. On a trusted runner with Git, Node 24 action support and the built dependencies, use `./packages/github-action` with the independently trusted public key input `fidusgate_root_key`. Supply receipt markers in the commit messages or pre-provision `.memory/receipts/<full-hash>.json`. The action checks up to five visible commits. Missing history or unverifiable receipts fail. See the [runner example](packages/github-action/README.md) for checkout and key encoding.
 
 </details>
 

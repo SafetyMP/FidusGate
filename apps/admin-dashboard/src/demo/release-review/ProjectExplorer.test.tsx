@@ -18,24 +18,24 @@ function openExplorer() {
 
 it('only offers the project explorer inside Technical and preserves the selected evidence', () => {
   render(<BusinessCase />);
-  expect(screen.queryByText(/Explore the full project/)).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Technical · Inspect signatures' }));
+  expect(screen.queryByRole('button', { name: 'Explore 22 features' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Technical · Explore FidusGate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Inspect signatures' }));
   fireEvent.change(screen.getByRole('combobox', { name: 'Decision copy' }), {
     target: { value: 'original' },
   });
-  expect(screen.getByRole('region', { name: 'Project features' })).not.toBeVisible();
-  const summary = screen.getByText(/Explore the full project/);
-  fireEvent.click(summary);
+  expect(screen.queryByRole('region', { name: 'Project features' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Explore 22 features' }));
   pick('Subsystem', 2);
   pick(
     'Feature',
     areas[2].features.findIndex((item) => item.name === 'Sandbox & change review'),
   );
   expect(screen.getByText(/simulated events/)).toBeVisible();
-  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole('button', { name: 'Inspect signatures' }));
   expect(screen.getByRole('combobox', { name: 'Decision copy' })).toHaveValue('original');
   fireEvent.click(screen.getByRole('button', { name: 'Return to dispatch review' }));
-  expect(screen.queryByText(/Explore the full project/)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Explore 22 features' })).toBeNull();
 });
 
 it('pairs each feature with implementation, evidence, an inspection and explicit limits', () => {

@@ -2,11 +2,13 @@ import { useRef, useState } from 'react';
 import { casePacket } from '../caseRecords';
 import { DEMO_DECISIONS, verifyDemoReceipt } from '../index';
 import { receiptClaims } from '../receiptClaims';
+import { areas } from './capabilities';
 import { type Call, Choices, DecisionReplay, type Owner, routes } from './DecisionReplay';
 import { type Option, sample } from './EngineeringCase';
 import { engineeringRequest } from './engineering';
 import { maya } from './maya';
 import { ProjectExplorer } from './ProjectExplorer';
+import { ReadinessPractice } from './ReadinessPractice';
 import { exportHandoff, type ReviewInput } from './review';
 import { type Checks, SourceTrace } from './SourceTrace';
 import './business-case.css';
@@ -216,7 +218,14 @@ const questionText = {
   change: 'Did the protected rules change?',
 };
 const archive = DEMO_DECISIONS.find((r) => r.id === maya.scope.request);
-function SignatureCheck() {
+const workspaces = {
+  readiness: 'Agent readiness',
+  signature: 'Inspect signatures',
+  project: `Explore ${areas.reduce((total, area) => total + area.features.length, 0)} features`,
+  review: 'Practice reviews',
+};
+function TechnicalWorkspace() {
+  const [panel, setPanel] = useState<keyof typeof workspaces>();
   const [verified, setVerified] = useState<Checks>();
   const [copy, setCopy] = useState<'received' | 'original'>('received');
   const [result, setResult] = useState('');
@@ -249,40 +258,82 @@ function SignatureCheck() {
   }
   return (
     <div className="harbor-technical">
-      <button type="button" aria-expanded={show} onClick={() => setShow(!show)}>
-        {show ? 'Return to dispatch review' : 'Technical · Inspect signatures'}
+      <button
+        type="button"
+        aria-expanded={show}
+        onClick={() => {
+          if (!panel) setPanel('readiness');
+          setShow(!show);
+        }}
+      >
+        {show ? 'Return to dispatch review' : 'Technical · Explore FidusGate'}
       </button>
-      {show && (
-        <section aria-label="Technical signature comparison">
-          <ProjectExplorer />
-          <p>
-            Compare one signed decision against the archive using the public demo key. A signature
-            checks the contents. It cannot identify the update or who changed the rules.
-          </p>
-          <label>
-            Decision copy
-            <select
-              value={copy}
-              disabled={pending}
-              onChange={(e) => {
-                setVerified(undefined);
-                setResult('');
-                setCopy(e.target.value === 'original' ? 'original' : 'received');
-              }}
-            >
-              <option value="received">Forwarded copy · Allow</option>
-              <option value="original">Original copy · Deny</option>
-            </select>
-          </label>
-          <button type="button" disabled={pending} onClick={compare}>
-            {pending ? 'Checking…' : 'Compare signed copies'}
-          </button>
-          <p role="status">
-            {pending
-              ? 'Checking the two signatures…'
-              : result || 'Ready to compare the selected copy.'}
-          </p>
-          <SourceTrace copy={copy} checks={verified} />
+      {panel && (
+        <section aria-label="Technical workspace" hidden={!show}>
+          <nav className="fg-launch" aria-label="Technical workflows">
+            {(Object.keys(workspaces) as (keyof typeof workspaces)[]).map((key) => (
+              <button
+                type="button"
+                aria-pressed={panel === key}
+                key={key}
+                onClick={() => setPanel(key)}
+              >
+                {workspaces[key]}
+              </button>
+            ))}
+          </nav>
+          <div hidden={panel !== 'readiness'}>
+            <ReadinessPractice />
+          </div>
+          <div hidden={panel !== 'project'}>
+            <ProjectExplorer inline />
+          </div>
+          {panel === 'review' && (
+            <>
+              <p>Practice on fictional records. Choose Return to dispatch to resume this case.</p>
+              <div className="fg-reviews">
+                <a href="#/release-review?view=engineering">Compare journals</a>
+                <a href="#/case?section=investigation">Investigate the ticket</a>
+                <a href="#/technical?packet=received&fixture=FG-1048&stage=effect">
+                  Trace file history
+                </a>
+                <a href="#/case?section=economics">Test pilot costs</a>
+              </div>
+            </>
+          )}
+          {show && panel === 'signature' && (
+            <section aria-label="Technical signature comparison">
+              <p>
+                Compare one signed decision against the archive using the public demo key. A
+                signature checks the contents. It cannot identify the update or who changed the
+                rules.
+              </p>
+              <label>
+                Decision copy
+                <select
+                  value={copy}
+                  disabled={pending}
+                  onChange={(e) => {
+                    setVerified(undefined);
+                    setResult('');
+                    setCopy(e.target.value === 'original' ? 'original' : 'received');
+                  }}
+                >
+                  <option value="received">Forwarded copy · Allow</option>
+                  <option value="original">Original copy · Deny</option>
+                </select>
+              </label>
+              <button type="button" disabled={pending} onClick={compare}>
+                {pending ? 'Checking…' : 'Compare signed copies'}
+              </button>
+              <p role="status">
+                {pending
+                  ? 'Checking the two signatures…'
+                  : result || 'Ready to compare the selected copy.'}
+              </p>
+              <SourceTrace copy={copy} checks={verified} />
+            </section>
+          )}
         </section>
       )}
     </div>
@@ -351,7 +402,7 @@ export function BusinessCase() {
       <section className="harbor-slip" aria-labelledby="harbor-call">
         <div className="harbor-bar">
           <span>Maya · Operations director</span>
-          <SignatureCheck />
+          <TechnicalWorkspace />
           {call ? (
             <button type="button" onClick={() => choose()}>
               Start over
