@@ -25,7 +25,7 @@ RUN set -eu; \
         if [ -f "$dir/PATENTS" ]; then cp "$dir/PATENTS" "/out/licenses/${module##*/}.PATENTS"; fi; \
     done
 
-FROM postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+FROM postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
 COPY --from=gosu-build --chmod=0755 /out/gosu /usr/local/bin/gosu
 COPY --from=gosu-build /out/licenses/ /usr/local/share/doc/gosu/
 RUN gosu --version && gosu nobody true && test "$(gosu postgres id -u)" = "$(id -u postgres)"
