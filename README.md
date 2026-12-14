@@ -7,7 +7,7 @@ FidusGate is a TypeScript reference gateway for the Model Context Protocol (MCP)
 > **[Try the business demo · Should Maya approve the scheduling fix?](https://safetymp.github.io/FidusGate/#/case)**
 > A fictional team bundles a fix with a change to its AI assistant’s permissions. Compare the cost of holding up dispatch with the risk of giving the assistant more authority. Your decision stays in the simulation.
 
-[Build and test](#build-and-test) · [Feature map](#feature-map) · [Verification and delivery](#verification-and-delivery) · [Architecture diagram](docs/reference/architecture.md#runtime-map)
+[Build and test](#build-and-test) · [Start the console](#start-the-connected-console) · [Choose a role](#choose-a-role) · [Export a PR snapshot](#export-a-release-review-snapshot) · [Feature map](#feature-map) · [Verification and delivery](#verification-and-delivery) · [Architecture diagram](docs/reference/architecture.md#runtime-map)
 
 ## Follow a tool call
 
@@ -25,7 +25,7 @@ Keep [the policy](policy.cedar), [its schema](policy.cedarschema) and [gateway c
 
 ## Build and test
 
-Use Node.js 22 and npm 10.9.2 in a fresh checkout. These checks build the gateway and test the signing library and dashboard without Docker.
+Use Node.js 22 and npm 10.9.2. Run commands from the root of a fresh development checkout. These checks build the gateway and test the signing library and dashboard without Docker.
 
 ```sh
 npx --yes npm@10.9.2 ci
@@ -36,7 +36,28 @@ npm run build --workspace apps/secure-gateway
 npm test --workspace apps/admin-dashboard
 ```
 
-[Start the gateway and console](docs/guides/getting-started.md#start-the-gateway) on a private development machine. To evaluate policies, run the [Cedar service](docs/guides/getting-started.md#run-cedar-for-gateway-policy-decisions) from the repository root with Rust and Cargo installed.
+## Start the connected console
+
+**Terminal 1 · gateway.** Use a private machine and a clean development shell without database, signing-key or KMS overrides. The HTTP listener can accept connections beyond loopback. Keep the bootstrap key private because it can issue every development role. For an existing checkout, read the [backup and signer checks](docs/reference/development-receipt-seeds.md#before-restarting-an-existing-checkout) first.
+
+```sh
+export NODE_ENV=development FIDUSGATE_RUNTIME=demo
+export FIDUSGATE_BOOTSTRAP_KEY="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))')"
+printf 'Development bootstrap key %s\n' "$FIDUSGATE_BOOTSTRAP_KEY"
+node apps/secure-gateway/dist/index.js
+```
+
+The [gateway](apps/secure-gateway/src/index.ts) defaults to port **3001** and serves metrics on **127.0.0.1:3002**. The fresh JSON store under `packages/database/data/` creates its own development signing keys. The bootstrap key is for sign-in only.
+
+**Terminal 2 · dashboard.** Start the default [Vite console](apps/admin-dashboard/vite.config.ts) with `VITE_FIDUSGATE_DEMO` unset.
+
+```sh
+npm run dev --workspace apps/admin-dashboard -- --host 127.0.0.1
+```
+
+Open [the console on port 3000](http://127.0.0.1:3000/). **Decisions** opens first. Enter a local email and the printed key under **Development gateway session**, then select **Sign in as auditor**. On a fresh local store, inspect a signed example and choose **Verify this receipt**. Compare its signature result with the separate **Gateway chain check**.
+
+**Terminal 3 · optional Cedar service.** Browsing seeded receipts works without Cedar. To evaluate supported tool requests, start the [Rust service](docs/guides/getting-started.md#run-cedar-for-gateway-policy-decisions) on its default **127.0.0.1:50051** with Cargo installed.
 
 ```sh
 cargo test --locked --manifest-path packages/cedar-daemon/Cargo.toml
@@ -45,9 +66,31 @@ cargo run --locked --release --manifest-path packages/cedar-daemon/Cargo.toml
 
 For a local read-only example after building the gateway, run `npm run policy:dry-run -- --tool read_file --path README.md`. This uses the TypeScript subset. The [browser preview guide](docs/guides/github-pages-demo.md#build-and-preview) builds the separate static experience.
 
+## Choose a role
+
+From **Decisions**, select **Operations → Agent readiness** in the sidebar or **Agent readiness** in the mobile navigation. Review the requirement, delivery checks, planning budget and sandbox breaker. Choose **Open Governance** to investigate a gap. Passing tracker checks grant no authority to execute tools. Use **Disconnect session** before changing roles.
+
+| Development role | Workflows to try |
+| --- | --- |
+| Auditor | Review receipts and readiness, compare draft simulations in **Policy playground** and inspect compliance records in **Forensics**. |
+| Developer | Inspect readiness, submit development transactions and request budget extensions in **Governance**. Permitted **Sandbox** operations require the isolated runtime and applicable approvals. |
+| Admin | Open **Agent readiness → Review quarantine records** for read-only history. Review budget requests and breaker controls in **Governance**. Applying a policy requires separate confirmation. |
+
+See [session and role tests](apps/admin-dashboard/src/connected/ConnectedApp.test.tsx) and [setup troubleshooting](docs/guides/getting-started.md#common-setup-problems). Production authentication remains unavailable.
+
+## Export a release review snapshot
+
+The separate [protected-change reviewer](docs/guides/protected-change-review.md#use-your-own-records) accepts a GitHub snapshot as pasted JSON. With Python 3 and an authenticated GitHub CLI, run the [read-only exporter](scripts/export-release-review.py) with the repository, PR number and protected file path. This example prints the selected patch and review metadata to the terminal.
+
+```sh
+python3 scripts/export-release-review.py SafetyMP/FidusGate 183 README.md
+```
+
+In the static build, open `#/release-review` and expand **Review your own change**. Paste into **GitHub snapshot JSON**, select **Fill scope from GitHub snapshot** and confirm the revision, protected path and request ID. Add an independently qualified journal or scoped OPA batch if available, then select **Assess local evidence**. Keep private patches in a trusted local build. The snapshot cannot prove execution or authorize a release.
+
 ## Feature map
 
-In the connected console, start with **Agent readiness** for live tracker state, role-specific evidence and links to each operational workspace. The links below pair implementation paths with representative checks. Each test covers its own boundary. For example, a passing role-control test in React cannot establish server authorization.
+The links below pair implementation paths with representative checks. Each test covers its own boundary. For example, a passing role-control test in React cannot establish server authorization.
 
 ### Gateway and policy
 
@@ -116,6 +159,6 @@ The [Lean check](scripts/check-lean.sh) compares five generated TypeScript rules
 
 **Use disposable data.** [Full verification](scripts/harness/verify.sh) runs with `./scripts/harness/verify.sh` and requires Docker. Gateway and database tests can reset local data. [CI](.github/workflows/ci.yml) separately runs the PostgreSQL fixture, Cedar validation, [integration smoke](scripts/integration-smoke.sh) and [threat-model checks](docs/adr/0000-threat-model.md).
 
-[Pages](.github/workflows/pages.yml) deploys the static build. [Container publishing](.github/workflows/docker-publish.yml) builds the gateway and connected console. [Release automation](.github/workflows/release.yml) packages distribution archives using [semantic-release settings](package.json).
+[Pages](.github/workflows/pages.yml) deploys the static build. [Container publishing](.github/workflows/docker-publish.yml) builds the gateway and connected console. [Release automation](.github/workflows/release.yml) packages the compiled workspaces, synthetic templates, policy, schema, configuration and scripts into `fidusgate-release-dist.tar.gz` and `fidusgate-release-dist.zip` using [semantic-release settings](package.json).
 
 [Documentation](docs/README.md) · [Architecture](docs/reference/architecture.md) · [Contributing](.github/CONTRIBUTING.md) · [Support](.github/SUPPORT.md) · [Security](.github/SECURITY.md) · [Code of conduct](.github/CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Apache 2.0](LICENSE)
