@@ -2,6 +2,8 @@
 
 [Take the release lead’s seat](https://safetymp.github.io/FidusGate/#/case). Harbor Dispatch is fictional. Two crews are booked for one job. The scheduling fix also changes the rules for an AI assistant that drafts software changes.
 
+![Fictional dispatch map with two crews booked for one job and a release decision](../assets/fg1048-case.png)
+
 1. Choose **Trust the team**, **Hold both changes** or **Separate the decisions**. With only a receipt, five questions remain. Try **Check ALT-42**, then **Check FG-1048**. Only the matching record establishes the denial for this update.
 2. Open **Technical · Inspect signatures**. Compare the forwarded copy, change **Decision copy** to the original, and run the check again. **Return to dispatch review** preserves the business choices.
 3. Change the approval version and add a separate record showing the system carried out the refused action. A second approval cannot explain that discrepancy or establish who changed the rules.

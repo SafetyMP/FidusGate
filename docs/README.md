@@ -1,14 +1,17 @@
 # FidusGate documentation
 
-| I want to | Begin with |
-| --- | --- |
-| Decide whether the release case fits my team | [Play the case](https://safetymp.github.io/FidusGate/#/case) · [Compare alternatives](product/scope.md#where-this-fits) |
-| Review a pull request with my own evidence | [Local import and handoff](guides/protected-change-review.md) |
-| Run a development environment | [Static demo](guides/github-pages-demo.md) · [Gateway and console](guides/getting-started.md) |
-| Understand what is verified | [Architecture](reference/architecture.md) · [Threat model](adr/0000-threat-model.md) · [Rules](#receipt-and-authorization-checks) |
-| Maintain this project | [Contributor guide](../.github/CONTRIBUTING.md) · [Maintainer guides](community/README.md) · [History](history/README.md) |
+[Project overview](../README.md) · [Run the gateway and console](guides/getting-started.md) · [Review local evidence](guides/protected-change-review.md)
 
-[Project overview](../README.md) · [Product direction](product/scope.md) · [Roadmap](product/roadmap.md)
+## Browse by topic
+
+| Folder | Guides and reference |
+| --- | --- |
+| [Setup and workflows](guides/) | [Development setup](guides/getting-started.md) · [Protected changes](guides/protected-change-review.md) · [Browser simulation and publishing](guides/github-pages-demo.md) |
+| [Runtime reference](reference/) | [Architecture](reference/architecture.md) · [Connected console](reference/connected-console.md) · [Receipt seeds](reference/development-receipt-seeds.md) · [PostgreSQL receipt chain](reference/postgres-receipt-chain.md) · [MCP transport](reference/mcp-2026-07-28-migration.md) |
+| [Security and design](adr/) | [Threat model](adr/0000-threat-model.md) · [Design decisions](#security-and-design-records) · [Verification rules](#receipt-and-authorization-checks) |
+| [Product](product/) | [Scope](product/scope.md) · [Alternatives](product/scope.md#where-this-fits) · [Roadmap](product/roadmap.md) · [Dispatch business case](guides/github-pages-demo.md#github-pages-demo) |
+| [Maintenance](community/README.md) | [Contributing](../.github/CONTRIBUTING.md) · [Local CI](community/local-ci-emulation.md) · [Verification checklist](harness/false-green-checklist.md) · [Visual assets](assets/README.md) |
+| [History](history/README.md) | Earlier plans and walkthroughs. Use the setup guides above for current behavior. |
 
 ## Code paths
 

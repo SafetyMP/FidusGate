@@ -24,7 +24,7 @@ Reference: Google's [JavaScript SEO guidance](https://developers.google.com/sear
 
 ## Screenshots and social card
 
-The README opens with the FG-1048 business case using synthetic records. [Asset provenance](../assets/README.md) distinguishes current captures from retained older screenshots.
+The [repository README](../../README.md) opens with the gateway implementation and links once to the fictional dispatch simulation. Keep the screenshots and walkthrough in the [Pages guide](../guides/github-pages-demo.md). [Asset provenance](../assets/README.md) distinguishes current captures from retained older screenshots.
 
 To capture the static demo locally, first build and preview it using the [Pages guide](../guides/github-pages-demo.md), then run:
 
