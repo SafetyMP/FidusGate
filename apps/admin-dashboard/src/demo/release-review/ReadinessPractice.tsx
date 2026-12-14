@@ -120,7 +120,12 @@ export function ReadinessPractice() {
         {summary.map((group) => (
           <div key={group.name}>
             <span>{group.name}</span>
-            <strong>{gateState(group.passing)}</strong>
+            <strong data-state={gateState(group.passing)}>
+              <span aria-hidden="true">
+                {group.passing === true ? '✓' : group.passing === false ? '!' : '?'}
+              </span>{' '}
+              {gateState(group.passing)}
+            </strong>
           </div>
         ))}
       </div>

@@ -327,13 +327,13 @@ export function ComplianceTab({
                     <span className="gate-node-desc">CI Pipelines & Security Scans</span>
                   </div>
                   {findings.length === 0 ? (
-                    <div className="gate-node-light gate-light-active">
-                      <span className="gate-light-dot" style={{ background: 'hsl(var(--success))', boxShadow: '0 0 8px #00ff66' }}></span>
+                    <div className="gate-node-light gate-light-neutral">
+                      <span className="gate-light-dot" aria-hidden="true" />
                       No loaded findings
                     </div>
                   ) : (
                     <div className="gate-node-light gate-light-locked animate-pulse-red">
-                      <span className="gate-light-dot" style={{ background: 'hsl(var(--danger))', boxShadow: '0 0 8px hsl(var(--danger))' }}></span>
+                      <span className="gate-light-dot" aria-hidden="true" />
                       Findings present
                     </div>
                   )}
@@ -347,12 +347,12 @@ export function ComplianceTab({
                   </div>
                   {ibpState?.crossFunctionalSynthesized ? (
                     <div className="gate-node-light gate-light-active">
-                      <span className="gate-light-dot" style={{ background: 'hsl(var(--success))', boxShadow: '0 0 8px #00ff66' }}></span>
+                      <span className="gate-light-dot" aria-hidden="true" />
                       Aligned
                     </div>
                   ) : (
                     <div className="gate-node-light gate-light-locked animate-pulse-red">
-                      <span className="gate-light-dot" style={{ background: 'hsl(var(--danger))', boxShadow: '0 0 8px hsl(var(--danger))' }}></span>
+                      <span className="gate-light-dot" aria-hidden="true" />
                       Pending
                     </div>
                   )}
@@ -366,12 +366,12 @@ export function ComplianceTab({
                   </div>
                   {plmState?.feedbackAligned ? (
                     <div className="gate-node-light gate-light-active">
-                      <span className="gate-light-dot" style={{ background: 'hsl(var(--success))', boxShadow: '0 0 8px #00ff66' }}></span>
+                      <span className="gate-light-dot" aria-hidden="true" />
                       Released
                     </div>
                   ) : (
                     <div className="gate-node-light gate-light-locked animate-pulse-red">
-                      <span className="gate-light-dot" style={{ background: 'hsl(var(--danger))', boxShadow: '0 0 8px hsl(var(--danger))' }}></span>
+                      <span className="gate-light-dot" aria-hidden="true" />
                       Locked
                     </div>
                   )}
@@ -779,7 +779,7 @@ export function ComplianceTab({
                   <h5 style={{ margin: 0, fontSize: '0.8rem', color: 'hsl(var(--text-primary))', fontWeight: 600 }}>Active Extension Requests Queue</h5>
                   <div style={{ maxHeight: '280px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                     {budgetExtensions.length === 0 ? (
-                      <div style={{ padding: '2rem', textAlign: 'center', color: 'hsl(var(--text-muted))', fontSize: '0.78rem', background: 'rgba(0,0,0,0.15)', borderRadius: '6px' }}>
+                      <div style={{ padding: '2rem', textAlign: 'center', color: 'hsl(var(--text-muted))', fontSize: '0.78rem', background: 'hsl(var(--bg-secondary))', borderRadius: '6px' }}>
                         No budget extension requests recorded.
                       </div>
                     ) : (
@@ -969,7 +969,7 @@ export function ComplianceTab({
               </h4>
               <div className="plm-meta-data">
                 <span>Active Requirement ID: <strong>{plmState?.activeRequirementId || 'None'}</strong></span>
-                <span>Total Directives: <strong>{plmState?.activeDirectives?.length || 0} Unaligned</strong></span>
+                <span>Total Directives: <strong>{plmState?.activeDirectives?.length ?? 'Not reported'}</strong></span>
               </div>
 
               <div className="plm-directives-list">
@@ -982,11 +982,7 @@ export function ComplianceTab({
                   ))
                 ) : (
                   <div className="plm-empty-state">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'hsl(var(--success))' }}>
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                      <path d="m9 11 2 2 4-4"/>
-                    </svg>
-                    <span>Zero active compliance warnings. Commit pipeline fully unlocked.</span>
+                    <span>{plmState?.activeDirectives ? 'No active directives reported.' : 'No directive state loaded.'}</span>
                   </div>
                 )}
               </div>

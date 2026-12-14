@@ -753,3 +753,88 @@
   margin: 0.9rem 0 0;
   padding-top: 0.75rem;
 }
+
+.harbor-route-context {
+  display: none;
+}
+
+@media print {
+  /* A printed dispatch sheet must still identify the route without the street map. */
+  :root:has(.study-main > div:not([hidden]) > div:not([hidden]) > .harbor) {
+    background: white;
+    color-scheme: light;
+    font-size: 11pt;
+  }
+  :root:has(.study-main > div:not([hidden]) > div:not([hidden]) > .harbor)
+    :is(body, .study-header, .study-header *, .harbor, .harbor *) {
+    color: #151515;
+    background: white;
+    border-color: #444;
+    text-shadow: none;
+    box-shadow: none;
+  }
+  .harbor-map svg,
+  .harbor-map::after,
+  .harbor-crew,
+  .harbor-pin,
+  .harbor-wharf,
+  .harbor-bar > button,
+  .harbor input[type="range"] {
+    display: none;
+  }
+  .harbor {
+    --panel-width: 100%;
+  }
+  .harbor-map {
+    height: auto;
+    overflow: visible;
+    break-inside: avoid;
+  }
+  .harbor-title {
+    padding: 0;
+  }
+  .study-main .harbor h1 {
+    font-size: 24pt;
+  }
+  .harbor-route-context {
+    display: block;
+    margin: 0.5rem 0 1rem;
+    font-weight: 700;
+  }
+  .harbor-slip {
+    margin: 0 auto;
+    padding: 1rem;
+    display: block;
+  }
+  .harbor-slip > * + * {
+    margin-top: 1rem;
+  }
+  .harbor :is(h2, legend) {
+    break-after: avoid;
+  }
+  .harbor
+    :is(
+      dl,
+      blockquote,
+      fieldset,
+      .harbor-actions,
+      .harbor-advice,
+      .harbor-outcome,
+      .harbor-customer
+    ) {
+    break-inside: avoid;
+  }
+  .harbor button[aria-pressed="true"] {
+    border: 2pt solid;
+  }
+  .harbor button[aria-pressed="true"]::before {
+    content: "Selected · ";
+  }
+}
+
+@media (forced-colors: active) {
+  .harbor button[aria-pressed="true"] {
+    text-decoration: underline double;
+    text-underline-offset: 0.2em;
+  }
+}

@@ -61,6 +61,12 @@
 }
 .fg-practice .fg-practice-gates strong {
   display: block;
+  color: #e6cfe7;
+}
+.fg-practice .fg-practice-gates strong[data-state="Passing"] {
+  color: #95e7c1;
+}
+.fg-practice .fg-practice-gates strong[data-state="Review needed"] {
   color: #ffb6ac;
 }
 .fg-practice .fg-practice-grid {

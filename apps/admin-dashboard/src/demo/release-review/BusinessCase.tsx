@@ -148,6 +148,11 @@ function DispatchMap({ call, crew, briefing }: { call?: Call; crew?: Crew; brief
         </div>
         <span className="harbor-clock">{briefing ? '20:50' : '20:40'} · Night shift</span>
       </div>
+      <p className="harbor-route-context">
+        {crew
+          ? `Crew ${crew} → Pier Road at ${schedule[crew].pier}. Crew ${schedule[crew].other} → Hill Street at ${schedule[crew].hill}. ${schedule[crew].customer} is ${schedule[crew].late} minutes behind schedule.`
+          : 'Double booking · Both crews are heading to Pier Road for 21:00. Hill Street needs a crew at 21:15.'}
+      </p>
       <span className="harbor-crew crew-a">{crew === 'B' ? 'A · Hill St' : 'Crew A'}</span>
       <span className="harbor-crew crew-b">{crew === 'A' ? 'B · Hill St' : 'Crew B'}</span>
       <div className="harbor-pin">
