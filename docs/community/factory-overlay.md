@@ -51,7 +51,7 @@ CI (`.github/workflows/ci.yml`) mirrors this two-tier split:
 | Path | Purpose |
 |------|---------|
 | `.corp-harness/site.json` | Corp-site binding (unbound until a program) |
-| `specs/threat-model.yaml` | Adversarial deny cases |
+| `docs/adr/threat-model.yaml` | Adversarial deny cases |
 | `docs/adr/0000-threat-model.md` | Threat-model ADR |
 | `docs/history/harness-v4/` | Archived Cursor Harness v4 compose surface |
 

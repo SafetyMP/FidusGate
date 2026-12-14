@@ -8,7 +8,7 @@
 | --- | --- |
 | [Setup and workflows](guides/) | [Development setup](guides/getting-started.md) · [Protected changes](guides/protected-change-review.md) · [Browser simulation and publishing](guides/github-pages-demo.md) |
 | [Runtime reference](reference/) | [Architecture](reference/architecture.md) · [Connected console](reference/connected-console.md) · [Receipt seeds](reference/development-receipt-seeds.md) · [PostgreSQL receipt chain](reference/postgres-receipt-chain.md) · [MCP transport](reference/mcp-2026-07-28-migration.md) |
-| [Security and design](adr/) | [Threat model](adr/0000-threat-model.md) · [Design decisions](#security-and-design-records) · [Verification rules](#receipt-and-authorization-checks) |
+| [Security and design](adr/) | [Threat model](adr/0000-threat-model.md) · [Deny cases](adr/threat-model.yaml) · [Design decisions](#security-and-design-records) · [Verification rules](#receipt-and-authorization-checks) |
 | [Product](product/) | [Scope](product/scope.md) · [Alternatives](product/scope.md#where-this-fits) · [Roadmap](product/roadmap.md) · [Dispatch business case](guides/github-pages-demo.md#github-pages-demo) |
 | [Maintenance](community/README.md) | [Contributing](../.github/CONTRIBUTING.md) · [Local CI](community/local-ci-emulation.md) · [Verification checklist](harness/false-green-checklist.md) · [Visual assets](assets/README.md) |
 | [History](history/README.md) | Earlier plans and walkthroughs. Use the setup guides above for current behavior. |
@@ -33,8 +33,8 @@ With Elan installed, run `./scripts/check-lean.sh` to check the proofs and compa
 
 - [Contributing](../.github/CONTRIBUTING.md): setup, scoped checks, and pull requests.
 - [AGENTS.md](../AGENTS.md): agent commands, source navigation, and fail-closed invariants.
-- [llms.txt](../llms.txt): compact linked index for machine-assisted discovery.
-- [Security policy](../SECURITY.md): private vulnerability reporting.
+- [llms.txt](llms.txt): compact linked index for machine-assisted discovery.
+- [Security policy](../.github/SECURITY.md): private vulnerability reporting.
 - [Support](../.github/SUPPORT.md) and [code of conduct](../.github/CODE_OF_CONDUCT.md).
 - [GitHub presentation](community/github-presentation.md): repository metadata, preview assets, and discovery maintenance.
 - [Branch protection](community/github-branch-protection.md): maintainer guidance for required checks.

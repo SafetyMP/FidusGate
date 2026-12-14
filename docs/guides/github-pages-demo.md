@@ -77,4 +77,4 @@ The workflow follows GitHub's [custom Pages workflow documentation](https://docs
 
 ## Search and agent discovery
 
-Only the public demo build includes its canonical URL, social preview, structured project metadata, static explanatory HTML, `sitemap.xml`, and a copy of the root `llms.txt`. The connected build is marked `noindex, nofollow` and does not include these public-demo assets. These are discoverability hints, not access controls or evidence of indexing. See [presentation and discovery](../community/github-presentation.md) for origin-level robots.txt limits and upkeep.
+Only the public demo build includes its canonical URL, social preview, structured project metadata, static explanatory HTML, `sitemap.xml`, and a copy of [the documentation index for agents](../llms.txt). The connected build is marked `noindex, nofollow` and does not include these public-demo assets. These are discoverability hints, not access controls or evidence of indexing. See [presentation and discovery](../community/github-presentation.md) for origin-level robots.txt limits and upkeep.

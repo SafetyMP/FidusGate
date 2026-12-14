@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute tier-3 deny cases from specs/threat-model.yaml (v1 / v1.1)."""
+"""Execute tier-3 deny cases from docs/adr/threat-model.yaml (v1 / v1.1)."""
 from __future__ import annotations
 
 import argparse
@@ -271,9 +271,9 @@ def run_exec_case(case: dict[str, Any], cell: dict[str, Any], root: Path) -> Non
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run adversarial deny cases from specs/threat-model.yaml")
+    parser = argparse.ArgumentParser(description="Run adversarial deny cases from docs/adr/threat-model.yaml")
     parser.add_argument("--scope", choices=("full", "pr"), default="full")
-    parser.add_argument("--yaml", default="specs/threat-model.yaml")
+    parser.add_argument("--yaml", default="docs/adr/threat-model.yaml")
     parser.add_argument("--root", default=".")
     args = parser.parse_args()
 

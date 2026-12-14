@@ -51,7 +51,41 @@
     "semantic-release": "^25.0.8",
     "turbo": "^2.10.5",
     "typescript": "^5.9.3",
-    "npm": "file:tools/release-npm"
+    "npm": "file:scripts/release-npm"
+  },
+  "release": {
+    "branches": ["main"],
+    "plugins": [
+      "@semantic-release/commit-analyzer",
+      "@semantic-release/release-notes-generator",
+      [
+        "@semantic-release/changelog",
+        {
+          "changelogFile": "CHANGELOG.md"
+        }
+      ],
+      [
+        "@semantic-release/npm",
+        {
+          "npmPublish": false
+        }
+      ],
+      [
+        "@semantic-release/github",
+        {
+          "assets": [
+            {
+              "path": "fidusgate-release-dist.tar.gz",
+              "label": "Source Distribution (tar.gz)"
+            },
+            {
+              "path": "fidusgate-release-dist.zip",
+              "label": "Source Distribution (zip)"
+            }
+          ]
+        }
+      ]
+    ]
   },
   "description": "Reference MCP policy gateway and receipt-first console with Cedar authorization and Ed25519-signed receipts.",
   "homepage": "https://safetymp.github.io/FidusGate/",

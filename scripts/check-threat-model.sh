@@ -58,7 +58,7 @@ require_file() {
   fi
 }
 
-require_file "specs/threat-model.yaml"
+require_file "docs/adr/threat-model.yaml"
 if [[ ! -f docs/adr/0000-threat-model.md && ! -f specs/decisions/0000-threat-model.md ]]; then
   echo "MISSING: docs/adr/0000-threat-model.md or specs/decisions/0000-threat-model.md" >&2
   errors=$((errors + 1))
@@ -99,9 +99,9 @@ python3 - <<'PY' || errors=$((errors + 1))
 import pathlib, re, sys
 
 root = pathlib.Path(".")
-text = (root / "specs/threat-model.yaml").read_text()
+text = (root / "docs/adr/threat-model.yaml").read_text()
 if "schema: threat-model/v1" not in text:
-    print("BAD SCHEMA: specs/threat-model.yaml (want threat-model/v1)", file=sys.stderr)
+    print("BAD SCHEMA: docs/adr/threat-model.yaml (want threat-model/v1)", file=sys.stderr)
     raise SystemExit(1)
 cells_part = text.split("deny_cases:")[0]
 cell_ids = re.findall(r"^\s*- id: (\S+)", cells_part, re.M)

@@ -6,10 +6,11 @@ on:
     paths:
       - apps/admin-dashboard/**
       - packages/core-types/**
-      - llms.txt
+      - docs/llms.txt
       - docs/assets/fg1048-case.png
       - package.json
       - package-lock.json
+      - scripts/release-npm/package.json
       - tsconfig.json
       - .github/workflows/pages.yml
   workflow_dispatch:

@@ -1,6 +1,6 @@
 ---
 description: Compose false-green prevention for worktree + shared Docker stacks
-globs: docker-compose*,scripts/*
+globs: docker-compose*,docker/vault-local/docker-compose*,scripts/*
 alwaysApply: false
 ---
 

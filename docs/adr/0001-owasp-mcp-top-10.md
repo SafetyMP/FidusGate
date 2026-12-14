@@ -25,7 +25,7 @@ The [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) (beta) is the 
 
 ### Executable deny evidence
 
-- `integration_from_worktree_denied` — false-green prevention (`specs/threat-model.yaml`)
+- `integration_from_worktree_denied` — false-green prevention (`docs/adr/threat-model.yaml`)
 - `mcp_header_body_desync_denied` — Streamable HTTP header/body consistency via `scripts/check-mcp-protocol.sh`
 - Privileged signature failure and quarantine write deny — covered in `bypass-validation.test.ts` (MCP07)
 - `production_disable_auth_denied` and `production_hs256_bootstrap_denied` — production markers reject demo authentication startup (MCP01/MCP07)

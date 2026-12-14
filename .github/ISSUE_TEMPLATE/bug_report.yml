@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Use synthetic reproduction steps and redact credentials, private receipt payloads, and personal data.
-        Report undisclosed vulnerabilities privately through [the security policy](https://github.com/SafetyMP/FidusGate/blob/main/SECURITY.md).
+        Report undisclosed vulnerabilities privately through [the security policy](https://github.com/SafetyMP/FidusGate/blob/main/.github/SECURITY.md).
   - type: dropdown
     id: experience
     attributes:

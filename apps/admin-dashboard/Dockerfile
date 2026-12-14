@@ -12,7 +12,7 @@ COPY packages/crypto-utils/package.json ./packages/crypto-utils/
 COPY apps/admin-dashboard/package.json ./apps/admin-dashboard/
 
 # Clean install workspaces dependencies
-COPY tools/release-npm/package.json ./tools/release-npm/
+COPY scripts/release-npm/package.json ./scripts/release-npm/
 RUN npm ci
 
 # Copy codebase source trees
