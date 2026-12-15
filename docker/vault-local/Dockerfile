@@ -6,7 +6,7 @@ WORKDIR /src
 RUN tar -xzf /vault.tar.gz --strip-components=1
 ENV GOWORK=off CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=4 GOPROXY=https://proxy.golang.org
 
-FROM node:24.24.0-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS ui
+FROM node:26.15.0-bookworm@sha256:b355f0cc26c413eda7a4e04be3d14a992b5aa37ee2a5d772f626f01f77c47255 AS ui
 WORKDIR /src/ui
 COPY --from=source /src/ui ./
 ENV CI=true NODE_OPTIONS=--max-old-space-size=4096
